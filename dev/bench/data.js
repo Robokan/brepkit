@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1795917302019,
+  "lastUpdate": 1795943279958,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -8477,6 +8477,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 21826773,
             "range": "± 49561",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "66281732+Robokan@users.noreply.github.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "66281732+Robokan@users.noreply.github.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "f19801fe5a0a9443b9bc07daefd50755b8dbc8f4",
+          "message": "docs(buzzcad): record the STEP hyperbola and parabola fix and the families left\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-11-29T01:03:45-08:00",
+          "tree_id": "459b5943cbe283c2bc02fc2ab0733cd16c5156b7",
+          "url": "https://github.com/Robokan/brepkit/commit/f19801fe5a0a9443b9bc07daefd50755b8dbc8f4"
+        },
+        "date": 1795943279281,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1200145,
+            "range": "± 2790",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1262917,
+            "range": "± 63958",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 13980,
+            "range": "± 697",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 749592,
+            "range": "± 4406",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 27351811,
+            "range": "± 39872",
             "unit": "ns/iter"
           }
         ]
