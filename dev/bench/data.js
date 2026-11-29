@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1795867713704,
+  "lastUpdate": 1795917302019,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -8423,6 +8423,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 19644497,
             "range": "± 989380",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "66281732+Robokan@users.noreply.github.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "66281732+Robokan@users.noreply.github.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "5ff2b41697c6bc0159dac660b3596b86f29d6adf",
+          "message": "docs(buzzcad): record the holed-plane section fix and the regression its first draft caused\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-11-28T17:51:33-08:00",
+          "tree_id": "4699b447da8bd3fd86bcf9af20216256af7b7f0b",
+          "url": "https://github.com/Robokan/brepkit/commit/5ff2b41697c6bc0159dac660b3596b86f29d6adf"
+        },
+        "date": 1795917301116,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 964215,
+            "range": "± 2820",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1023567,
+            "range": "± 4227",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 11914,
+            "range": "± 74",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 586965,
+            "range": "± 1723",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 21826773,
+            "range": "± 49561",
             "unit": "ns/iter"
           }
         ]
