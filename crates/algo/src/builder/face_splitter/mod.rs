@@ -9718,6 +9718,33 @@ fn split_face_2d_impl(
             Vec::new()
         };
 
+    // A curved face's open B-spline edges break at every vertex their pave
+    // images carry: those lie on the edge, and the faces sharing it take
+    // the images. Found only beside one of the finder's samples, a section
+    // ending on such an edge (a cone slice's hyperbola, cut across) dangled
+    // where the plane beside it was split.
+    let mut paves: Vec<Point3> = Vec::new();
+    if !is_plane && let Ok(outer) = topo.wire(face.outer_wire()) {
+        for oe in outer.edges() {
+            let Ok(edge) = topo.edge(oe.edge()) else {
+                continue;
+            };
+            if edge.start() == edge.end() || !matches!(edge.curve(), EdgeCurve::NurbsCurve(_)) {
+                continue;
+            }
+            let Some(imgs) = edge_images.get(&oe.edge()).filter(|imgs| imgs.len() > 1) else {
+                continue;
+            };
+            for &img in imgs {
+                if let Ok(piece) = topo.edge(img)
+                    && let (Ok(a), Ok(b)) = (topo.vertex(piece.start()), topo.vertex(piece.end()))
+                {
+                    paves.push(a.point());
+                    paves.push(b.point());
+                }
+            }
+        }
+    }
     let boundary_edges = if ball_chart_clear {
         edge_splitting::split_clear_ball_edges_at_3d_points(
             boundary_edges,
@@ -9726,9 +9753,10 @@ fn split_face_2d_impl(
             tol.linear,
         )
     } else {
-        split_boundary_edges_at_3d_points(
+        edge_splitting::split_boundary_edges_at_3d_points_and_paves(
             boundary_edges,
             &split_pts_3d,
+            &paves,
             if is_plane { Some(frame) } else { None },
             &surface,
             tol.linear,

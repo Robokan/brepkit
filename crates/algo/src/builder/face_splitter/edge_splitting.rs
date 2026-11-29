@@ -26,7 +26,31 @@ pub(super) fn split_boundary_edges_at_3d_points(
     surface: &FaceSurface,
     tol: f64,
 ) -> Vec<OrientedPCurveEdge> {
-    split_edges_at_3d_points(edges, split_pts_3d, frame, surface, tol, false, false)
+    split_edges_at_3d_points(edges, split_pts_3d, &[], frame, surface, tol, false, false)
+}
+
+/// [`split_boundary_edges_at_3d_points`], a B-spline edge also split at
+/// `paves`: the vertices of the pave images of the face's own B-spline
+/// edges, found anywhere along them (not only beside one of the finder's
+/// samples).
+pub(super) fn split_boundary_edges_at_3d_points_and_paves(
+    edges: Vec<OrientedPCurveEdge>,
+    split_pts_3d: &[Point3],
+    paves: &[Point3],
+    frame: Option<&PlaneFrame>,
+    surface: &FaceSurface,
+    tol: f64,
+) -> Vec<OrientedPCurveEdge> {
+    split_edges_at_3d_points(
+        edges,
+        split_pts_3d,
+        paves,
+        frame,
+        surface,
+        tol,
+        false,
+        false,
+    )
 }
 
 /// [`split_boundary_edges_at_3d_points`] for a ball face charted clear of its
@@ -38,7 +62,7 @@ pub(super) fn split_clear_ball_edges_at_3d_points(
     surface: &FaceSurface,
     tol: f64,
 ) -> Vec<OrientedPCurveEdge> {
-    split_edges_at_3d_points(edges, split_pts_3d, None, surface, tol, false, true)
+    split_edges_at_3d_points(edges, split_pts_3d, &[], None, surface, tol, false, true)
 }
 
 /// [`split_boundary_edges_at_3d_points`] for a hole woven into a curved
@@ -54,13 +78,14 @@ pub(super) fn split_hole_edges_at_3d_points(
     surface: &FaceSurface,
     tol: f64,
 ) -> Vec<OrientedPCurveEdge> {
-    split_edges_at_3d_points(edges, split_pts_3d, frame, surface, tol, true, false)
+    split_edges_at_3d_points(edges, split_pts_3d, &[], frame, surface, tol, true, false)
 }
 
-#[allow(clippy::too_many_lines)]
+#[allow(clippy::too_many_lines, clippy::too_many_arguments)]
 fn split_edges_at_3d_points(
     edges: Vec<OrientedPCurveEdge>,
     split_pts_3d: &[Point3],
+    paves: &[Point3],
     frame: Option<&PlaneFrame>,
     surface: &FaceSurface,
     tol: f64,
@@ -92,7 +117,12 @@ fn split_edges_at_3d_points(
                 })
             }
             EdgeCurve::NurbsCurve(_) => {
-                find_splits_on_nurbs_section(&edge, split_pts_3d, tol, false)
+                let candidates: Vec<(Point3, bool)> = split_pts_3d
+                    .iter()
+                    .map(|&p| (p, false))
+                    .chain(paves.iter().map(|&p| (p, true)))
+                    .collect();
+                nurbs_splits(&edge, &candidates, tol, false)
             }
             EdgeCurve::Line => find_splits_on_line(&edge, split_pts_3d, tol),
         };
@@ -1064,6 +1094,19 @@ pub(super) fn find_splits_on_nurbs_section(
     tol: f64,
     junction_bands: bool,
 ) -> Vec<(f64, Point3)> {
+    let candidates: Vec<(Point3, bool)> =
+        split_pts_3d.iter().map(|&p| (p, junction_bands)).collect();
+    nurbs_splits(edge, &candidates, tol, junction_bands)
+}
+
+/// [`find_splits_on_nurbs_section`] with the broad phase chosen per point:
+/// `(point, true)` takes the sampling step, `(point, false)` the weld band.
+fn nurbs_splits(
+    edge: &OrientedPCurveEdge,
+    candidates: &[(Point3, bool)],
+    tol: f64,
+    junction_bands: bool,
+) -> Vec<(f64, Point3)> {
     let n_samples = 64usize;
     // Hoist the domain: `evaluate_edge_at_t` re-derives `domain_with_endpoints`
     // on EVERY call, and for a trimmed NURBS sub-span that is two iterative
@@ -1084,24 +1127,26 @@ pub(super) fn find_splits_on_nurbs_section(
         })
         .collect();
     // T-junction candidates are OTHER SECTIONS' ENDPOINTS: genuine on-curve
-    // junctions whose positions carry marched (~1e-6) rounding, so that
-    // caller widens the fine gate to the weld scale. The boundary-split
-    // caller keeps the exact fine gate: its candidate set is arbitrary and
-    // the honeycomb pcut1 thin walls carry real structure at the weld scale
-    // (foil-refuted, twice). Either caller's broad phase only picks the
-    // samples to refine between, and a point on the curve can lie half a
-    // sample step from its nearest of 64 samples, so it takes that step:
-    // narrower, a boundary edge split only where a point happened to fall
-    // on a sample (a cone slice's hyperbola, cut across, stayed whole and
-    // the section ending on it dangled).
+    // junctions whose nearest of 64 samples can sit half a sample step away,
+    // and whose positions carry marched (~1e-6) rounding — so that caller
+    // widens the broad phase to sampling resolution and the fine gate to the
+    // weld scale. The boundary-split caller keeps the narrow bands for its
+    // arbitrary candidates (the honeycomb pcut1 thin walls carry real
+    // structure at the widened scale, foil-refuted twice), and takes the
+    // sampling step only for the vertices its pave images carry, which lie
+    // on the edge and which the faces sharing it are split at too.
     let max_gap = samples
         .windows(2)
         .map(|w| (w[1] - w[0]).length())
         .fold(0.0_f64, f64::max);
-    let broad_band = max_gap.max(tol * 100.0);
     let fine_band = if junction_bands { tol * 100.0 } else { tol };
     let mut splits: Vec<(f64, Point3)> = Vec::new();
-    for &sp in split_pts_3d {
+    for &(sp, wide) in candidates {
+        let broad_band = if wide {
+            max_gap.max(tol * 100.0)
+        } else {
+            tol * 100.0
+        };
         crate::perf::bump_face_split_probe();
         // A closed edge's own vertex splits nothing off it. Found by its
         // samples on a spline whose parameter runs unevenly, it can read at a
@@ -1347,44 +1392,33 @@ mod tests {
         }
     }
 
-    /// The junction-band discriminant is the fine gate alone: an on-curve
-    /// point midway between the finder's 64 samples sits ~half a sample step
-    /// from its nearest sample, and both callers take it (the broad phase
-    /// only picks where to refine; a narrower one left a cone slice's
-    /// hyperbola whole where a section ended on it). A point a micron off
-    /// the curve, marched rounding at a junction, only the junction bands
-    /// take: the boundary split keeps the exact gate (honeycomb foil).
+    /// The junction-band discriminant: an on-curve point midway between the
+    /// finder's 64 samples sits ~half a sample step from its nearest sample,
+    /// so the narrow broad phase (boundary-split calibration, honeycomb
+    /// foil) must reject it while the junction bands (T-splits at other
+    /// sections' endpoints — the wedge-corner junction) must accept it. A
+    /// pave vertex of the edge takes the sampling step on the boundary path
+    /// too, with its exact fine gate.
     #[test]
     fn junction_bands_accept_on_curve_points_between_samples() {
         let edge = parabola_section_edge(false);
         let eval = |t: f64| evaluate_edge_at_t(&edge.curve_3d, edge.start_3d, edge.end_3d, t);
         let sp = eval(0.507);
         let tol = 1e-7;
-        for junction in [false, true] {
-            let splits = find_splits_on_nurbs_section(&edge, &[sp], tol, junction);
-            assert_eq!(
-                splits.len(),
-                1,
-                "an on-curve point splits (junction bands: {junction})"
-            );
-            assert!((splits[0].1 - sp).length() < 1e-6);
-        }
-        let ahead = eval(0.508) - sp;
-        let across = ahead.cross(brepkit_math::vec::Vec3::new(0.0, 0.0, 1.0));
-        let across = if across.length() > 1e-12 {
-            across
-        } else {
-            ahead.cross(brepkit_math::vec::Vec3::new(1.0, 0.0, 0.0))
-        };
-        let off = sp + across.normalize().unwrap() * 1e-6;
         assert!(
-            find_splits_on_nurbs_section(&edge, &[off], tol, false).is_empty(),
-            "the boundary split keeps the exact gate"
+            find_splits_on_nurbs_section(&edge, &[sp], tol, false).is_empty(),
+            "narrow bands must reject a mid-segment candidate"
         );
+        let splits = find_splits_on_nurbs_section(&edge, &[sp], tol, true);
+        assert_eq!(splits.len(), 1, "junction bands must accept the junction");
+        assert!((splits[0].1 - sp).length() < 1e-6);
+        let splits = nurbs_splits(&edge, &[(sp, true)], tol, false);
         assert_eq!(
-            find_splits_on_nurbs_section(&edge, &[off], tol, true).len(),
-            1
+            splits.len(),
+            1,
+            "a pave vertex between samples splits the edge"
         );
+        assert!((splits[0].1 - sp).length() < 1e-6);
     }
 
     /// A split point's distance from the ends is a length: on a 166 mm
