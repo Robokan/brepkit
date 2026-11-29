@@ -1,5 +1,60 @@
 # Changelog
 
+## [4.11.61](https://github.com/andymai/brepkit/compare/v4.11.60...v4.11.61) (2026-11-26)
+
+
+### Bug Fixes
+
+* **algo,math:** prove B-spline section, edge and vertex tolerances, and merge arcs only on a proof ([#2921](https://github.com/andymai/brepkit/issues/2921)) ([81bce01](https://github.com/andymai/brepkit/commit/81bce01b8ab6d346a6d8e53337e878b2d46c0c2b))
+* **operations:** read a crowded twisted patch's cells by a proved bound at its weights' pace ([#2929](https://github.com/andymai/brepkit/issues/2929)) ([7b54f4a](https://github.com/andymai/brepkit/commit/7b54f4a2a54d8020a353b00036cf021fa97d8edc))
+
+## [4.11.60](https://github.com/andymai/brepkit/compare/v4.11.59...v4.11.60) (2026-11-26)
+
+
+### Bug Fixes
+
+* **algo:** cut a coplanar cap along its partner's ellipse rim at proved crossings ([#2913](https://github.com/andymai/brepkit/issues/2913)) ([d5a3251](https://github.com/andymai/brepkit/commit/d5a32518502a891a032d6295b70cd91cbc563b54))
+* **math:** count each curve and surface fit's work before it runs, and refuse one past 1e9 ([#2923](https://github.com/andymai/brepkit/issues/2923)) ([9f6af0a](https://github.com/andymai/brepkit/commit/9f6af0a69f71dc0b36fdce2cc0c1c6a5575c6ab7))
+* **operations:** refine B-spline face grids to the deflection, and refuse past the sample limits ([#2912](https://github.com/andymai/brepkit/issues/2912)) ([e2138b7](https://github.com/andymai/brepkit/commit/e2138b73103ab4779c500dbcb593c17b30552e34))
+
+## [4.11.59](https://github.com/andymai/brepkit/compare/v4.11.58...v4.11.59) (2026-11-25)
+
+
+### Bug Fixes
+
+* **algo:** pave co-endpoint edges and find common blocks only on a whole-length proof ([#2902](https://github.com/andymai/brepkit/issues/2902)) ([57fa715](https://github.com/andymai/brepkit/commit/57fa715d440596aed0effaa0e58dca1b7f6c37f1))
+* **math:** give every finite non-zero vector a length and a direction, at any scale ([#2904](https://github.com/andymai/brepkit/issues/2904)) ([0c57ee0](https://github.com/andymai/brepkit/commit/0c57ee0dd53b934eaebe75f39a4c1850ddd8ff62))
+* **operations,algo:** hold no solid inside a B-spline-walled one it pokes out of, and end sections on rims ([#2899](https://github.com/andymai/brepkit/issues/2899)) ([b863d78](https://github.com/andymai/brepkit/commit/b863d78df55cd51df15b0b3256edc8a107a416b6))
+
+## [4.11.58](https://github.com/andymai/brepkit/compare/v4.11.57...v4.11.58) (2026-11-25)
+
+
+### Bug Fixes
+
+* **algo:** cut a rod against an elliptic wall on exact rulings, and refuse an N-way fuse with an unpaired edge ([#2879](https://github.com/andymai/brepkit/issues/2879)) ([fb27c8d](https://github.com/andymai/brepkit/commit/fb27c8d6dad32f4b9eb898250ab4218d888eadc1))
+* **math,algo,operations:** a box never hides a point that is not finite, and no box panics ([#2898](https://github.com/andymai/brepkit/issues/2898)) ([33c7b56](https://github.com/andymai/brepkit/commit/33c7b5637f0c8116a688101ab96c0064176d08af))
+
+## [4.11.57](https://github.com/andymai/brepkit/compare/v4.11.56...v4.11.57) (2026-11-25)
+
+
+### Bug Fixes
+
+* **wasm,topology,math:** check each batch arm's sizes, coordinates and counts as its binding does ([#2887](https://github.com/andymai/brepkit/issues/2887)) ([c493507](https://github.com/andymai/brepkit/commit/c4935072390caa23773c19bf832ec4bccfd3d19f))
+
+## [4.11.56](https://github.com/andymai/brepkit/compare/v4.11.55...v4.11.56) (2026-11-25)
+
+
+### Bug Fixes
+
+* **algo:** split a face by two curves through the same ends and middle ([#2871](https://github.com/andymai/brepkit/issues/2871)) ([9da5c42](https://github.com/andymai/brepkit/commit/9da5c42db0ce5d2a8804ad6be59d8949b2246d0a))
+
+## [4.11.55](https://github.com/andymai/brepkit/compare/v4.11.54...v4.11.55) (2026-11-25)
+
+
+### Bug Fixes
+
+* **operations,io,math,wasm:** bound mesh samples, JS sizes and counts, and points read from files ([#2859](https://github.com/andymai/brepkit/issues/2859)) ([02ac534](https://github.com/andymai/brepkit/commit/02ac534c80e47993472c1d1c5fdcc3e8ef2cae96))
+
 ## [4.11.54](https://github.com/andymai/brepkit/compare/v4.11.53...v4.11.54) (2026-11-25)
 
 

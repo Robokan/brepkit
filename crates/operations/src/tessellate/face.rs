@@ -379,25 +379,16 @@ pub(super) fn tessellate_with_uvs_floor(
                     && surface.is_periodic_v()
                     && covers_whole_domain(topo, face_data)? =>
             {
-                Ok(tessellate_periodic_nurbs_grid(
-                    surface,
-                    deflection,
-                    angular_tol,
-                ))
+                tessellate_periodic_nurbs_grid(surface, deflection, angular_tol)
             }
             FaceSurface::Nurbs(surface)
                 if surface.is_periodic_u()
                     && poles_at_both_v_ends(surface)
                     && seam_bounded(topo, face_data)? =>
             {
-                Ok(tessellate_closed_nurbs_grid(
-                    surface,
-                    deflection,
-                    angular_tol,
-                    false,
-                ))
+                tessellate_closed_nurbs_grid(surface, deflection, angular_tol, false)
             }
-            FaceSurface::Nurbs(surface) => Ok(tessellate_nurbs(surface, deflection, angular_tol)),
+            FaceSurface::Nurbs(surface) => tessellate_nurbs(surface, deflection, angular_tol),
             FaceSurface::Cylinder(cyl) => {
                 // Check if the boundary is non-standard (e.g., boolean result
                 // with arbitrary polyline boundary instead of circles + seams).
