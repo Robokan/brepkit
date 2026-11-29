@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1795967765453,
+  "lastUpdate": 1795969467807,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -8585,6 +8585,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 27481967,
             "range": "± 444474",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "66281732+Robokan@users.noreply.github.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "66281732+Robokan@users.noreply.github.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "90469a69288f32cf0b649e955e6757e325323bb3",
+          "message": "docs(buzzcad): record the seamed-outline and cone-slice fixes and the replay cache\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-11-29T08:20:52-08:00",
+          "tree_id": "cff1d4fb54c80b4226a2f535cba364670174589f",
+          "url": "https://github.com/Robokan/brepkit/commit/90469a69288f32cf0b649e955e6757e325323bb3"
+        },
+        "date": 1795969466501,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 962413,
+            "range": "± 2586",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1025247,
+            "range": "± 5805",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 11868,
+            "range": "± 64",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 668261,
+            "range": "± 2147",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 21878842,
+            "range": "± 52717",
             "unit": "ns/iter"
           }
         ]
