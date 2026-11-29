@@ -4287,8 +4287,11 @@ fn drop_arcs_on_closed_sections(mut sections: Vec<SectionEdge>) -> Vec<SectionEd
         let (t0, t1) = s.curve_3d.domain_with_endpoints(s.start, s.end);
         let points: Vec<Point3> = (0..=8)
             .map(|k| {
-                s.curve_3d
-                    .evaluate_with_endpoints(t0 + (t1 - t0) * f64::from(k) / 8.0, s.start, s.end)
+                s.curve_3d.evaluate_with_endpoints(
+                    t0 + (t1 - t0) * f64::from(k) / 8.0,
+                    s.start,
+                    s.end,
+                )
             })
             .collect();
         !closed.iter().any(|c| points.iter().all(|&p| on(c, p)))
