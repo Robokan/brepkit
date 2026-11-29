@@ -61,7 +61,7 @@ fn a_full_round_of_a_wall_split_at_half_height() {
         .unwrap()
         .into_iter()
         .filter(|&f| matches!(topo.face(f).unwrap().surface(), FaceSurface::Nurbs(_)))
-        .map(|f| face_area(&topo, f, 1e-4).unwrap())
+        .map(|f| face_area(&topo, f, 1e-3).unwrap())
         .sum();
     let perimeter = walls / (2.0 * R);
     let section = R * R * (1.0 - PI / 4.0);
