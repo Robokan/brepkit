@@ -73,7 +73,7 @@ fn a_plate_whose_outline_bends_tighter_than_the_round_is_rounded_on_both_rims() 
         .unwrap()
         .into_iter()
         .filter(|&f| matches!(topo.face(f).unwrap().surface(), FaceSurface::Nurbs(_)))
-        .map(|f| face_area(&topo, f, 1e-4).unwrap())
+        .map(|f| face_area(&topo, f, 1e-3).unwrap())
         .sum();
     let perimeter = walls / (2.0 * HALF);
     let centroid = R * 3.0f64.mul_add(-PI, 10.0) / (3.0 * (4.0 - PI));
