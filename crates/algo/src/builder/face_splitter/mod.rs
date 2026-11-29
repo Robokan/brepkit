@@ -9718,18 +9718,23 @@ fn split_face_2d_impl(
             Vec::new()
         };
 
-    // A curved face's open B-spline edges break at every vertex their pave
-    // images carry: those lie on the edge, and the faces sharing it take
-    // the images. Found only beside one of the finder's samples, a section
-    // ending on such an edge (a cone slice's hyperbola, cut across) dangled
-    // where the plane beside it was split.
+    // A curved face's open conic edges (a B-spline of degree two: a cone
+    // slice's hyperbola or parabola) break at every vertex their pave images
+    // carry: those lie on the edge, and the faces sharing it take the
+    // images. Found only beside one of the finder's samples, a section
+    // ending on such an edge (the slice cut across) dangled where the plane
+    // beside it was split. A free-form edge keeps its calibrated path (a
+    // loft's spline walls split at their paves went non-manifold, as the
+    // image expansion's circle-likeness gate records).
     let mut paves: Vec<Point3> = Vec::new();
     if !is_plane && let Ok(outer) = topo.wire(face.outer_wire()) {
         for oe in outer.edges() {
             let Ok(edge) = topo.edge(oe.edge()) else {
                 continue;
             };
-            if edge.start() == edge.end() || !matches!(edge.curve(), EdgeCurve::NurbsCurve(_)) {
+            if edge.start() == edge.end()
+                || !matches!(edge.curve(), EdgeCurve::NurbsCurve(n) if n.degree() == 2)
+            {
                 continue;
             }
             let Some(imgs) = edge_images.get(&oe.edge()).filter(|imgs| imgs.len() > 1) else {
