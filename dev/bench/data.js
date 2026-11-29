@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1795943279958,
+  "lastUpdate": 1795967765453,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -8531,6 +8531,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 27351811,
             "range": "± 39872",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "66281732+Robokan@users.noreply.github.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "66281732+Robokan@users.noreply.github.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "6e9bfec8a038b545fc86f70c2df01e8a55040f5e",
+          "message": "fix(algo): split only a curved face's conic B-spline edges at their paves\n\nA loft's free-form spline walls split at their paves went non-manifold\n(a fuse that was exact fell back to a mesh), as the image expansion's\ncircle-likeness gate already records for marched free-form edges. The\npave splits now take degree-two B-spline edges only: the exact conics a\nplane cuts from a cone.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-11-29T05:30:52-08:00",
+          "tree_id": "29a144b8fbafb340527ccfcaf50742d456e18b49",
+          "url": "https://github.com/Robokan/brepkit/commit/6e9bfec8a038b545fc86f70c2df01e8a55040f5e"
+        },
+        "date": 1795967764388,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1199217,
+            "range": "± 1947",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1269694,
+            "range": "± 2528",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 13864,
+            "range": "± 28",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 828486,
+            "range": "± 4090",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 27481967,
+            "range": "± 444474",
             "unit": "ns/iter"
           }
         ]
