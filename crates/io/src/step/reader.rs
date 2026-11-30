@@ -1420,14 +1420,21 @@ impl<'a> StepBuilder<'a> {
         if u1 - u0 <= slack {
             return Ok(curve);
         }
+        // An end beside the curve's own end is left as it is, its gap read
+        // into its vertex's tolerance by the heal (`step_curve_end_gaps`); only
+        // an end the vertex leaves inside the curve is cut and run onto it.
+        let (cut0, cut1) = (u0 > d0 + slack, u1 < d1 - slack);
+        if !cut0 && !cut1 {
+            return Ok(curve);
+        }
         let mut cut = curve.clone();
-        if u0 > d0 + slack {
+        if cut0 {
             match curve_split(&cut, u0) {
                 Ok((_, after)) => cut = after,
                 Err(_) => return Ok(curve),
             }
         }
-        if u1 < d1 - slack {
+        if cut1 {
             match curve_split(&cut, u1) {
                 Ok((before, _)) => cut = before,
                 Err(_) => return Ok(curve),
@@ -1448,8 +1455,12 @@ impl<'a> StepBuilder<'a> {
             return Ok(curve);
         }
         let n = points.len();
-        points[0] = p0;
-        points[n - 1] = p1;
+        if cut0 {
+            points[0] = p0;
+        }
+        if cut1 {
+            points[n - 1] = p1;
+        }
         let Ok(snapped) = brepkit_math::nurbs::NurbsCurve::new(
             cut.degree(),
             cut.knots().to_vec(),
@@ -1458,8 +1469,8 @@ impl<'a> StepBuilder<'a> {
         ) else {
             return Ok(curve);
         };
-        for (v, gap) in [(start, gap0), (end, gap1)] {
-            if gap > WELD_BAND {
+        for (v, gap, cut) in [(start, gap0, cut0), (end, gap1, cut1)] {
+            if cut && gap > WELD_BAND {
                 let vertex = self.topo.vertex_mut(v)?;
                 let tolerance = vertex.tolerance().max(gap * (1.0 + 1e-6));
                 vertex.set_tolerance(tolerance);
