@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796009583462,
+  "lastUpdate": 1796032633013,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -8693,6 +8693,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 20913997,
             "range": "± 66705",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "66281732+Robokan@users.noreply.github.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "66281732+Robokan@users.noreply.github.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "c32a9e0aa5a3deac3bc5ff9b12d0c010abf806de",
+          "message": "Merge upstream/main (4.11.62) into the BuzzCAD fork\n\nBrings in the revised versions of our #2905, #2914, #2945, #2947,\n#2949 and #2950, plus #2951. Conflicts take upstream's side wherever\nour original fix met its landed revision; hunks only the fork added\nkeep ours.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-11-30T01:52:09-08:00",
+          "tree_id": "f382b783148763a71f3670b41fd9ee1bb48966a1",
+          "url": "https://github.com/Robokan/brepkit/commit/c32a9e0aa5a3deac3bc5ff9b12d0c010abf806de"
+        },
+        "date": 1796032631710,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1265634,
+            "range": "± 11377",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1332277,
+            "range": "± 8771",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 13518,
+            "range": "± 47",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 801840,
+            "range": "± 10988",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 26888657,
+            "range": "± 86580",
             "unit": "ns/iter"
           }
         ]
