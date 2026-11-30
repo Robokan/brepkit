@@ -70,7 +70,7 @@ fn both_outlines_rounded_leave_every_loop_wound_about_its_normal() {
     assert_eq!(edges.len(), 10);
     let result = fillet_v2(&mut topo, solid, &edges, 7.0).unwrap();
     assert!(result.failed.is_empty(), "{:?}", result.failed);
-    // The third engine's own measure of the same round.
+    // Another kernel's measure of its result of the same round.
     let volume = solid_volume(&topo, result.solid, 1e-3).unwrap();
     assert!(
         (volume - 486_549.72).abs() < 1e-4 * 486_549.72,
