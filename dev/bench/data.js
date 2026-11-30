@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796032633013,
+  "lastUpdate": 1796036515830,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -8747,6 +8747,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 26888657,
             "range": "± 86580",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "66281732+Robokan@users.noreply.github.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "66281732+Robokan@users.noreply.github.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "dc980bedb812ab2c5dd828c9b84705e222534122",
+          "message": "docs(buzzcad): record the upstream 4.11.62 merge and PRs #2953-#2956\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-11-30T02:57:18-08:00",
+          "tree_id": "dff83c174e396ebf22c48abca508cad4b5788053",
+          "url": "https://github.com/Robokan/brepkit/commit/dc980bedb812ab2c5dd828c9b84705e222534122"
+        },
+        "date": 1796036515237,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1260923,
+            "range": "± 15573",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1328527,
+            "range": "± 24657",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 13227,
+            "range": "± 40",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 777971,
+            "range": "± 9183",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 26532400,
+            "range": "± 69206",
             "unit": "ns/iter"
           }
         ]
