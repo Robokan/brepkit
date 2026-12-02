@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796036515830,
+  "lastUpdate": 1796251145186,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -8801,6 +8801,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 26532400,
             "range": "± 69206",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "66281732+Robokan@users.noreply.github.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "66281732+Robokan@users.noreply.github.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "3caaa80cf7d30f9e2d0783e018932e4ccc8a1200",
+          "message": "Merge upstream/main (4.12.6) into the BuzzCAD fork\n\nConflicts take upstream's landed revisions of the fork's fixes. The fork's\nwider-band and polyline fallback for a walked contact's pcurve, which\nupstream's fillet builder dropped, is kept\n(fillet_walked_rounds_cut_to_caps.rs).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-02T14:35:30-08:00",
+          "tree_id": "750b90f2fe9901dd93b06498f8e076babaecd65f",
+          "url": "https://github.com/Robokan/brepkit/commit/3caaa80cf7d30f9e2d0783e018932e4ccc8a1200"
+        },
+        "date": 1796251144418,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 709756,
+            "range": "± 2676",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 753441,
+            "range": "± 7407",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 8553,
+            "range": "± 94",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 444053,
+            "range": "± 1461",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 16018147,
+            "range": "± 40490",
             "unit": "ns/iter"
           }
         ]
