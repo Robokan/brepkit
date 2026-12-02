@@ -75,6 +75,9 @@ pub struct FilletBuilder<'a> {
     solid: SolidId,
     /// Edge sets to fillet, each with their radius/law.
     edge_sets: Vec<(Vec<EdgeId>, RadiusLaw)>,
+    /// Whether walked rounds are carried on to the plane walls of the rounds
+    /// they meet (`junction_carry`), set when any is.
+    wall_carry: Option<std::rc::Rc<std::cell::Cell<bool>>>,
 }
 
 impl<'a> FilletBuilder<'a> {
@@ -85,6 +88,7 @@ impl<'a> FilletBuilder<'a> {
             topo,
             solid,
             edge_sets: Vec::new(),
+            wall_carry: None,
         }
     }
 
@@ -136,6 +140,7 @@ impl<'a> FilletBuilder<'a> {
             topo,
             solid,
             edge_sets,
+            ..
         } = self;
         if let Some(stages) = concave_first::stages(topo, solid, &edge_sets)? {
             // A staged attempt that falls back leaves nothing in the arena.
@@ -385,8 +390,15 @@ impl<'a> FilletBuilder<'a> {
             HashSet::new()
         };
         pivot_crossing_rounds(topo, &mut stripe_results, &pick_order)?;
+        let mut carried_to_walls = HashSet::new();
         let tilted_caps = if let Some(plan) = plan.as_ref() {
-            run_stripes_to_tilted_caps(topo, plan, &mut stripe_results)?
+            run_stripes_to_tilted_caps(
+                topo,
+                plan,
+                &mut stripe_results,
+                self.wall_carry.as_ref(),
+                &mut carried_to_walls,
+            )?
         } else {
             TiltedCaps::new()
         };
@@ -678,21 +690,19 @@ impl<'a> FilletBuilder<'a> {
                     };
                     // The trim cuts a contact that crosses the face's seam
                     // there.
-                    let fitted = crate::builder_utils::pcurve_along(
+                    crate::builder_utils::pcurve_along(
                         &source_surface,
                         &EdgeCurve::NurbsCurve(contact.clone()),
                         (start, end),
                         true,
-                    );
+                    )
                     // A walked contact cut back to a cap ends on the cap's
                     // edge, which a file's edge leaves standing off the
                     // B-spline wall by its tolerance (1.4e-4 on a part 1 in
                     // size): it is fitted within ten times the band, and
                     // one that no cubic follows takes the polyline through
-                    // its image. One standing off farther still takes the
-                    // line between its ends' parameters, as it did before
-                    // contacts were fitted along their edges.
-                    let fitted = fitted.or_else(|| {
+                    // its image.
+                    .or_else(|| {
                         crate::builder_utils::pcurve_along_within(
                             &source_surface,
                             &EdgeCurve::NurbsCurve(contact.clone()),
@@ -701,17 +711,8 @@ impl<'a> FilletBuilder<'a> {
                             1e4,
                             true,
                         )
-                    });
-                    if let Some(pcurve) = fitted {
-                        pcurve
-                    } else {
-                        let analytic = if face_id == stripe.face1 {
-                            &stripe.pcurve1
-                        } else {
-                            &stripe.pcurve2
-                        };
-                        fallback_contact_pcurve(support, &contact, &source_surface, analytic)?
-                    }
+                    })
+                    .ok_or(BlendError::TrimmingFailure { face: face_id })?
                 };
                 restriction.curve = Some(EdgeCurve::NurbsCurve(contact));
                 restriction.pcurve = Some(pcurve);
@@ -1537,8 +1538,16 @@ impl<'a> FilletBuilder<'a> {
                 &contour_to_stripe,
                 &stripe_support_faces,
                 &stripe_faces,
+                &carried_to_walls,
                 &mut boundary_registry,
             )?;
+            if carried_to_walls.iter().any(|vertex| !met.contains(vertex)) {
+                return Err(BlendError::PlanningFailure {
+                    reason: "a walked round carried on to a plane wall does not meet the round \
+                             there"
+                        .into(),
+                });
+            }
             let junctions: Vec<crate::fillet_plan::VertexJunction> = fillet_plan
                 .junctions
                 .iter()
@@ -4416,18 +4425,68 @@ fn build_in_place(
     mut edge_sets: Vec<(Vec<EdgeId>, RadiusLaw)>,
 ) -> Result<BlendResult, BlendError> {
     let scope = trimmer::SplitScope::of_solid(topo, solid)?;
-    crate::kinked_rim::split_kinked_rims(topo, &scope, solid, &mut edge_sets)?;
-    let tips = crate::tight_tip::split_tight_rims(topo, &scope, solid, &mut edge_sets)?;
-    let result = FilletBuilder {
-        topo,
-        solid,
-        edge_sets,
+    let pieces = crate::kinked_rim::split_kinked_rims(topo, &scope, solid, &mut edge_sets)?;
+    let (tips, around) = crate::tight_tip::split_tight_rims(topo, &scope, solid, &mut edge_sets)?;
+    let by_pick = |error| {
+        crate::kinked_rim::error_by_pick(crate::kinked_rim::error_by_pick(error, &around), &pieces)
+    };
+    // Walked rounds carried on to the plane walls of the rounds they meet
+    // first: where any is, and the fillet is not made whole so, it is made
+    // again without the carry, as it was before.
+    let laws: Vec<(Vec<EdgeId>, std::sync::Arc<RadiusLaw>)> = edge_sets
+        .into_iter()
+        .map(|(edges, law)| (edges, std::sync::Arc::new(law)))
+        .collect();
+    let edge_sets_again = || -> Vec<(Vec<EdgeId>, RadiusLaw)> {
+        laws.iter()
+            .map(|(edges, law)| (edges.clone(), read_law(law)))
+            .collect()
+    };
+    let flag = std::rc::Rc::new(std::cell::Cell::new(false));
+    let carried = topo.transaction(|topo| {
+        let result = FilletBuilder {
+            topo,
+            solid,
+            edge_sets: edge_sets_again(),
+            wall_carry: Some(std::rc::Rc::clone(&flag)),
+        }
+        .build_in_place();
+        if flag.get() && !result.as_ref().is_ok_and(|made| made.failed.is_empty()) {
+            return Err(());
+        }
+        Ok(result)
+    });
+    let result = match carried {
+        Ok(result) => result,
+        Err(()) => FilletBuilder {
+            topo,
+            solid,
+            edge_sets: edge_sets_again(),
+            wall_carry: None,
+        }
+        .build_in_place(),
     }
-    .build_in_place()?;
-    if !tips.is_empty() && result.failed.is_empty() {
-        crate::tight_tip::round_tips(topo, result.solid, &tips)?;
+    .map_err(by_pick)?;
+    let mut left_sharp = None;
+    if !tips.is_empty() {
+        if result.failed.is_empty() {
+            match crate::tight_tip::round_tips(topo, result.solid, &tips) {
+                Ok(()) => {}
+                Err(BlendError::PlanningFailure { reason }) => left_sharp = Some(reason),
+                Err(error) => return Err(by_pick(error)),
+            }
+        } else {
+            left_sharp = Some(
+                "rounding a tight tip: the rest of the round failed, so its tips are left sharp"
+                    .to_owned(),
+            );
+        }
     }
-    Ok(result)
+    let mut result = crate::kinked_rim::report_by_pick(result, &around);
+    if let Some(reason) = left_sharp {
+        result = crate::tight_tip::refuse(result, solid, &reason);
+    }
+    Ok(crate::kinked_rim::report_by_pick(result, &pieces))
 }
 
 /// The fillet of `shared` built in place on `solid` after `join` edits its
@@ -6157,17 +6216,45 @@ fn pivot_walked_round(
 /// fitted face) is taken the same way: each contact runs to where it meets
 /// the cap's surface, on the cap's corner edge, and the band ends on its
 /// intersection with that surface, each of the band's rulings cut by it.
+///
+/// Where `wall_carry` is given, a walked round meeting a round along a
+/// plane wall is carried on to that wall first (`junction_carry`), unless
+/// an end of it was carried on past a cap just before; the corners carried
+/// on go in `carried`, and `wall_carry` is set when there are any.
 fn run_stripes_to_tilted_caps(
     topo: &Topology,
     plan: &crate::fillet_plan::FilletPlan,
     stripe_results: &mut [StripeResult],
+    wall_carry: Option<&std::rc::Rc<std::cell::Cell<bool>>>,
+    carried: &mut HashSet<VertexId>,
 ) -> Result<TiltedCaps, BlendError> {
     // Below this the cap is square to the band's axis.
     const SQUARE: f64 = 1e-9;
     // A cap this oblique to the axis is left to the runout.
     const OBLIQUE: f64 = 0.05;
+    let sections_before: Vec<usize> = stripe_results
+        .iter()
+        .map(|result| result.stripe.sections.len())
+        .collect();
     carry_walked_rounds(topo, plan, stripe_results)?;
-    junction_carry::carry_walked_rounds_to_junction_walls(topo, plan, stripe_results)?;
+    if let Some(flag) = wall_carry {
+        let past_caps: HashSet<usize> = stripe_results
+            .iter()
+            .zip(&sections_before)
+            .enumerate()
+            .filter(|(_, (result, before))| result.stripe.sections.len() != **before)
+            .map(|(index, _)| index)
+            .collect();
+        *carried = junction_carry::carry_walked_rounds_to_junction_walls(
+            topo,
+            plan,
+            stripe_results,
+            &past_caps,
+        )?;
+        if !carried.is_empty() {
+            flag.set(true);
+        }
+    }
     let mut caps = TiltedCaps::new();
     // A terminal whose contact would run back past nearly all of it, or all
     // of it and on, is tried again once the others are done: the far end may
@@ -11013,33 +11100,6 @@ pub(crate) fn build_planar_pcurve_from_contact(
     )?;
     let (start, end) = curve.domain();
     Ok((brepkit_math::curves2d::Curve2D::Nurbs(curve), start, end))
-}
-
-/// A contact's pcurve on a curved face where `pcurve_along` finds none:
-/// `build_pcurve_from_contact`'s, or where its ends project to one point,
-/// the stripe's own analytic pcurve.
-fn fallback_contact_pcurve(
-    support: &dyn brepkit_math::traits::ParametricSurface,
-    contact: &brepkit_math::nurbs::curve::NurbsCurve,
-    surface: &FaceSurface,
-    analytic: &brepkit_math::curves2d::Curve2D,
-) -> Result<brepkit_topology::pcurve::PCurve, BlendError> {
-    use brepkit_math::curves2d::Curve2D;
-    use brepkit_topology::pcurve::PCurve;
-    match build_pcurve_from_contact(support, contact, face_u_period(surface)) {
-        Ok(pcurve) => Ok(PCurve::new(pcurve, 0.0, 1.0)),
-        Err(BlendError::Math(brepkit_math::MathError::ZeroVector)) => match analytic {
-            Curve2D::Circle(_) | Curve2D::Ellipse(_) => {
-                Ok(PCurve::new(analytic.clone(), 0.0, std::f64::consts::TAU))
-            }
-            Curve2D::Nurbs(curve) => {
-                let (start, end) = curve.domain();
-                Ok(PCurve::new(analytic.clone(), start, end))
-            }
-            Curve2D::Line(_) => Err(BlendError::Math(brepkit_math::MathError::ZeroVector)),
-        },
-        Err(error) => Err(error),
-    }
 }
 
 /// Build a contact pcurve in a support surface's native UV frame.

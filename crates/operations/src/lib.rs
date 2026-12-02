@@ -149,7 +149,7 @@ pub mod mesh_boolean;
 
 pub mod blend_ops;
 pub mod chamfer;
-pub mod chamfer_arcs;
+mod chamfer_arcs;
 pub mod chamfer_chain;
 mod chamfer_prism;
 pub mod fillet;
