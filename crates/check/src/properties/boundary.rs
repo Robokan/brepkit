@@ -214,7 +214,7 @@ fn adaptive_below(
         .iter()
         .zip(&halves)
         .fold(0.0_f64, |m, (x, y)| m.max((x - y).abs()));
-    if gap <= (1e-12 * size).max(floor) || (gap <= 1e-9 * size && gap > parent_gap / 8.0) {
+    if gap <= (1e-12 * size).max(floor) {
         return Some(halves);
     }
     if gap <= 1e-9 * size && gap > parent_gap / 8.0 {

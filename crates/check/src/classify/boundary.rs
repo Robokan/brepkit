@@ -1635,9 +1635,7 @@ fn ray_crossings_nurbs(
         boundary
     } else {
         let verts = face_polygon(topo, face_id)?;
-        // A wall bounded by its rims and seam is the whole surface, its pole
-        // (a dome's, an egg's) projecting to any `u`.
-        let boundary = if verts.len() < 3 || bounds_whole_closed_surface(topo, face_id, surface)? {
+        let boundary = if verts.len() < 3 {
             None
         } else {
             // A wall bounded by its rims and seam is the whole surface, its
