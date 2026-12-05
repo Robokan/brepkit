@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796442462320,
+  "lastUpdate": 1796450010187,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -8963,6 +8963,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 28609044,
             "range": "± 142240",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "66281732+Robokan@users.noreply.github.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "66281732+Robokan@users.noreply.github.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "45d6b7a194c7a6d35c2123b2d0393fa19387d597",
+          "message": "fix(algo): drop a ruling that crosses a B-spline wall where its face is trimmed away\n\nA cylinder's exact rulings against an extruded B-spline wall were bounded\nby the extrusion's height, not the wall face's trim, so a line through a\nslot cut in the wall split the rod and left a strip of the wall inside it.\nDrop a straight section whose interior samples all lie outside the\nB-spline partner's wires in (u, v).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-04T21:49:42-08:00",
+          "tree_id": "cb34b67ded124a449c17c6f597e9e933c5258961",
+          "url": "https://github.com/Robokan/brepkit/commit/45d6b7a194c7a6d35c2123b2d0393fa19387d597"
+        },
+        "date": 1796450009297,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1000021,
+            "range": "± 1456",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1061907,
+            "range": "± 11823",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 12203,
+            "range": "± 89",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 614961,
+            "range": "± 17628",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 22654559,
+            "range": "± 67288",
             "unit": "ns/iter"
           }
         ]
