@@ -1258,6 +1258,7 @@ fn pave_edges_at_section_ends(
     use brepkit_math::vec::Point3;
     use brepkit_topology::edge::EdgeId;
     use brepkit_topology::face::FaceId;
+    use brepkit_topology::vertex::VertexId;
     use std::collections::{HashMap, HashSet};
 
     /// Interior points read along an edge to tell it lies on a surface.
@@ -1322,18 +1323,52 @@ fn pave_edges_at_section_ends(
         .curves
         .iter()
         .map(|c| {
-            let ends = c
+            // A section's ends are the vertices only one of its blocks
+            // ends at: the joints between its blocks are its own, and a
+            // closed section has none.
+            let mut count: HashMap<VertexId, usize> = HashMap::new();
+            let mut order = Vec::new();
+            for v in c
                 .pave_blocks
                 .iter()
                 .filter_map(|&pb| arena.pave_blocks.get(pb))
                 .flat_map(|pb| [pb.start.vertex, pb.end.vertex])
                 .map(|v| arena.resolve_vertex(v))
+            {
+                let n = count.entry(v).or_insert(0);
+                if *n == 0 {
+                    order.push(v);
+                }
+                *n += 1;
+            }
+            let ends = order
+                .into_iter()
+                .filter(|v| count[v] == 1)
                 .collect::<Vec<_>>();
-            (c.face_a, c.face_b, ends)
+            // The middle of each block, to tell a section running along an
+            // edge of its faces.
+            let middles = c
+                .pave_blocks
+                .iter()
+                .filter_map(|&pb| arena.pave_blocks.get(pb))
+                .filter_map(|pb| {
+                    let p = topo
+                        .vertex(arena.resolve_vertex(pb.start.vertex))
+                        .ok()?
+                        .point();
+                    let q = topo
+                        .vertex(arena.resolve_vertex(pb.end.vertex))
+                        .ok()?
+                        .point();
+                    let t = f64::midpoint(pb.start.parameter, pb.end.parameter);
+                    Some(c.curve.evaluate_with_endpoints(t, p, q))
+                })
+                .collect::<Vec<_>>();
+            (c.face_a, c.face_b, ends, middles)
         })
         .collect();
     let mut on: HashMap<(EdgeId, FaceId), bool> = HashMap::new();
-    for (fa, fb, ends) in ends {
+    for (fa, fb, ends, middles) in ends {
         let mut vertices = Vec::new();
         for v in ends {
             if seen.contains(&v) {
@@ -1364,6 +1399,25 @@ fn pave_edges_at_section_ends(
             }
         }
         if edges.is_empty() {
+            continue;
+        }
+        // A section running along one of those edges is that edge, which
+        // the regular phases link it to: its ends cut nothing.
+        let mut along = false;
+        for &m in &middles {
+            for &edge in &edges {
+                let e = topo.edge(edge)?;
+                let (p, q) = (
+                    topo.vertex(e.start())?.point(),
+                    topo.vertex(e.end())?.point(),
+                );
+                let t = phase_ve::project_point_on_edge(topo, edge, m, 80)?;
+                if (e.curve().evaluate_with_endpoints(t, p, q) - m).length() <= WELD {
+                    along = true;
+                }
+            }
+        }
+        if along {
             continue;
         }
         let before = arena.interference.ve.len();

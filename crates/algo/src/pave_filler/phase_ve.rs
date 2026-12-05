@@ -169,7 +169,7 @@ pub(super) fn check_vertex_edge_pairs_in(
 ///
 /// Uses coarse sampling followed by ternary search refinement for
 /// robustness across all edge curve types.
-fn project_point_on_edge(
+pub(super) fn project_point_on_edge(
     topo: &Topology,
     edge_id: EdgeId,
     point: Point3,
