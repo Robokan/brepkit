@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796450010187,
+  "lastUpdate": 1796468178396,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -9017,6 +9017,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 22654559,
             "range": "± 67288",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "66281732+Robokan@users.noreply.github.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "66281732+Robokan@users.noreply.github.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "2d480488ef32c36961969456a10c09108be0e767",
+          "message": "fix(algo): leave a section along a face's edge out of the section-end pave\n\nThe section-end pave took every vertex of a section's blocks, joints\nincluded, and paved them onto the faces' edges lying on the other face.\nWhere a box's flat bottom meets a ring sector's inner wall along the\nsector's own rim, the section is that rim, and its joints cut the rim\ninto pieces the section's own blocks no longer matched: the fuse fell\nback. Now only a section's ends are paved (vertices one block ends at),\nand a section whose blocks' middles lie on one of those edges is left\nto the regular phases.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-05T00:44:20-08:00",
+          "tree_id": "d042c0240829b68d29cf2b3eba89518910f11890",
+          "url": "https://github.com/Robokan/brepkit/commit/2d480488ef32c36961969456a10c09108be0e767"
+        },
+        "date": 1796468177144,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1000295,
+            "range": "± 2407",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1062068,
+            "range": "± 1647",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 12316,
+            "range": "± 33",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 609401,
+            "range": "± 3395",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 22864121,
+            "range": "± 91607",
             "unit": "ns/iter"
           }
         ]
