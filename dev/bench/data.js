@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796420058843,
+  "lastUpdate": 1796442462320,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -8909,6 +8909,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 29014657,
             "range": "± 269592",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "66281732+Robokan@users.noreply.github.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "66281732+Robokan@users.noreply.github.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "9393cd622126967fc413c2e817ffad19c0a1f35d",
+          "message": "fix: a tube's unclamped closing line, and a ring through a seam vertex\n\nheal reads a tube's closing line from its surface when its knots are\nunclamped (#2987); the face splitter parts a piece whose outer wire runs\na ring round the face that it also keeps as a hole into the two bands\nthe ring separates (#2988). Progress row in BUZZCAD.md.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-04T19:43:13-08:00",
+          "tree_id": "5a2e5dfbe18f95a472b1ce07f4c15953b1f7bd47",
+          "url": "https://github.com/Robokan/brepkit/commit/9393cd622126967fc413c2e817ffad19c0a1f35d"
+        },
+        "date": 1796442461762,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1253150,
+            "range": "± 4086",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1323620,
+            "range": "± 4465",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 15274,
+            "range": "± 63",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 765684,
+            "range": "± 6170",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 28609044,
+            "range": "± 142240",
             "unit": "ns/iter"
           }
         ]
