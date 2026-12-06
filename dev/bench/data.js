@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796498000443,
+  "lastUpdate": 1796539201291,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -9125,6 +9125,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 18686473,
             "range": "± 169012",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "66281732+Robokan@users.noreply.github.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "66281732+Robokan@users.noreply.github.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "9644505879a39b1b308e37f5eae6c3cb220cd07e",
+          "message": "docs(buzzcad): record the tangent-wall hand-over and the B-spline end guard\n\nThe corner cluster of #15 builds; upstream #2994 and #2995 opened.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-05T22:35:59-08:00",
+          "tree_id": "d9eb454e55e04941457a364b6b74a8f6b661cd3f",
+          "url": "https://github.com/Robokan/brepkit/commit/9644505879a39b1b308e37f5eae6c3cb220cd07e"
+        },
+        "date": 1796539200724,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 778414,
+            "range": "± 10566",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 814627,
+            "range": "± 5662",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 9124,
+            "range": "± 47",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 482251,
+            "range": "± 5275",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 18025418,
+            "range": "± 129383",
             "unit": "ns/iter"
           }
         ]
