@@ -10,7 +10,8 @@ A section usually ends where an edge of one face crosses the other face, and pha
 
 `pave_edges_at_section_ends` runs after phase FF in both pave fillers. For each section, it takes the boundary edges of each of its two faces that lie on the other face's surface. An edge lies on the surface when eight interior points are within its tolerance of it. It runs phase VE's vertex-on-edge test for the section's ends against those edges.
 
-- **Which ends.** Only an end of the section's own is paved: one that is no vertex an edge already ends or is paved at, and is not within 1e-5 of one. An end there belongs to that vertex, and a pave beside it would leave a sliver.
+- **Which ends.** Only a section's own ends are paved: the vertices one of its blocks ends at, not the joints between its blocks. An end must be no vertex an edge already ends or is paved at, and not within 1e-5 of one. An end there belongs to that vertex, and a pave beside it would leave a sliver.
+- **Sections along an edge.** A section whose blocks' middles lie on one of those edges is that edge, and the regular phases link it. Its ends are left alone. Without this, a box's flat bottom against a ring sector's inner wall cut the sector's rim at every joint of the section along it, and the fuse in `stator_stack_fuse.rs` fell back.
 - **Projection.** Phase VE finds a vertex's foot by 32 samples and 20 ternary steps. That leaves the foot up to about 1e-5 of the edge's span off, and on this cap edge it read the end 3e-5 away. `check_vertex_edge_pairs_in` takes the number of steps; this pass uses 80. Phase VE itself keeps 20.
 
 ## Tests

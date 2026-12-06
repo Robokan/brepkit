@@ -1,3 +1,5 @@
+Stacked on #2985 (a walked contact's pcurve within a wider band) and #2994 (a B-spline piece ending just short of its curve's end). The corner needs both. This branch carries their commits, and its last commit is this change.
+
 ## What
 
 Rounding the whole outline of a boss's top face failed with a corner failure, although every edge of the outline but one meets the next smoothly.
