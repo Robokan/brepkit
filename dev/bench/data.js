@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796539201291,
+  "lastUpdate": 1796611258002,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -9179,6 +9179,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 18025418,
             "range": "± 129383",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "a9532eac1b750384035026e2f26e56e6c9597071",
+          "message": "fix(blend): pass over the pieces of a cap edge beyond a curved cap's notch slab\n\nAn edge of a curved cap meets the notch only by crossing the end curve,\nwhich lies within the slab of the end curve's hull along the band's axis.\nThe notch check passed over only edges lying wholly beyond the slab, so a\ncap's long ellipse that leaves the slab near the corner and comes back\nacross the triangle, seen along the axis, far past the end curve was\ntaken to cross the notch and the corner was refused. Now only the pieces\nof an edge within the slab are checked against the notch's regions.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-06T18:05:09-08:00",
+          "tree_id": "9ebaec349c475d1d08394cc03ccc3c03dceccc2c",
+          "url": "https://github.com/Robokan/brepkit/commit/a9532eac1b750384035026e2f26e56e6c9597071"
+        },
+        "date": 1796611256808,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1302732,
+            "range": "± 2247",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1377475,
+            "range": "± 9341",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 15456,
+            "range": "± 31",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 790529,
+            "range": "± 2584",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 29135828,
+            "range": "± 91399",
             "unit": "ns/iter"
           }
         ]
