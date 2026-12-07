@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796611258002,
+  "lastUpdate": 1796611525934,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -9233,6 +9233,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 29135828,
             "range": "± 91399",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "900a8ab2c6aac0fb529f1bcaaccbb6756a6c73ae",
+          "message": "docs(buzzcad): record the notch-slab fix and the corner failures' causes\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-06T18:36:42-08:00",
+          "tree_id": "627402a0a32aee42303c0ace82ea93f56f2ac27d",
+          "url": "https://github.com/Robokan/brepkit/commit/900a8ab2c6aac0fb529f1bcaaccbb6756a6c73ae"
+        },
+        "date": 1796611525132,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1274313,
+            "range": "± 18179",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1326452,
+            "range": "± 20955",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 14767,
+            "range": "± 464",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 771440,
+            "range": "± 11542",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 28529140,
+            "range": "± 146464",
             "unit": "ns/iter"
           }
         ]
