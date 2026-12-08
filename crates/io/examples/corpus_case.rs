@@ -647,6 +647,18 @@ fn main() {
                     if r.is_valid() {
                         "valid".to_string()
                     } else {
+                        if std::env::var("EDGEDBG").is_ok() {
+                            for issue in &r.issues {
+                                let Some(rest) = issue.description.strip_prefix("edge ") else { continue };
+                                let n: String = rest.chars().take_while(char::is_ascii_digit).collect();
+                                let Some(eid) = brepkit_topology::explorer::solid_edges(&topo, s).unwrap().into_iter().find(|e| e.index().to_string() == n) else { continue };
+                                let edge = topo.edge(eid).unwrap();
+                                let (a, b) = (topo.vertex(edge.start()).unwrap().point(), topo.vertex(edge.end()).unwrap().point());
+                                let (t0, t1) = edge.curve().domain_with_endpoints(a, b);
+                                let desc = match edge.curve() { brepkit_topology::edge::EdgeCurve::NurbsCurve(c) => format!("nurbs deg {} n {} knots {:?}..{:?} first {:?} last {:?}", c.degree(), c.control_points().len(), c.knots().first(), c.knots().last(), c.control_points().first(), c.control_points().last()), other => format!("{:?}", other.type_tag()) };
+                                eprintln!("EDGEDBG edge {n}: {desc} from {a:?} to {b:?} dom ({t0}, {t1}) at ends {:?} {:?}", edge.curve().evaluate_with_endpoints(t0, a, b), edge.curve().evaluate_with_endpoints(t1, a, b));
+                            }
+                        }
                         format!("INVALID {:?}", r.issues)
                     }
                 })
