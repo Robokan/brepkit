@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796702757296,
+  "lastUpdate": 1796703021282,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -9341,6 +9341,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 22732611,
             "range": "± 43564",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "c444c2a40964b10417fffe8a30b3d60288a8c786",
+          "message": "docs(buzzcad): record the plane round's tangent hand-over\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-07T20:02:23-08:00",
+          "tree_id": "8039b532fd930d0989b28bb48d483225476a5bcb",
+          "url": "https://github.com/Robokan/brepkit/commit/c444c2a40964b10417fffe8a30b3d60288a8c786"
+        },
+        "date": 1796703020679,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1262643,
+            "range": "± 4529",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1343977,
+            "range": "± 64175",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 14560,
+            "range": "± 519",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 773553,
+            "range": "± 3867",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 28409026,
+            "range": "± 168383",
             "unit": "ns/iter"
           }
         ]
