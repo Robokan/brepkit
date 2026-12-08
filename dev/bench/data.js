@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796750406151,
+  "lastUpdate": 1796752152863,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -9665,6 +9665,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 29680513,
             "range": "± 505864",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "3424eff03a96ba0a23c1ad56d557bb7f7f38877e",
+          "message": "docs(buzzcad): record the curved-face outline guard and its fillet replay\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-08T09:45:02-08:00",
+          "tree_id": "7bcb1eefcd2cead1b305f4adf15cf33de9835f66",
+          "url": "https://github.com/Robokan/brepkit/commit/3424eff03a96ba0a23c1ad56d557bb7f7f38877e"
+        },
+        "date": 1796752151425,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 927670,
+            "range": "± 19930",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 950055,
+            "range": "± 19548",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 10632,
+            "range": "± 22",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 578946,
+            "range": "± 9343",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 20693474,
+            "range": "± 36411",
             "unit": "ns/iter"
           }
         ]
