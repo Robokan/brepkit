@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796703021282,
+  "lastUpdate": 1796718330420,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -9395,6 +9395,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 28409026,
             "range": "± 168383",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "ba998a7ba09d613fedda801cf93da91c0c357ce9",
+          "message": "fix(blend): let Newton run a hair past a closed wall's seam before wrapping\n\nA round whose walk starts where its edge crosses a closed B-spline wall's\nseam has its contact on the wall a hair past the seam. Each Newton step\ncrossed it and was moved a whole turn to the wall's far end, whose points\na file leaves a hair apart from the near end's; the next step crossed\nback, and the solve swung across the seam without converging (\"no start\nsolution\"). Newton now carries a parameter on past its closed range and\nwraps it only past a thousandth of a turn: a B-spline surface carried a\nhair past its end lies on the wall.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-07T23:50:14-08:00",
+          "tree_id": "05742c6fb885b34239bfa46c98d63d1cc2a478bc",
+          "url": "https://github.com/Robokan/brepkit/commit/ba998a7ba09d613fedda801cf93da91c0c357ce9"
+        },
+        "date": 1796718329289,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1002952,
+            "range": "± 1799",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1068072,
+            "range": "± 2620",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 12161,
+            "range": "± 119",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 631377,
+            "range": "± 10243",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 22758165,
+            "range": "± 62257",
             "unit": "ns/iter"
           }
         ]
