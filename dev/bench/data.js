@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796718569298,
+  "lastUpdate": 1796738276253,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -9503,6 +9503,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 22732808,
             "range": "± 55677",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "fdaa1ce75e0c546d2413e219f933befda377ca33",
+          "message": "fix(io): read a face on a revolved closed profile on the profile's one half\n\nA surface of revolution whose profile is a closed curve crossing the axis\ntwice (an ellipse turned about one of its own axes, a spheroid) sweeps its\nsurface twice, once from each side of the axis, with opposite normals. The\nB-spline surface built from the whole profile carried both sheets, and a\nface's boundary read on either: a spheroid's band read 6% light, a cap\nround its pole as most of the spheroid.\n\nThe surface is now built from the profile's piece between its two axis\ncrossings on the side the face's edges along the profile run on, keeping\nthe profile's own parameters (a crossing a hair off a knot is the knot).\nA seam written as another ELLIPSE entity of the same ellipse now counts\nas running along the profile, as a re-written circle already did.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-08T03:05:48-08:00",
+          "tree_id": "96eaf1b6552fee99f912d5e81ce8821c63e74900",
+          "url": "https://github.com/Robokan/brepkit/commit/fdaa1ce75e0c546d2413e219f933befda377ca33"
+        },
+        "date": 1796738275290,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1265350,
+            "range": "± 4270",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1336879,
+            "range": "± 74191",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 14810,
+            "range": "± 39",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 767640,
+            "range": "± 4690",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 29178570,
+            "range": "± 165594",
             "unit": "ns/iter"
           }
         ]
