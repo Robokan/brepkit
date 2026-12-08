@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796770486277,
+  "lastUpdate": 1796770691960,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -9827,6 +9827,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 28491570,
             "range": "± 33298",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "a00c45b4f592c411138bc6aadfefe71f18afe76a",
+          "message": "docs(buzzcad): record the two reader fixes and the full replay\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-08T14:50:56-08:00",
+          "tree_id": "c2b143a5a0edae9ea376c26f7fcd14f86ac8b098",
+          "url": "https://github.com/Robokan/brepkit/commit/a00c45b4f592c411138bc6aadfefe71f18afe76a"
+        },
+        "date": 1796770690971,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 751751,
+            "range": "± 15876",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 827469,
+            "range": "± 8274",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 9189,
+            "range": "± 134",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 484260,
+            "range": "± 5955",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 17528596,
+            "range": "± 187882",
             "unit": "ns/iter"
           }
         ]
