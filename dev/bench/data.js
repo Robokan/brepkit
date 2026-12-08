@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796611525934,
+  "lastUpdate": 1796702757296,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -9287,6 +9287,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 28529140,
             "range": "± 146464",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "c7127c69f6a8b18fad8f4df1d202e9777edaba3d",
+          "message": "fix(blend): hand the ball over at a tangent wall from a round between two planes\n\nTwo rounds meeting smoothly at a corner whose walls are tangent along its\nthird edge end on the section through the walls' tangent crossing. That\nhand-over rebuilt both rounds from their sections, and a round between\ntwo planes has only its two end sections, its plane contacts on one line:\nthe plane frame its new end was read in had no area, and the hand-over\ngave up. The straight round then ended on the corner's own section, its\ncontact on the side wall past the line where the wall turns into the\ncorner's cylinder, and the wall's trimmed outline crossed itself.\n\nA round between two planes now moves its end section along its cylinder\nto the crossing, its contacts and their pcurves redrawn as lines: the\ncylinder is kept. A slab with tapering walls and round corners, rounded\nround both outlines, builds; so does a box's sloped top rim beside a\nrounded upright corner wider than the rim's round, which two upstream\ntests recorded as refused.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-07T19:37:18-08:00",
+          "tree_id": "799b695e062aed5235a9fa31c9d0fb2dd784ef95",
+          "url": "https://github.com/Robokan/brepkit/commit/c7127c69f6a8b18fad8f4df1d202e9777edaba3d"
+        },
+        "date": 1796702756358,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1002727,
+            "range": "± 3273",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1064384,
+            "range": "± 2276",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 12208,
+            "range": "± 360",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 616047,
+            "range": "± 2139",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 22732611,
+            "range": "± 43564",
             "unit": "ns/iter"
           }
         ]
