@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796738555262,
+  "lastUpdate": 1796750406151,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -9611,6 +9611,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 28854690,
             "range": "± 211714",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "28b5afc8a1eb411dd4d46300117e59c1372194ce",
+          "message": "fix(blend): refuse a closed contact running off its curved face's outline\n\nA round's closed contact on a curved wall can dip past the wall's own\noutline where another feature joins the wall from its far rim (a block\nstanding on the wall's floor and reaching up past where the contact\nruns). The trim cut the outline at the two crossings and kept the stretch\nof contact beyond it, so the wall's wire ran out over the block and back:\nclosed in space, not in the wall's parameters, and read invalid by a\nreference kernel. The curved-face hole guard now holds the face's outline\nclear of its closed contacts too, skipping the rims the face's contacts\nround, a seam the wire runs both ways, and an edge lying along a contact\n(a full round meeting on the line a wall is split along). Outline edges\nare sampled as finely as the contacts, so a long closed rim's polyline\nsag does not swamp a narrow clearance.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-08T09:15:22-08:00",
+          "tree_id": "9f05b48a8b02844f579aff86606942c0409a1697",
+          "url": "https://github.com/Robokan/brepkit/commit/28b5afc8a1eb411dd4d46300117e59c1372194ce"
+        },
+        "date": 1796750405065,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1302707,
+            "range": "± 13958",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1382227,
+            "range": "± 4434",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 15662,
+            "range": "± 654",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 796461,
+            "range": "± 27320",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 29680513,
+            "range": "± 505864",
             "unit": "ns/iter"
           }
         ]
