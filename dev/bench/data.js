@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796738276253,
+  "lastUpdate": 1796738555262,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -9557,6 +9557,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 29178570,
             "range": "± 165594",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "dc950c774e670f62951af225acb41b2b3e4e5e04",
+          "message": "docs(buzzcad): record the revolved-ellipse import fix and the full replay\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-08T05:53:49-08:00",
+          "tree_id": "b5fa73cae30d00b21803245bc295fc17341b16d8",
+          "url": "https://github.com/Robokan/brepkit/commit/dc950c774e670f62951af225acb41b2b3e4e5e04"
+        },
+        "date": 1796738553952,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1300794,
+            "range": "± 16337",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1348905,
+            "range": "± 37415",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 14695,
+            "range": "± 87",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 768467,
+            "range": "± 3035",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 28854690,
+            "range": "± 211714",
             "unit": "ns/iter"
           }
         ]
