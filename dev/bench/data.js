@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796752152863,
+  "lastUpdate": 1796756605234,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -9719,6 +9719,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 20693474,
             "range": "± 36411",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "73b10bfef0db0c1ccb035caa979ce3d0c2dde466",
+          "message": "docs(buzzcad): the outline guard's upstream PR\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-08T10:59:46-08:00",
+          "tree_id": "5a9c7b00221c6db8dfe257d630cc2ef1107a39b8",
+          "url": "https://github.com/Robokan/brepkit/commit/73b10bfef0db0c1ccb035caa979ce3d0c2dde466"
+        },
+        "date": 1796756604465,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 766215,
+            "range": "± 7800",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 807906,
+            "range": "± 6677",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 9264,
+            "range": "± 187",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 474985,
+            "range": "± 5563",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 17144978,
+            "range": "± 385061",
             "unit": "ns/iter"
           }
         ]
