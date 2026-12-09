@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796835483965,
+  "lastUpdate": 1796835758401,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -10421,6 +10421,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 17053005,
             "range": "± 436757",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "52fbe40b64b126ee35793a3050abd9aa7a0a3ec8",
+          "message": "docs(buzzcad): record the trim's B-spline meeting check\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-09T08:54:39-08:00",
+          "tree_id": "e133c5bcdaf9ba2352884bb86eb498d807efef7e",
+          "url": "https://github.com/Robokan/brepkit/commit/52fbe40b64b126ee35793a3050abd9aa7a0a3ec8"
+        },
+        "date": 1796835757419,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1288771,
+            "range": "± 50670",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1343831,
+            "range": "± 14105",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19727,
+            "range": "± 43",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 775133,
+            "range": "± 5792",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 28843522,
+            "range": "± 78017",
             "unit": "ns/iter"
           }
         ]
