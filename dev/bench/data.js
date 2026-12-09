@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796840577059,
+  "lastUpdate": 1796848766163,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -10529,6 +10529,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 28911790,
             "range": "± 128701",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "90f72c815f86a8b09a67dd99f8cd4746d4032847",
+          "message": "docs(buzzcad): the near-complete designs' table comes first in the order of work\n\nPRIORITIES.md's \"Designs a few steps from complete\" table, one-step rows\nfirst, ahead of the families: a fix there completes one of the user's\ndesigns, which counts for more than passing more cases elsewhere.  Its\nrows are taken even where their family is not the replay's commonest\nfailure, and one needing a larger change is still this item's.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-09T12:34:39-08:00",
+          "tree_id": "4e31ad0c462ba84c2f86c646774dbdd6ba050bcc",
+          "url": "https://github.com/Robokan/brepkit/commit/90f72c815f86a8b09a67dd99f8cd4746d4032847"
+        },
+        "date": 1796848765011,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1315964,
+            "range": "± 16981",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1383130,
+            "range": "± 21566",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 20183,
+            "range": "± 116",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 793943,
+            "range": "± 6050",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 29539540,
+            "range": "± 193706",
             "unit": "ns/iter"
           }
         ]
