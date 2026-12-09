@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796770691960,
+  "lastUpdate": 1796786493098,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -9881,6 +9881,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 17528596,
             "range": "± 187882",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "8744844428b7a6711bc6c75c09e1e7f0132e8165",
+          "message": "fix(algo): keep a backwards-walked section piece on its vertices\n\nA cut through a part whose wall is a fitted B-spline leaves the section\nacross the wall in pieces, each a window of the section cut to its span,\nand the faces either side walk some pieces backwards. The wire's edge was\nbuilt with its vertices in the walk's order, as for a line, though an arc\nor a piece of a closed B-spline walked backwards keeps its vertices in the\ncurve's order. An open piece so built ran from the vertex its curve ends\nat, its domain read as the whole window, and the edge missed both its\nvertices by its length: the cut failed the validity check (\"its curve\nmisses its start vertex\"). A piece whose curve runs against the walk (its\nstart at the walk's end vertex and its end at the start, each within a\nthousandth of the edge) is now built as an arc is.\n\nThe pieces' ends also sit a fitting error off the vertices they were\nmerged to (6e-5 on a piece 8 long), which kept the linear tolerance. At\nthe end of `boolean`, a vertex a B-spline edge's curve ends off by under a\nten-thousandth of the edge takes the gap as its tolerance; a larger gap\nis a fault and stays.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-08T19:16:56-08:00",
+          "tree_id": "d940ff3b39802b022962f432cefe53b6d97cc2b9",
+          "url": "https://github.com/Robokan/brepkit/commit/8744844428b7a6711bc6c75c09e1e7f0132e8165"
+        },
+        "date": 1796786492018,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1255559,
+            "range": "± 5997",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1322436,
+            "range": "± 2640",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 15757,
+            "range": "± 40",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 771978,
+            "range": "± 9313",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 28463753,
+            "range": "± 170830",
             "unit": "ns/iter"
           }
         ]
