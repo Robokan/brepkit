@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796802507299,
+  "lastUpdate": 1796807120040,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -10097,6 +10097,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 22875072,
             "range": "± 102516",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "df6a0a413711e4e4ef0e8bf2179fa3ad5c7db2ee",
+          "message": "docs(buzzcad): the input vertex gap fix's upstream PR\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-09T01:00:39-08:00",
+          "tree_id": "72738f233ce408028623945424d05dcf9148818d",
+          "url": "https://github.com/Robokan/brepkit/commit/df6a0a413711e4e4ef0e8bf2179fa3ad5c7db2ee"
+        },
+        "date": 1796807119149,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1268778,
+            "range": "± 64434",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1353701,
+            "range": "± 20625",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19592,
+            "range": "± 19",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 780668,
+            "range": "± 3631",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 28954592,
+            "range": "± 51711",
             "unit": "ns/iter"
           }
         ]
