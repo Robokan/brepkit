@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796835758401,
+  "lastUpdate": 1796840577059,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -10475,6 +10475,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 28843522,
             "range": "± 78017",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "1aae01b882952d8e48e6f8968ba30397ebe2b936",
+          "message": "docs(buzzcad): the trim's B-spline check upstream PR\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-09T10:17:21-08:00",
+          "tree_id": "ef304d3260639e2bc54b59c16dde8c96c9e616bf",
+          "url": "https://github.com/Robokan/brepkit/commit/1aae01b882952d8e48e6f8968ba30397ebe2b936"
+        },
+        "date": 1796840575799,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1272895,
+            "range": "± 68807",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1370954,
+            "range": "± 53518",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 20117,
+            "range": "± 873",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 769604,
+            "range": "± 20183",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 28911790,
+            "range": "± 128701",
             "unit": "ns/iter"
           }
         ]
