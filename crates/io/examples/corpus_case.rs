@@ -584,8 +584,12 @@ fn main() {
                 ) {
                     Ok(r) => {
                         let fb = brepkit_operations::boolean::mesh_fallback_count() > before;
+                        let issues: Vec<String> =
+                            brepkit_operations::validate::validate_solid(&topo, r)
+                                .map(|v| v.issues.iter().map(|i| i.description.clone()).collect())
+                                .unwrap_or_default();
                         println!(
-                            "fuse {step}: fallback={fb} {} + {} -> {}",
+                            "fuse {step}: fallback={fb} {} + {} -> {} issues {issues:?}",
                             census(&topo, acc),
                             census(&topo, s),
                             census(&topo, r)

@@ -249,7 +249,12 @@ fn main() {
     );
     let mut topo = Topology::new();
     let text = std::fs::read_to_string(dir.join("input0.step")).unwrap();
-    let sid = brepkit_io::step::read_step(&text, &mut topo).unwrap()[0];
+    // SOLID=n takes the file's n-th solid (from 0) rather than its first.
+    let nth: usize = std::env::var("SOLID")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
+    let sid = brepkit_io::step::read_step(&text, &mut topo).unwrap()[nth];
     // INOUT=<step> writes the input as brepkit reads it, through its own
     // STEP writer (test data).
     if let Ok(out) = std::env::var("INOUT") {
