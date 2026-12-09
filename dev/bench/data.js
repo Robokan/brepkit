@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796786857571,
+  "lastUpdate": 1796802273735,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -9989,6 +9989,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 21089073,
             "range": "± 55384",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "1396eb30ee8ecbf6073929754db4f94b8815a990",
+          "message": "fix(operations): keep the vertex gaps a boolean's inputs already held\n\nA part read from a file whose curves end a little off their vertices\n(2.7e-4 on edges 1.6 long) has those gaps covered by its vertices'\ntolerances. A cut keeps the part's edges as they are but builds its own\nvertices at the linear tolerance, so the result failed the validity check\n(\"its curve misses its start vertex\") though no edge moved: past the\nten-thousandth of an edge the end-gap pass allows a fitted section.\n\nThe pass now takes, at a result vertex, any curve-end gap within the\nlargest tolerance an input vertex held, on any edge, as well as a fitted\nB-spline's gap under a ten-thousandth of the edge. A larger gap is a\nfault and stays.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-08T23:39:25-08:00",
+          "tree_id": "5b6f97da778c1259d739eecb5ee16b2ff8dfd146",
+          "url": "https://github.com/Robokan/brepkit/commit/1396eb30ee8ecbf6073929754db4f94b8815a990"
+        },
+        "date": 1796802272646,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1297703,
+            "range": "± 19805",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1383892,
+            "range": "± 38207",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 18615,
+            "range": "± 468",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 814857,
+            "range": "± 13435",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 27370581,
+            "range": "± 72501",
             "unit": "ns/iter"
           }
         ]
