@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796813105446,
+  "lastUpdate": 1796822710919,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -10259,6 +10259,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 22805045,
             "range": "± 85143",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "6b932f8d8d5083fe86ef1b7462c5f8047f5bb07b",
+          "message": "fix(operations): countersink a hole in a face with a B-spline edge\n\nThe rim chamfer of a hole's mouth first makes sure its ring on the face\nreaches no other edge of the face, and bounded each edge's distance from\nthe hole's axis for lines and circles alone: a face with a B-spline edge\nanywhere (a plate's drawn outline) declined, and the blend engine's\nchamfer then failed (\"parameter 0 out of range\"), though the ring was\nclear of the outline by five times its width.\n\nA B-spline edge's nearest approach to the axis is now its projection's\ndistance (the curve lies in the face's plane, as the rim's centre does;\nthe whole curve can only come nearer than the edge), and its farthest no\nmore than its farthest control point's.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-09T05:19:59-08:00",
+          "tree_id": "6fdb078b26f5d291d8680462a195702e9bd48196",
+          "url": "https://github.com/Robokan/brepkit/commit/6b932f8d8d5083fe86ef1b7462c5f8047f5bb07b"
+        },
+        "date": 1796822709533,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1301659,
+            "range": "± 10477",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1371829,
+            "range": "± 18944",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 18483,
+            "range": "± 34",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 819347,
+            "range": "± 4994",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 27761101,
+            "range": "± 40318",
             "unit": "ns/iter"
           }
         ]
