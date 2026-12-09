@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796786493098,
+  "lastUpdate": 1796786857571,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -9935,6 +9935,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 28463753,
             "range": "± 170830",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "db851a41ee39566f58c2e1fcd6c6ab7dc54892a8",
+          "message": "docs(buzzcad): record the section-piece fix and its boolean replay\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-08T19:23:25-08:00",
+          "tree_id": "f5fa7a77d51f5297b805e64bc02eac260f199461",
+          "url": "https://github.com/Robokan/brepkit/commit/db851a41ee39566f58c2e1fcd6c6ab7dc54892a8"
+        },
+        "date": 1796786856832,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 951959,
+            "range": "± 20252",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1003062,
+            "range": "± 13032",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 11462,
+            "range": "± 15",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 583208,
+            "range": "± 11841",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 21089073,
+            "range": "± 55384",
             "unit": "ns/iter"
           }
         ]
