@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796812873417,
+  "lastUpdate": 1796813105446,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -10205,6 +10205,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 26779054,
             "range": "± 240664",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "74e25bea4367497c276e38781de8cd2b28e88d92",
+          "message": "docs(buzzcad): record the hole-rim chamfer\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-09T02:36:24-08:00",
+          "tree_id": "c0bfb9a5a4e90c4940df9b9dd05d725122f0ced8",
+          "url": "https://github.com/Robokan/brepkit/commit/74e25bea4367497c276e38781de8cd2b28e88d92"
+        },
+        "date": 1796813104599,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1013592,
+            "range": "± 20402",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1076315,
+            "range": "± 4764",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16660,
+            "range": "± 211",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 619808,
+            "range": "± 10699",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 22805045,
+            "range": "± 85143",
             "unit": "ns/iter"
           }
         ]
