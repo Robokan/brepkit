@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796807120040,
+  "lastUpdate": 1796812873417,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -10151,6 +10151,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 28954592,
             "range": "± 51711",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "019fba8d4c34ac850ba005c5fe59d5ef3fd71548",
+          "message": "fix(operations): chamfer a hole's whole rim by the frustum its bevels bound\n\nA two-distance chamfer of every edge of a hole's rim through a plane face\n(a mold's rectangular opening, 3.35 into the face and 19 down its walls)\nhas its bevels meet at the hole's inside corners, which neither the blend\nengine's chamfer nor the flat-bevel rebuild closes: the chamfer was\nrefused (\"trimming failure\"), though each edge chamfered alone.\n\nTogether the bevels take off the frustum they bound: the hole widened by\nthe face's distance at the face, narrowing to the hole itself the wall's\ndistance down. `chamfer_hole_rim` cuts that frustum (run a little past\nboth ends along the bevels, so it meets no face of the solid on its own\nplane) when the edges are every straight edge of one convex hole of a\nplane face, its walls square to the face and at least the wall's\ndistance deep. The cut must take off the frustum less the hole, measured\nas a prismatoid, and leave a valid solid; otherwise the prism cut and the\nrefusal stand as before. With the wall's distance the plate's thickness,\nthe walls go whole and the hole tapers through.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-09T02:36:12-08:00",
+          "tree_id": "7f3aa6db5b1909dc3e9c1e3854e73e72c65198c6",
+          "url": "https://github.com/Robokan/brepkit/commit/019fba8d4c34ac850ba005c5fe59d5ef3fd71548"
+        },
+        "date": 1796812872481,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1239915,
+            "range": "± 16619",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1306347,
+            "range": "± 18868",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 17919,
+            "range": "± 165",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 789834,
+            "range": "± 4003",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 26779054,
+            "range": "± 240664",
             "unit": "ns/iter"
           }
         ]
