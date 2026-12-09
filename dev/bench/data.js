@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796822953657,
+  "lastUpdate": 1796835483965,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -10367,6 +10367,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 23097600,
             "range": "± 474653",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "fe9cc27181ccb94703806db6e346f9519d64a94d",
+          "message": "fix(blend): read a B-spline boundary edge piece by piece in the trim's check\n\nA chamfer's trim of a plane face at an inside corner checks that the new\ncontact line meets no other wire of the face, and read a B-spline edge by\nthe box of all its control points. A face whose outline is one closed\nB-spline (a drawn plate, read from a file) has a box holding the whole\nface, so every contact read as meeting the outline and the chamfer of a\nhole's rim edge was refused (\"trimming failure\"), though the contact\nstood clear of the outline.\n\nA B-spline edge is now split along its own span until each piece's\ncontrol box clears the segment, or is too small to tell, as a circle or\nan ellipse already was.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-09T08:54:30-08:00",
+          "tree_id": "e79de67f05bacc1d836a357d2d382af1347f4db2",
+          "url": "https://github.com/Robokan/brepkit/commit/fe9cc27181ccb94703806db6e346f9519d64a94d"
+        },
+        "date": 1796835483204,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 726826,
+            "range": "± 12540",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 772032,
+            "range": "± 7935",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 11889,
+            "range": "± 281",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 456830,
+            "range": "± 5752",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 17053005,
+            "range": "± 436757",
             "unit": "ns/iter"
           }
         ]
