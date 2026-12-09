@@ -61,22 +61,33 @@ Work through the queue in this order. It is the order in the corpus's
 `buzzcad-corpus/PRIORITIES.md`, which numbers the families. If the two
 disagree, the user's latest word wins; update both.
 
-1. **What Open CASCADE fails, where brepkit's result is the only one
+1. **The "Designs a few steps from complete" table at the top of
+   PRIORITIES.md, one-step rows first.** Each row is the step, or one of
+   at most three, that keeps one of the user's third-engine designs from
+   rebuilding, tried on that design's own body before the step: fixing it
+   completes a design, which counts for more than passing more cases
+   elsewhere (the user, 2026-12-09). Take its rows even where their family
+   is not the commonest failure in the replay. A row that needs a larger
+   change (a fold-aware walk, a round crossing itself) is still this
+   item's: make that change rather than moving on. Leave the table only
+   when every row passes; BuzzCAD rewrites it after each round of
+   conversions, and new rows come first again.
+2. **What Open CASCADE fails, where brepkit's result is the only one
    BuzzCAD has.** BuzzCAD hands brepkit every fillet and chamfer Open
    CASCADE fails (`engine.fillet_rescue`, `engine.chamfer_rescue`):
    - **#15, fillets.** These are mostly steps of the user's third-engine
      designs that do not rebuild.
    - **#17, chamfers.**
-2. **Silently wrong results.** brepkit returns a valid solid that is the
+3. **Silently wrong results.** brepkit returns a valid solid that is the
    wrong part:
    - #2, imported bodies measured wrong;
    - #3, booleans;
    - #4, fillets.
-3. **#5, booleans that fall back to a mesh.** Open CASCADE makes these, so
+4. **#5, booleans that fall back to a mesh.** Open CASCADE makes these, so
    they wait, but they are most of brepkit's failures and of its time.
-4. **Speed:** S1, S2, S3, S5, S6, S4. The speed agent's brief is
+5. **Speed:** S1, S2, S3, S5, S6, S4. The speed agent's brief is
    [SPEED.md](SPEED.md).
-5. **The rest of PRIORITIES.md's table**, top down.
+6. **The rest of PRIORITIES.md's table**, top down.
 
 Within a family, fix silently wrong results first, then failures, then
 face counts. Skip rows marked fixed or in progress.
