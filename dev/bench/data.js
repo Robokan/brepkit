@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796822710919,
+  "lastUpdate": 1796822953657,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -10313,6 +10313,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 27761101,
             "range": "± 40318",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "a5f17d0af1545e96c49983d983f1b3564395eea8",
+          "message": "docs(buzzcad): record the B-spline cap rim chamfer\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-09T05:20:04-08:00",
+          "tree_id": "76a37e896262e877aedabcb0d61a078fa59f58a7",
+          "url": "https://github.com/Robokan/brepkit/commit/a5f17d0af1545e96c49983d983f1b3564395eea8"
+        },
+        "date": 1796822952290,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1012989,
+            "range": "± 2445",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1076120,
+            "range": "± 3065",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16423,
+            "range": "± 163",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 623092,
+            "range": "± 4233",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 23097600,
+            "range": "± 474653",
             "unit": "ns/iter"
           }
         ]
