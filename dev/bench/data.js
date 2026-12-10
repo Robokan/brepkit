@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796887179749,
+  "lastUpdate": 1796888486448,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -10799,6 +10799,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 20930886,
             "range": "± 180795",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "31d22f4466b579765635066d274e88e85a4085de",
+          "message": "docs(buzzcad): the ledge fix's upstream PR\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-09T23:37:35-08:00",
+          "tree_id": "3162513bbbcfc608e95b5f33ced76793d3b51cb0",
+          "url": "https://github.com/Robokan/brepkit/commit/31d22f4466b579765635066d274e88e85a4085de"
+        },
+        "date": 1796888485467,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 913034,
+            "range": "± 11408",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 973628,
+            "range": "± 98092",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 13389,
+            "range": "± 878",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 581294,
+            "range": "± 22633",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 19540461,
+            "range": "± 49379",
             "unit": "ns/iter"
           }
         ]
