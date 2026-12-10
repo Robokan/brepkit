@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796881659372,
+  "lastUpdate": 1796887179749,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -10745,6 +10745,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 22752627,
             "range": "± 101660",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "6bc09e582c10471d8eac0f7a985b5295903d56db",
+          "message": "docs(buzzcad): correct the record of the mandrel fix's first form\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-09T23:15:43-08:00",
+          "tree_id": "5f7c66860d955f1a1ff186cfa76c246ebdbe67bd",
+          "url": "https://github.com/Robokan/brepkit/commit/6bc09e582c10471d8eac0f7a985b5295903d56db"
+        },
+        "date": 1796887178845,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 914651,
+            "range": "± 17050",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1000239,
+            "range": "± 23508",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 14380,
+            "range": "± 23",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 573546,
+            "range": "± 11106",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 20930886,
+            "range": "± 180795",
             "unit": "ns/iter"
           }
         ]
