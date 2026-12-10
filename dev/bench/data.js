@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796888486448,
+  "lastUpdate": 1796899937383,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -10853,6 +10853,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 19540461,
             "range": "± 49379",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "0be05ea365b650a393f3d0ce8dc3e8f9d70afea5",
+          "message": "docs(buzzcad): record the ears beyond a round's end\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-10T02:47:26-08:00",
+          "tree_id": "7af095b2879f93015521f4ba5f7a0a1ad7c0970c",
+          "url": "https://github.com/Robokan/brepkit/commit/0be05ea365b650a393f3d0ce8dc3e8f9d70afea5"
+        },
+        "date": 1796899936112,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1264344,
+            "range": "± 4901",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1340284,
+            "range": "± 13250",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 20118,
+            "range": "± 57",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 777523,
+            "range": "± 3292",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 29150301,
+            "range": "± 139323",
             "unit": "ns/iter"
           }
         ]
