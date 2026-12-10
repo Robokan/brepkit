@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796854161800,
+  "lastUpdate": 1796866179192,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -10637,6 +10637,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 28870101,
             "range": "± 322375",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "ddc9c42e5aac0a49dbfdc0450a3162174396f6e5",
+          "message": "docs(buzzcad): record the short-wall round over a D's corners\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-09T17:25:29-08:00",
+          "tree_id": "3f8dece6aa372ff3c3b3e80ad837b923ba71f690",
+          "url": "https://github.com/Robokan/brepkit/commit/ddc9c42e5aac0a49dbfdc0450a3162174396f6e5"
+        },
+        "date": 1796866177769,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 865096,
+            "range": "± 10642",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 924420,
+            "range": "± 12389",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 13867,
+            "range": "± 276",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 561211,
+            "range": "± 5856",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 20139400,
+            "range": "± 239495",
             "unit": "ns/iter"
           }
         ]
