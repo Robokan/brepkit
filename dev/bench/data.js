@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796899937383,
+  "lastUpdate": 1796911510646,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -10907,6 +10907,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 29150301,
             "range": "± 139323",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "bc6ab9d62b032ab8cf5144d444e5bcb0145ef016",
+          "message": "docs(buzzcad): record the chamfer chain's file-digit kinks\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-10T06:00:34-08:00",
+          "tree_id": "4c5b0cad1f865964df7e7998b2cc25a41461137f",
+          "url": "https://github.com/Robokan/brepkit/commit/bc6ab9d62b032ab8cf5144d444e5bcb0145ef016"
+        },
+        "date": 1796911509302,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1272390,
+            "range": "± 5440",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1343095,
+            "range": "± 5986",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19717,
+            "range": "± 428",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 784354,
+            "range": "± 3735",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 28744404,
+            "range": "± 192689",
             "unit": "ns/iter"
           }
         ]
