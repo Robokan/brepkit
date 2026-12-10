@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796911510646,
+  "lastUpdate": 1796925865593,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -10961,6 +10961,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 28744404,
             "range": "± 192689",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "a447a4e38494763a652d58088e09d2062a845cbb",
+          "message": "docs(buzzcad): record the closed-curve edge reading and the full replay\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-10T09:59:47-08:00",
+          "tree_id": "01fa7eaab64d580c7ec05f810d981cd35c4ed336",
+          "url": "https://github.com/Robokan/brepkit/commit/a447a4e38494763a652d58088e09d2062a845cbb"
+        },
+        "date": 1796925864753,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1278583,
+            "range": "± 11786",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1326222,
+            "range": "± 16799",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 17412,
+            "range": "± 68",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 784529,
+            "range": "± 4302",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 26450407,
+            "range": "± 40549",
             "unit": "ns/iter"
           }
         ]
