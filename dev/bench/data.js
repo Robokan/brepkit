@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796866179192,
+  "lastUpdate": 1796881659372,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -10691,6 +10691,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 20139400,
             "range": "± 239495",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "531797bf41f517a7c67e4cc71cb2363fb9104b57",
+          "message": "docs(buzzcad): record the ledge round a shaft's foot\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-09T21:43:33-08:00",
+          "tree_id": "8933e429f9bfffdbd9aa037a5f53732472db0539",
+          "url": "https://github.com/Robokan/brepkit/commit/531797bf41f517a7c67e4cc71cb2363fb9104b57"
+        },
+        "date": 1796881658176,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1008225,
+            "range": "± 65965",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1070072,
+            "range": "± 4795",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16295,
+            "range": "± 350",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 616217,
+            "range": "± 41662",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 22752627,
+            "range": "± 101660",
             "unit": "ns/iter"
           }
         ]
