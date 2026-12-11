@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796997581690,
+  "lastUpdate": 1797014436465,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -11393,6 +11393,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 28771218,
             "range": "± 121960",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "ec9f1517ffdbbda7803e1012fc9ee35b71f724c6",
+          "message": "fix(operations): keep a B-spline dome's seam only where no hole crosses it\n\nA pin cut down a dome's axis through its pole leaves the seam running out\nacross the pin's hole and back: a spur, which the cleanup strips. Kept as\na pole's seam, the hole's wire crossed it and the result was invalid.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-11T10:35:50-08:00",
+          "tree_id": "fb28659452b5a74c5eaf0f12c8262949709b176f",
+          "url": "https://github.com/Robokan/brepkit/commit/ec9f1517ffdbbda7803e1012fc9ee35b71f724c6"
+        },
+        "date": 1797014435431,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1262997,
+            "range": "± 13624",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1342849,
+            "range": "± 23136",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 18479,
+            "range": "± 75",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 800308,
+            "range": "± 14721",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 27063470,
+            "range": "± 146019",
             "unit": "ns/iter"
           }
         ]
