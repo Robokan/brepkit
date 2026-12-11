@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796925865593,
+  "lastUpdate": 1796950142456,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -11015,6 +11015,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 26450407,
             "range": "± 40549",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "b03eaefd8b1a75dcc02ac1ae63011038d86e23e3",
+          "message": "fix(algo): cast a B-spline face's trim ray away from a pole at its last v row\n\nA face closing to a pole along its last v row (one rim plus its seam run\nup to the pole and back) has no edge along the pole for a ray toward\ngrowing v to cross, so every point read off the face and a cut through\nit came back as the part unchanged.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-10T16:44:51-08:00",
+          "tree_id": "4533ce5f3ad5551840978e192a41436cc151be55",
+          "url": "https://github.com/Robokan/brepkit/commit/b03eaefd8b1a75dcc02ac1ae63011038d86e23e3"
+        },
+        "date": 1796950141624,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 936032,
+            "range": "± 19285",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1007318,
+            "range": "± 35646",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 15286,
+            "range": "± 177",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 586803,
+            "range": "± 6196",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 20982705,
+            "range": "± 104748",
             "unit": "ns/iter"
           }
         ]
