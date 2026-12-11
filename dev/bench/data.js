@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796950142456,
+  "lastUpdate": 1796957603094,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -11069,6 +11069,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 20982705,
             "range": "± 104748",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "35d32549538467ea2f76bce23756b8862a9cb6ad",
+          "message": "docs(buzzcad): record the pole trim-ray PR\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-10T18:48:31-08:00",
+          "tree_id": "a50cb080ae6695730afa31b1c866a7a75f7b56bd",
+          "url": "https://github.com/Robokan/brepkit/commit/35d32549538467ea2f76bce23756b8862a9cb6ad"
+        },
+        "date": 1796957602031,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1277347,
+            "range": "± 16687",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1349933,
+            "range": "± 11010",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19602,
+            "range": "± 50",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 781183,
+            "range": "± 4384",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 29871241,
+            "range": "± 128773",
             "unit": "ns/iter"
           }
         ]
