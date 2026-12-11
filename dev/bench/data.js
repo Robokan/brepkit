@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796989047449,
+  "lastUpdate": 1796997581690,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -11339,6 +11339,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 28721165,
             "range": "± 114560",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "eec03f7fbe4b69ef6f5fd519788dada12ea576e6",
+          "message": "fix(algo): run a sphere face's window to each pole its trim holds\n\nA ball less a cap off its axis is bounded by a rim that does not wind\nthe axis, so its latitude window was the rim's band alone though the\nface holds both poles; a section above that band was dropped and the\nfuse came back as both bodies laid over each other.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-11T05:55:10-08:00",
+          "tree_id": "1fd57a9dbdb07d4f6291f928722f2a92aa7475c5",
+          "url": "https://github.com/Robokan/brepkit/commit/eec03f7fbe4b69ef6f5fd519788dada12ea576e6"
+        },
+        "date": 1796997580569,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1269567,
+            "range": "± 4473",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1361722,
+            "range": "± 15651",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19613,
+            "range": "± 65",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 791283,
+            "range": "± 6576",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 28771218,
+            "range": "± 121960",
             "unit": "ns/iter"
           }
         ]
