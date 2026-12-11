@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796981197951,
+  "lastUpdate": 1796989047449,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -11285,6 +11285,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 17804955,
             "range": "± 1583429",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "eabea21960dc67ef35f0ad61ab9f5ebaea210e3b",
+          "message": "docs(buzzcad): record the ball dome PR\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-11T03:32:52-08:00",
+          "tree_id": "e26aefaf8e1282b07565bb1d27b23b9267658b01",
+          "url": "https://github.com/Robokan/brepkit/commit/eabea21960dc67ef35f0ad61ab9f5ebaea210e3b"
+        },
+        "date": 1796989046591,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1271558,
+            "range": "± 6041",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1344738,
+            "range": "± 21371",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 20062,
+            "range": "± 1470",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 782564,
+            "range": "± 2201",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 28721165,
+            "range": "± 114560",
             "unit": "ns/iter"
           }
         ]
