@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797014436465,
+  "lastUpdate": 1797028695142,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -11447,6 +11447,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 27063470,
             "range": "± 146019",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "7ce9d6aa60c68da58e1178a339843bd1f1f93877",
+          "message": "fix(algo): take two paves as one point within their vertices' tolerances\n\nWhere an edge crosses a B-spline edge, the edge-edge crossing and the\nedge's crossings with the two faces meeting along the other edge land up\nto 1.5e-7 apart, each within its vertex's tolerance; merged within 1e-7\nonly, the edge split twice and the zero-length piece broke a face's loop.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-11T14:33:43-08:00",
+          "tree_id": "62de23280bd26553146a00fef2855e9f4edf6aa8",
+          "url": "https://github.com/Robokan/brepkit/commit/7ce9d6aa60c68da58e1178a339843bd1f1f93877"
+        },
+        "date": 1797028694072,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1330597,
+            "range": "± 132080",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1338250,
+            "range": "± 3308",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19868,
+            "range": "± 111",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 781587,
+            "range": "± 6752",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 28724150,
+            "range": "± 72089",
             "unit": "ns/iter"
           }
         ]
