@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796973673454,
+  "lastUpdate": 1796981197951,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -11231,6 +11231,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 20802920,
             "range": "± 53722",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "5bcc6d25e95d4aac0b6f155b4201b1b9dba9a3c6",
+          "message": "fix: read a B-spline dome closing to a pole at both ends of its patch\n\nThe trim ray ran toward the pole the face reaches when the patch closes\nto a pole at both ends, so every point read off the face; it now runs\naway from the pole the face's wires reach. The spur cleanup kept a\npole's seam only on cones and spheres; a B-spline patch's poles keep\ntheirs too.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-11T01:22:48-08:00",
+          "tree_id": "ed457a38c970e368d06fafbe066b818e5cb226b2",
+          "url": "https://github.com/Robokan/brepkit/commit/5bcc6d25e95d4aac0b6f155b4201b1b9dba9a3c6"
+        },
+        "date": 1796981197309,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 792013,
+            "range": "± 42644",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 817633,
+            "range": "± 6664",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 12537,
+            "range": "± 300",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 494269,
+            "range": "± 5311",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 17804955,
+            "range": "± 1583429",
             "unit": "ns/iter"
           }
         ]
