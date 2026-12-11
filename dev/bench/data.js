@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796957603094,
+  "lastUpdate": 1796966433961,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -11123,6 +11123,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 29871241,
             "range": "± 128773",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "f5af7c8b015c6b186074790cec485bcfeca9a9a9",
+          "message": "fix(algo): end a plane x cylinder section at a rim lying in the plane\n\nA B-spline rim of the cylinder face lying in the plane gave dozens of\nnoise crossings, so the section was cut into arcs all along it and the\nwall split into slivers. Such a rim now ends the arcs at its two ends,\nand arcs along a rim the coplanar faces already imprint are dropped.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-10T21:16:09-08:00",
+          "tree_id": "d19b5e7585b79c4adddf64bba288dd6e14870051",
+          "url": "https://github.com/Robokan/brepkit/commit/f5af7c8b015c6b186074790cec485bcfeca9a9a9"
+        },
+        "date": 1796966433189,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1176914,
+            "range": "± 15562",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1224792,
+            "range": "± 11613",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 18334,
+            "range": "± 109",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 707505,
+            "range": "± 6495",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 25981722,
+            "range": "± 428019",
             "unit": "ns/iter"
           }
         ]
