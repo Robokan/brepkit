@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797036319506,
+  "lastUpdate": 1797043981522,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -11555,6 +11555,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 29020895,
             "range": "± 80975",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "d5145eb319aca8c71a763f740767e33d56ec58e7",
+          "message": "fix(algo): end a section at its crossing vertex within the vertex's tolerance\n\nPhase FF ends a marched section at a boundary edge's crossing as far off\nas ten times the crossing vertex's tolerance, growing it; the face\nsplitter trusted that vertex only within 1e-3 and read the curve's own\nend, so the section missed the boundary's split and dangled.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-11T18:48:52-08:00",
+          "tree_id": "0158ca84d872e9dab2342d56937bada51d6443af",
+          "url": "https://github.com/Robokan/brepkit/commit/d5145eb319aca8c71a763f740767e33d56ec58e7"
+        },
+        "date": 1797043980591,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 948911,
+            "range": "± 21116",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 986050,
+            "range": "± 17993",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 14363,
+            "range": "± 24",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 566287,
+            "range": "± 27681",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 20782458,
+            "range": "± 80647",
             "unit": "ns/iter"
           }
         ]
