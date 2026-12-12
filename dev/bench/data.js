@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797043981522,
+  "lastUpdate": 1797058940843,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -11609,6 +11609,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 20782458,
             "range": "± 80647",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "4e89878460e218f92f53adbc421557403ce2daaf",
+          "message": "docs(buzzcad): record the crossing vertex PR\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-11T22:58:21-08:00",
+          "tree_id": "59f89109fe6a0e84bd0e33e5a3886a1a15ac801c",
+          "url": "https://github.com/Robokan/brepkit/commit/4e89878460e218f92f53adbc421557403ce2daaf"
+        },
+        "date": 1797058939826,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 950719,
+            "range": "± 13528",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1029957,
+            "range": "± 19756",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 13997,
+            "range": "± 703",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 603006,
+            "range": "± 17373",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 20826748,
+            "range": "± 538930",
             "unit": "ns/iter"
           }
         ]
