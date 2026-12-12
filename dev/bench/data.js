@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797028695142,
+  "lastUpdate": 1797036319506,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -11501,6 +11501,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 28724150,
             "range": "± 72089",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "510518b7c7b19da3f67e1ac93497f956d587a442",
+          "message": "docs(buzzcad): record the pave tolerance PR\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-11T16:40:39-08:00",
+          "tree_id": "26afee1c2f278f0dae4cfceb9e4c786332f71ab7",
+          "url": "https://github.com/Robokan/brepkit/commit/510518b7c7b19da3f67e1ac93497f956d587a442"
+        },
+        "date": 1797036318373,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1273372,
+            "range": "± 12273",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1346102,
+            "range": "± 59313",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19717,
+            "range": "± 382",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 783590,
+            "range": "± 3353",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 29020895,
+            "range": "± 80975",
             "unit": "ns/iter"
           }
         ]
