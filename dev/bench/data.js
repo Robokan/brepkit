@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797101878114,
+  "lastUpdate": 1797115717697,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -11825,6 +11825,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 22757083,
             "range": "± 57844",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "d1b85a10bf17c5f748190cae4954dfc9fcf0dfec",
+          "message": "docs(buzzcad): record the kinked-wall hand-over\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-12T14:44:39-08:00",
+          "tree_id": "4dab56ae8ade9b835cfb136284e1c78444182f22",
+          "url": "https://github.com/Robokan/brepkit/commit/d1b85a10bf17c5f748190cae4954dfc9fcf0dfec"
+        },
+        "date": 1797115716722,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 942172,
+            "range": "± 9962",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 997319,
+            "range": "± 13535",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 14728,
+            "range": "± 14",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 586577,
+            "range": "± 6938",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 20874823,
+            "range": "± 47222",
             "unit": "ns/iter"
           }
         ]
