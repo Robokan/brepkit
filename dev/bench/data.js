@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797069394388,
+  "lastUpdate": 1797088987641,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -11717,6 +11717,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 16210388,
             "range": "± 114527",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "0e52c30c7f0b4e49cfb12be7822e0df57aff061f",
+          "message": "docs(buzzcad): record the closed-round-v band split\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-12T07:18:59-08:00",
+          "tree_id": "0aa0dec1dd299f32dbac5e4825346cca1d513fee",
+          "url": "https://github.com/Robokan/brepkit/commit/0e52c30c7f0b4e49cfb12be7822e0df57aff061f"
+        },
+        "date": 1797088986563,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1017448,
+            "range": "± 2204",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1082236,
+            "range": "± 2975",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16289,
+            "range": "± 359",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 623511,
+            "range": "± 1588",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 23032507,
+            "range": "± 425889",
             "unit": "ns/iter"
           }
         ]
