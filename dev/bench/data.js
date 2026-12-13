@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797167992479,
+  "lastUpdate": 1797200908053,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -11933,6 +11933,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 22944712,
             "range": "± 357780",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "b83ea2f1c4a0d211e6292649ebf272d6f10035b3",
+          "message": "docs(buzzcad): record the 4.12.9 merge and the prism cut\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-13T14:24:38-08:00",
+          "tree_id": "7f8af649553ef37b61036d376f1f94441e3932b1",
+          "url": "https://github.com/Robokan/brepkit/commit/b83ea2f1c4a0d211e6292649ebf272d6f10035b3"
+        },
+        "date": 1797200907208,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1009009,
+            "range": "± 14254",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1073252,
+            "range": "± 2214",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16313,
+            "range": "± 20",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 625161,
+            "range": "± 2391",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 22788009,
+            "range": "± 62783",
             "unit": "ns/iter"
           }
         ]
