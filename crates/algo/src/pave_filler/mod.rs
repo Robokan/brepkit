@@ -1411,7 +1411,7 @@ fn pave_edges_at_section_ends(
                     topo.vertex(e.start())?.point(),
                     topo.vertex(e.end())?.point(),
                 );
-                let t = phase_ve::project_point_on_edge(topo, edge, m, 80)?;
+                let t = phase_ve::project_point_on_edge(topo, edge, m)?;
                 if (e.curve().evaluate_with_endpoints(t, p, q) - m).length() <= WELD {
                     along = true;
                 }
@@ -1421,7 +1421,7 @@ fn pave_edges_at_section_ends(
             continue;
         }
         let before = arena.interference.ve.len();
-        phase_ve::check_vertex_edge_pairs_in(topo, &vertices, &edges, tol, arena, 80)?;
+        phase_ve::check_vertex_edge_pairs(topo, &vertices, &edges, tol, arena)?;
         // A vertex paved here is an edge's vertex for the ends after it.
         let paved: Vec<_> = arena.interference.ve[before..]
             .iter()
