@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797239557067,
+  "lastUpdate": 1797292556878,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -12041,6 +12041,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 28273276,
             "range": "± 61704",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "e9aa799fea70c26a9b13a7d5df3031e4a06ece7f",
+          "message": "fix(algo): keep a torus's tangent circle exact against a plane face\n\nA plane square to a torus's axis that touches the tube's top meets it in\none circle, a parallel of the torus, which also bounds the torus face\nalong its rim when a pin's rounded end lies flush with a wall. The\nplane-face trim refitted each kept arc of that circle as a B-spline, and\nthe face's wire walk read the fitted arc and the face's own rim circle\nas two edges, so the cut fell back to a mesh. That circle now goes on\nwhole to the exact circle split, which ends it at both faces'\nboundaries; other circles are trimmed as before (a horn torus's\ncrossing circles need the trim).\n\nTest `cut_pin_rounded_flush_with_a_wall.rs` (a part's operands through\nbrepkit's STEP writer; falls back without the change).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-14T15:52:10-08:00",
+          "tree_id": "a3bc260452122d779f1243a5c0a5aee62cbcd698",
+          "url": "https://github.com/Robokan/brepkit/commit/e9aa799fea70c26a9b13a7d5df3031e4a06ece7f"
+        },
+        "date": 1797292555663,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 756757,
+            "range": "± 14989",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 812662,
+            "range": "± 79098",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 12073,
+            "range": "± 47",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 480434,
+            "range": "± 2151",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 17363397,
+            "range": "± 141710",
             "unit": "ns/iter"
           }
         ]
