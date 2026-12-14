@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797200908053,
+  "lastUpdate": 1797239557067,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -11987,6 +11987,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 22788009,
             "range": "± 62783",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "0421a65feb6c243069b9ad323df0da95a36de901",
+          "message": "docs(buzzcad): record the near-ends section link\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-14T01:07:54-08:00",
+          "tree_id": "2d2a0d1b3aaf594758654792057fd3044d1ef04a",
+          "url": "https://github.com/Robokan/brepkit/commit/0421a65feb6c243069b9ad323df0da95a36de901"
+        },
+        "date": 1797239556357,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1245627,
+            "range": "± 5097",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1328420,
+            "range": "± 14237",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19749,
+            "range": "± 84",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 773675,
+            "range": "± 5187",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 28273276,
+            "range": "± 61704",
             "unit": "ns/iter"
           }
         ]
