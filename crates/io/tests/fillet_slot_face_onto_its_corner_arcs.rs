@@ -5,8 +5,11 @@
 //! under the contact and an ear at each end, which touch the strip only at
 //! those vertices. The trim keeps all three, the ears closed by the round's
 //! end sections, rather than dropping the ears as the far side of a split
-//! edge: the result is valid, watertight, three faces more than the part,
-//! and takes off the round's closed-form volume.
+//! edge: the result is valid, watertight, and takes off the round's
+//! closed-form volume. Each end section's patch lies in the plane of the
+//! block's foot beside it and is one face with it, so the part gains one
+//! face (the round) and the slot face's two (the ears), less the two
+//! patches' own: one face more than the part.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::f64::consts::PI;
@@ -53,8 +56,9 @@ fn a_contact_landing_on_corner_arcs_keeps_the_ears() {
     assert!(result.failed.is_empty(), "{:?}", result.failed);
     let report = validate_solid(&topo, result.solid).unwrap();
     assert!(report.is_valid(), "{:?}", report.issues);
-    // The round, and the slot face in three.
-    assert_eq!(solid_faces(&topo, result.solid).unwrap().len(), faces + 3);
+    // The round, and the slot face in three; the end patches are one face
+    // with the feet beside them.
+    assert_eq!(solid_faces(&topo, result.solid).unwrap().len(), faces + 1);
     for deflection in [0.5, 0.05] {
         let mesh = tessellate_solid(&topo, result.solid, deflection).unwrap();
         assert!(is_watertight(&mesh), "mesh not watertight at {deflection}");
