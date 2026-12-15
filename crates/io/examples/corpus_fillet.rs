@@ -349,9 +349,11 @@ fn main() {
         }
     }
     let mut edges = Vec::new();
+    let mut pick_points: Vec<Point3> = Vec::new();
     for pick in case["picks"]["edges"].as_array().unwrap() {
         let p = pick["point"].as_array().unwrap();
         let p = Point3::new(json_f64(&p[0]), json_f64(&p[1]), json_f64(&p[2]));
+        pick_points.push(p);
         let (eid, d) = nearest_edge(&topo, sid, p);
         let e = topo.edge(eid).unwrap();
         let faces: Vec<&str> = solid_faces(&topo, sid)
@@ -424,8 +426,19 @@ fn main() {
         edges = chained;
     }
     // PICK=0,2,5 keeps only those positions of the case's pick list.
+    // SEQ=1 with PICK: after rounding the kept picks, round the others on
+    // the result, each found again by its pick point.
+    let mut second_pass: Vec<Point3> = Vec::new();
     if let Ok(keep) = std::env::var("PICK") {
         let keep: Vec<usize> = keep.split(',').map(|k| k.trim().parse().unwrap()).collect();
+        if std::env::var("SEQ").is_ok() {
+            second_pass = pick_points
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| !keep.contains(i))
+                .map(|(_, &p)| p)
+                .collect();
+        }
         edges = edges
             .iter()
             .enumerate()
@@ -611,6 +624,20 @@ fn main() {
         brepkit_operations::blend_ops::chamfer_v2(&mut topo, sid, &edges, radius, radius)
     } else {
         brepkit_operations::blend_ops::fillet_v2(&mut topo, sid, &edges, radius)
+    };
+    let built = match built {
+        Ok(first) if !second_pass.is_empty() && first.failed.is_empty() => {
+            println!(
+                "first pass: {} faces",
+                solid_faces(&topo, first.solid).unwrap().len()
+            );
+            let rest: Vec<EdgeId> = second_pass
+                .iter()
+                .map(|&p| nearest_edge(&topo, first.solid, p).0)
+                .collect();
+            brepkit_operations::blend_ops::fillet_v2(&mut topo, first.solid, &rest, radius)
+        }
+        other => other,
     };
     match built {
         Err(e) => println!("fillet r={radius}: error: {e}"),
