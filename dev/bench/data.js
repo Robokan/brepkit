@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797292556878,
+  "lastUpdate": 1797294072439,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -12095,6 +12095,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 17363397,
             "range": "± 141710",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "dfc568adf9207ba9f1b829d915210e03cdd8c926",
+          "message": "fix(blend): end rounds that meet at a vertex but never reach each other\n\nTwo rounds of a frame's inside top rim meet at the opening's inside\ncorner, across its sharp vertical edge, where a block standing on the\nframe's corner splits the top in two. The plan read the vertex as a\njunction of the two rounds and the corner builder failed there. Neither\nround reaches the other: each ball at the vertex lies beyond the other\nround's end, and the two share no face. Such a junction is now two\nterminals, each closed as a lone round of that edge is.\n\nTest `fillet_rim_at_a_frame_s_inside_corner.rs` (two and four sides at\nr 1 and 2.5, closed-form volume; a corner failure without the change).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-14T16:17:34-08:00",
+          "tree_id": "09c4449ffc894f726f6f817dce0ff71be451f03f",
+          "url": "https://github.com/Robokan/brepkit/commit/dfc568adf9207ba9f1b829d915210e03cdd8c926"
+        },
+        "date": 1797294071062,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 774013,
+            "range": "± 6598",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 823269,
+            "range": "± 8648",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 12217,
+            "range": "± 51",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 491801,
+            "range": "± 3198",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 18050031,
+            "range": "± 193346",
             "unit": "ns/iter"
           }
         ]
