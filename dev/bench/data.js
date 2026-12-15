@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797311067756,
+  "lastUpdate": 1797329030162,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -12311,6 +12311,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 17344636,
             "range": "± 121626",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "c55c3c8162887ef6b951eccee6eb02f15081b851",
+          "message": "fix(operations): cut a straight round off at the wall past a narrowing face\n\nA straight round whose plane face narrows under it, a wall standing past\nthe face's far edge (a concave edge along the round), rests on the face's\nplane there and is cut off by the wall's plane, the wall rising to meet\nit. The prism fallback refused it: its contact lies past the face. Over\nthat edge's run the cut now keeps what lies on the wall's material side,\nand the coplanar pieces it leaves are merged into their walls.\n\nThe prism's volume is now measured from its true corner and a finely drawn\narc (it overstated a plain round by about 0.5%, so the fallback's own check\nrefused it), and a prism with a hole of its face under the round's band is\nrefused, as the walking engine refuses it (the overstated volume had been\nwhat refused a round over a pin in a slot).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-15T01:59:47-08:00",
+          "tree_id": "c68fed0aa69fcb865fbab8048c7e94013bea5d0e",
+          "url": "https://github.com/Robokan/brepkit/commit/c55c3c8162887ef6b951eccee6eb02f15081b851"
+        },
+        "date": 1797329029101,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1006068,
+            "range": "± 2734",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1071930,
+            "range": "± 37068",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16266,
+            "range": "± 10",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 623155,
+            "range": "± 12325",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 22955937,
+            "range": "± 137882",
             "unit": "ns/iter"
           }
         ]
