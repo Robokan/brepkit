@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797370747524,
+  "lastUpdate": 1797371226649,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -12581,6 +12581,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 22759864,
             "range": "± 42416",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "4df01dd08cd29213645e33425757bce835865d07",
+          "message": "docs(buzzcad): record the prism hole guard and the corner strip fixes\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-15T13:42:57-08:00",
+          "tree_id": "57206363a94b9f414f50c5251cfb454cb30d026d",
+          "url": "https://github.com/Robokan/brepkit/commit/4df01dd08cd29213645e33425757bce835865d07"
+        },
+        "date": 1797371225611,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1060240,
+            "range": "± 25811",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1111875,
+            "range": "± 45920",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16339,
+            "range": "± 255",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 634555,
+            "range": "± 11750",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 22948704,
+            "range": "± 111801",
             "unit": "ns/iter"
           }
         ]
