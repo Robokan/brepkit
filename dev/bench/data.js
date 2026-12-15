@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797333384718,
+  "lastUpdate": 1797363187194,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -12473,6 +12473,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 22425615,
             "range": "± 219567",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "f629acbde8615429bb39a25ccb17c0bf023d715e",
+          "message": "fix(operations): let a straight round pass under a boss's foot\n\nThe prism fallback's hole guard (c55c3c81) refused any hole in a face\nunder a round's band, meaning to keep a pin standing in a slot from being\ncut through. A boss standing on the face through such a hole was refused\nalike, though the round's cut lies inside the part, under the face, and\npasses under the boss's foot, leaving the boss whole above it. A hole is\nnow refused only where a face round it runs down into the part.\n\nThe pin across a slot under the band is now rounded by the fallback too:\nthe strip and the pin's stub inside the wall's corner go, and the pin\nstays standing across the slot.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-15T11:28:09-08:00",
+          "tree_id": "f5c11d76f14dbbd2c2c5f2798aadfcabc1af92e6",
+          "url": "https://github.com/Robokan/brepkit/commit/f629acbde8615429bb39a25ccb17c0bf023d715e"
+        },
+        "date": 1797363185833,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1248842,
+            "range": "± 11439",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1308620,
+            "range": "± 13005",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 18089,
+            "range": "± 30",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 791632,
+            "range": "± 5681",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 26420386,
+            "range": "± 96292",
             "unit": "ns/iter"
           }
         ]
