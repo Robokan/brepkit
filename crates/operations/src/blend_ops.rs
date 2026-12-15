@@ -204,6 +204,9 @@ pub fn fillet_v2(
     // along the earlier round's contact.
     match crate::fillet_prism::fillet_by_prisms(topo, solid, edges, radius) {
         Ok(Some(rounded)) => {
+            // A wall rising to meet a round leaves its piece apart from the
+            // wall, in the wall's plane.
+            merge_planes_the_fillet_left_apart(topo, solid, rounded)?;
             return Ok(BlendResult {
                 solid: rounded,
                 succeeded: edges.to_vec(),
