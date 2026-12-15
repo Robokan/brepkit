@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797363187194,
+  "lastUpdate": 1797370747524,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -12527,6 +12527,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 26420386,
             "range": "± 96292",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "56809ea5a82775cc00a5a3aa63596f8c768a8623",
+          "message": "fix(algo): sample a cut-off cylinder corner inside it, close a loop split at a seam\n\nA corner strip intersected with a B-spline wall leaves cylinder pieces\nthat are corners cut off by a curved section, not bands. The interior\npoint's snap to the axial midpoint moved such a piece's sample out of it,\nand the piece was dropped. The snap is now kept only where the snapped\npoint stays inside the piece (or the old one was already outside).\n\nA section loop over a converted cylinder is marched in two pieces that\nstall either side of the patch's seam; joined, its ends face each other\nacross a gap up to a step wide, which was left open, so the section\ndangled. A chain whose ends run on along both their steps into a gap\nshorter than the join radius is now closed.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-15T11:28:09-08:00",
+          "tree_id": "86f2405034844b339f0b055a42757010d7c571f9",
+          "url": "https://github.com/Robokan/brepkit/commit/56809ea5a82775cc00a5a3aa63596f8c768a8623"
+        },
+        "date": 1797370746610,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1006133,
+            "range": "± 3914",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1071670,
+            "range": "± 4355",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16331,
+            "range": "± 336",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 626859,
+            "range": "± 9941",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 22759864,
+            "range": "± 42416",
             "unit": "ns/iter"
           }
         ]
