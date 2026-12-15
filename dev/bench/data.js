@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797294072439,
+  "lastUpdate": 1797294544361,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -12149,6 +12149,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 18050031,
             "range": "± 193346",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "0a0d25527eaa94bdaf7e9fbb4e2405606c861b07",
+          "message": "docs(buzzcad): record the torus circle and parted junction fixes\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-14T16:23:58-08:00",
+          "tree_id": "887b922fa0ee53a739c20bbeeeb1b344ec3d16c2",
+          "url": "https://github.com/Robokan/brepkit/commit/0a0d25527eaa94bdaf7e9fbb4e2405606c861b07"
+        },
+        "date": 1797294543241,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1256100,
+            "range": "± 5351",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1321652,
+            "range": "± 26896",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19661,
+            "range": "± 41",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 774777,
+            "range": "± 4959",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 29149369,
+            "range": "± 118124",
             "unit": "ns/iter"
           }
         ]
