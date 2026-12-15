@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797294544361,
+  "lastUpdate": 1797310669869,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -12203,6 +12203,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 29149369,
             "range": "± 118124",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "1a9654de0f6b27e63e83b2366cdf21825ebb0e1d",
+          "message": "fix(blend): fold doubled spokes and merge the planes a fillet left apart\n\nTwo rounds ending on their own at one vertex each took their own piece\nof the spoke between their end patches, a spur running up the wall's\ncorner edge and back through coincident vertices: the spoke is now one\nedge the two patches share, its ends welded.\n\nA round's end patch lies in the plane of the wall it ends against; after\nthe fillet, plane faces of one plane meeting across a straight edge the\nfillet made are merged (an edge on an input seam between faces that\nalready lay in one plane is kept).\n\nA junction is parted only where each round's faces stop at the vertex:\nround the fan, the face beyond each turns from it (a top a flat seam\ncuts carries on past an L's inside corner, and there the rounds meet).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-14T20:53:33-08:00",
+          "tree_id": "4a9d96735aa5a590850d4bc7e63625de0737c0d9",
+          "url": "https://github.com/Robokan/brepkit/commit/1a9654de0f6b27e63e83b2366cdf21825ebb0e1d"
+        },
+        "date": 1797310669103,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1044101,
+            "range": "± 27939",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1108740,
+            "range": "± 14547",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 15616,
+            "range": "± 144",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 660745,
+            "range": "± 23125",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 22629924,
+            "range": "± 74211",
             "unit": "ns/iter"
           }
         ]
