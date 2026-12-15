@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797310669869,
+  "lastUpdate": 1797311067756,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -12257,6 +12257,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 22629924,
             "range": "± 74211",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "3e8f060cc04da027629d85e07a263d16bf1af4cc",
+          "message": "docs(buzzcad): record the doubled spoke fold and the fillet's plane merge\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-14T21:00:44-08:00",
+          "tree_id": "5daa4a63c5a7383683455f3df5289c019b2f929d",
+          "url": "https://github.com/Robokan/brepkit/commit/3e8f060cc04da027629d85e07a263d16bf1af4cc"
+        },
+        "date": 1797311066679,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 764405,
+            "range": "± 5152",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 815643,
+            "range": "± 8259",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 12099,
+            "range": "± 408",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 488198,
+            "range": "± 9262",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 17344636,
+            "range": "± 121626",
             "unit": "ns/iter"
           }
         ]
