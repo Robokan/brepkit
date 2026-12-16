@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797426180266,
+  "lastUpdate": 1797426428324,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -12743,6 +12743,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 28635295,
             "range": "± 54029",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "0c3bccbe342d9d1ac325e24c4ad776797693b921",
+          "message": "docs(buzzcad): progress row for the knee hinge rim ring\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T04:58:45-08:00",
+          "tree_id": "2ce57871809a8d3f070a0b10fb4372a3106f4f04",
+          "url": "https://github.com/Robokan/brepkit/commit/0c3bccbe342d9d1ac325e24c4ad776797693b921"
+        },
+        "date": 1797426427264,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 948171,
+            "range": "± 24894",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1017849,
+            "range": "± 43653",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 13891,
+            "range": "± 987",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 587280,
+            "range": "± 7924",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 20212804,
+            "range": "± 146146",
             "unit": "ns/iter"
           }
         ]
