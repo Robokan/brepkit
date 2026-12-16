@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797426428324,
+  "lastUpdate": 1797458672942,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -12797,6 +12797,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 20212804,
             "range": "± 146146",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Robokan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Robokan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "d1fc9528c8ceb01f66d079203f3488d97491bd00",
+          "message": "test(check): word the constant-v volume test's note as upstream has it\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T13:59:48-08:00",
+          "tree_id": "01344f997027786b680ef8215c8bb93630c73cff",
+          "url": "https://github.com/Robokan/brepkit/commit/d1fc9528c8ceb01f66d079203f3488d97491bd00"
+        },
+        "date": 1797458671664,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1305579,
+            "range": "± 10786",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1385529,
+            "range": "± 28144",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 20638,
+            "range": "± 479",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 796724,
+            "range": "± 5179",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 29296800,
+            "range": "± 38382",
             "unit": "ns/iter"
           }
         ]
