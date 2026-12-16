@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797371226649,
+  "lastUpdate": 1797389354927,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -12635,6 +12635,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 22948704,
             "range": "± 111801",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Robokan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Robokan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "2c69ce98f2628d022ad36d04c382334eaf0185d2",
+          "message": "perf(check): skip a trimmed B-spline face's sides along constant v in its volume\n\nThe boundary volume integrates each edge of a trimmed spline face across\nthe u spans it crosses.  An edge lying along a line of constant v adds\nnothing to that sum, yet it was still walked span by span: a wall of a few\nhundred spans trimmed along v took about a minute to measure, every term\nzero.  Such an edge now returns zero at once.\n\nA 600-span wall trimmed at v = 0.6 is measured against its closed form in\n0.07 s (6.3 s before).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-15T18:45:31-08:00",
+          "tree_id": "592b5e3443e1c72b8b7424b941e31e2ca1ac5005",
+          "url": "https://github.com/Robokan/brepkit/commit/2c69ce98f2628d022ad36d04c382334eaf0185d2"
+        },
+        "date": 1797389353898,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 759115,
+            "range": "± 10082",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 811084,
+            "range": "± 4672",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 11871,
+            "range": "± 297",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 495794,
+            "range": "± 6595",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 17584911,
+            "range": "± 706869",
             "unit": "ns/iter"
           }
         ]
