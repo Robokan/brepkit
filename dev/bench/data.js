@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797458672942,
+  "lastUpdate": 1797467467679,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -12851,6 +12851,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 29296800,
             "range": "± 38382",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "41515dbab83e9d59d206291746c1dc87dfebdcf3",
+          "message": "Merge remote-tracking branch 'origin/main'",
+          "timestamp": "2026-12-16T16:27:39-08:00",
+          "tree_id": "f78c4f957f40f1d597fc2504fb93fce422f223c0",
+          "url": "https://github.com/Robokan/brepkit/commit/41515dbab83e9d59d206291746c1dc87dfebdcf3"
+        },
+        "date": 1797467466832,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 742489,
+            "range": "± 13022",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 808162,
+            "range": "± 14196",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 12057,
+            "range": "± 133",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 472192,
+            "range": "± 12450",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 16973415,
+            "range": "± 320466",
             "unit": "ns/iter"
           }
         ]
