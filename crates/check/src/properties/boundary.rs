@@ -2942,7 +2942,7 @@ mod tests {
     /// at `v = 0.6` (as where a fuse cuts it): its boundary runs along `v`
     /// twice, at the trim and at the top, each cut at every knot. There the
     /// integral adds nothing, yet each point worked out `F` across every span
-    /// before it: a wall like it, a vacuum sleeve's, took most of a minute.
+    /// before it: a wall like it took most of a minute.
     #[test]
     fn a_wall_trimmed_along_v_skips_what_adds_nothing() {
         use brepkit_topology::edge::Edge;
