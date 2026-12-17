@@ -33,7 +33,13 @@ use brepkit_topology::solid::SolidId;
 const RADIUS: f64 = 7.0;
 
 fn load(topo: &mut Topology) -> SolidId {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/hinge_boss_over_bores.step");
+    load_file(topo, "hinge_boss_over_bores.step")
+}
+
+fn load_file(topo: &mut Topology, name: &str) -> SolidId {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/data")
+        .join(name);
     read_step(&std::fs::read_to_string(path).unwrap(), topo).unwrap()[0]
 }
 
@@ -110,6 +116,38 @@ fn rim_arc_over_bores_rounds_as_a_ring_cut_back_by_them() {
     }
 
     // Another kernel's volume for this round is 9093.01.
+    let after = solid_volume(&topo, solid, 1e-3).unwrap();
+    assert!(after < before);
+    assert!(
+        (after - 9093.01).abs() < 1e-3 * 9093.01,
+        "volume {after}, taken off {}",
+        before - after
+    );
+}
+
+/// The same part built by another modeller's steps: its bores' walls are the
+/// bores' own cylinders, and its boss's rim edges with them are B-splines.
+/// The round's torus is tangent to the boss's wall along its top, so its
+/// section with a bore's wall runs into the corner where the bore's edge
+/// with the boss meets the torus's top circle tangent to that edge, within
+/// 2e-3 of it for the last 0.17 before the corner. The section was trimmed
+/// where it first came that near the edge and stopped short of the corner,
+/// so the bore's wall was not split and the cut fell back on the mesh,
+/// which the fillet declines. The section now runs on to the corner.
+#[test]
+fn rim_arc_over_rebuilt_bores_rounds_to_the_same_ring() {
+    let mut topo = Topology::new();
+    let part = load_file(&mut topo, "hinge_boss_over_bores_rebuilt.step");
+    let before = solid_volume(&topo, part, 1e-3).unwrap();
+    let edge = rim(&topo, part);
+    let result = fillet_v2(&mut topo, part, &[edge], RADIUS).unwrap();
+    assert!(result.failed.is_empty(), "{:?}", result.failed);
+    let solid = result.solid;
+    assert!(validate_solid(&topo, solid).unwrap().is_valid());
+    let mesh = tessellate_solid(&topo, solid, 0.05).unwrap();
+    assert!(is_watertight(&mesh));
+    let faces = solid_faces(&topo, solid).unwrap();
+    assert_eq!(faces.len(), 14);
     let after = solid_volume(&topo, solid, 1e-3).unwrap();
     assert!(after < before);
     assert!(
