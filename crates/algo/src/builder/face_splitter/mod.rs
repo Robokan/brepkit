@@ -154,6 +154,11 @@ type PieceOf = (usize, Option<usize>, EndsKey, SectionEdge);
 /// wall-top line on a corner cylinder. Each split piece gets a fresh unique
 /// `source_edge_idx` (forward/reverse of a piece share it) so
 /// `build_topology_face` still shares one topology edge per piece.
+///
+/// Two sections can carry one curve cut in different places (a pin's rim, from
+/// its wall and from its cap in the face's plane). Cut at each other's ends,
+/// their pieces repeat each other. Returns where each section left in
+/// `all_edges` comes from, for [`drop_repeated_pieces`].
 #[allow(clippy::too_many_arguments)]
 fn split_sections_at_t_junctions(
     all_edges: &mut Vec<OrientedPCurveEdge>,
@@ -164,7 +169,7 @@ fn split_sections_at_t_junctions(
     tol: f64,
     mut split_registry: Option<&mut std::collections::HashMap<usize, Vec<Point3>>>,
     meetings: &[Point3],
-) {
+) -> Vec<SectionOrigin> {
     // Every distinct section endpoint (3D) is a candidate split point. Dedup
     // with a fine grid (cell = tol), then index the unique points in a COARSE
     // grid (cell = mean section length) so the per-section search below probes
@@ -274,11 +279,12 @@ fn split_sections_at_t_junctions(
     // forward/reverse pair so the topology builder shares one edge per piece.
     // Start above every existing source id (sections already use ids ≥
     // section_start) so a fresh piece never collides with an unsplit edge.
-    let mut next_src = all_edges
+    let first_piece = all_edges
         .iter()
         .filter_map(|e| e.source_edge_idx)
         .max()
         .map_or(section_start, |m| m + 1);
+    let mut next_src = first_piece;
     // Pieces by their ends, each with its id, the section it was cut from,
     // its ends in that section's own direction, and the piece as a section
     // read from its stored start. Two pieces cut from one section between
@@ -307,7 +313,13 @@ fn split_sections_at_t_junctions(
     };
 
     let mut new_sections: Vec<OrientedPCurveEdge> = Vec::with_capacity(sections.len());
+    let mut origins: Vec<SectionOrigin> = Vec::with_capacity(sections.len());
     for edge in sections {
+        let (whole, cut) = if edge.source_edge_idx.is_none() {
+            (SectionOrigin::Boundary, SectionOrigin::Boundary)
+        } else {
+            (SectionOrigin::Whole, SectionOrigin::Piece)
+        };
         let splits = match &edge.curve_3d {
             // Arc sections bulge beyond their chord, so an endpoint can lie on
             // the arc yet outside the chord's bounding box — the grid filter
@@ -359,6 +371,7 @@ fn split_sections_at_t_junctions(
         if splits.is_empty() {
             // Keep the original source id so an unsplit pair stays paired.
             new_sections.push(edge);
+            origins.push(whole);
             continue;
         }
 
@@ -469,11 +482,87 @@ fn split_sections_at_t_junctions(
             prev_uv = s_uv;
         }
         push_piece(prev_3d, edge.end_3d, prev_uv, edge.end_uv);
+        origins.resize(new_sections.len(), cut);
     }
 
     all_edges.truncate(0);
     all_edges.extend(boundary);
     all_edges.extend(new_sections);
+    origins
+}
+
+/// Where a section edge comes from once the sections are split at each other's
+/// ends.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SectionOrigin {
+    /// A section left whole.
+    Whole,
+    /// A piece of a split section.
+    Piece,
+    /// The face's own boundary, carried as a section, whole or split. It runs
+    /// one way on purpose.
+    Boundary,
+}
+
+/// Drop each piece of a split section that runs a section left whole, or an
+/// earlier piece, over again: along one curve, from one vertex of the wire
+/// graph to another. Two edges leaving a vertex at one angle leave the
+/// traversal no next edge to choose: it ran a hole's loop twice, and the
+/// outline twice round it.
+///
+/// `origins` holds the origin of each edge from `section_start` up. The ends
+/// are read as the graph reads them, so the sections' ends must be snapped to
+/// each other first. On a wide cylinder two rulings apart in space can share
+/// the graph's vertices, so the ends must be one in space too. A seam's two
+/// copies of an edge keep their own parameters, and both stay. So does a piece
+/// with both ends on one vertex, where its two ways read alike.
+fn drop_repeated_pieces(
+    all_edges: &mut Vec<OrientedPCurveEdge>,
+    section_start: usize,
+    origins: &[SectionOrigin],
+    tol: f64,
+) {
+    if !origins.contains(&SectionOrigin::Piece) || all_edges.len() != section_start + origins.len()
+    {
+        return;
+    }
+    let sections = &all_edges[section_start..];
+    let ends = |e: &OrientedPCurveEdge| {
+        (
+            super::wire_builder::quantize_uv(e.start_uv, tol),
+            super::wire_builder::quantize_uv(e.end_uv, tol),
+        )
+    };
+    let mut standing: std::collections::HashMap<_, Vec<usize>> = std::collections::HashMap::new();
+    for (i, e) in sections.iter().enumerate() {
+        if origins[i] == SectionOrigin::Whole {
+            standing.entry(ends(e)).or_default().push(i);
+        }
+    }
+    let mut keep = vec![true; all_edges.len()];
+    for (i, e) in sections.iter().enumerate() {
+        if origins[i] != SectionOrigin::Piece {
+            continue;
+        }
+        let (from, to) = ends(e);
+        if from == to {
+            continue;
+        }
+        let between = standing.entry((from, to)).or_default();
+        let reach = 10.0 * tol;
+        if between.iter().any(|&j| {
+            let s = &sections[j];
+            (s.start_3d - e.start_3d).length() <= reach
+                && (s.end_3d - e.end_3d).length() <= reach
+                && edges_one_curve(e, s, reach)
+        }) {
+            keep[section_start + i] = false;
+        } else {
+            between.push(i);
+        }
+    }
+    let mut kept = keep.into_iter();
+    all_edges.retain(|_| kept.next().unwrap_or(true));
 }
 
 /// Split a plane face's boundary arc/line edges at 3D points that land on their
@@ -798,11 +887,10 @@ pub fn edge_curve_is_straight(curve: &EdgeCurve) -> bool {
             if len < 1e-12 {
                 return false;
             }
+            let dir = chord * (1.0 / len);
             pts.iter().all(|p| {
                 let v = *p - *first;
-                let along = v.dot(chord) / len;
-                let dev_sq = along.madd(-along, v.dot(v));
-                dev_sq < 1e-14
+                (v - dir * v.dot(dir)).length() < 1e-7
             })
         }
         EdgeCurve::Circle(_) | EdgeCurve::Ellipse(_) => false,
@@ -11244,7 +11332,7 @@ fn split_face_2d_chart(
     // interior (L/T junctions). Needs ≥ 2 distinct sections (one pair to cross
     // another); runs after the partial-band u-unwrap so split UVs match the
     // face's continuous window.
-    if all_edges.len() > n_boundary_edges + 2 {
+    let section_origins = if all_edges.len() > n_boundary_edges + 2 {
         // Two sections may also meet inside both, where no end of either
         // lies (a circle and an ellipse touching at one point).
         // A pair whose meetings cannot be settled leaves the face unsplit,
@@ -11278,8 +11366,10 @@ fn split_face_2d_chart(
             tol.linear,
             split_registry.as_deref_mut(),
             &meetings,
-        );
-    }
+        )
+    } else {
+        Vec::new()
+    };
 
     // Interior-junction UV co-registration, the T-split counterpart of the
     // boundary pass above: a T-split mints its vertex UV by projecting the
@@ -11458,6 +11548,12 @@ fn split_face_2d_chart(
             }
         }
     }
+    drop_repeated_pieces(
+        &mut all_edges,
+        n_boundary_edges,
+        &section_origins,
+        tol.linear,
+    );
 
     // Bridge a pendant section end to a nearby boundary vertex BEFORE the
     // pendant drop. Independently built operands disagree at their shared
@@ -12717,8 +12813,11 @@ fn split_face_2d_chart(
     // A loop along the outline and a section bounds a piece only where it
     // winds as the outline does: one that runs against it closes round the
     // rest of the surface.
+    // Each curved edge is read at 64 points: the lune of a ball between two
+    // rims a tenth of a degree apart is thinner than the chords of eight
+    // points cut off one long side, and read that way its area changes sign.
     let winds_with_outline = |wl: &[OrientedPCurveEdge]| -> bool {
-        let pts = sample_wire_loop_uv_periodic(wl, u_per_opt, v_per_opt);
+        let pts = sampling::sample_wire_loop_uv_periodic_with(wl, u_per_opt, v_per_opt, 64);
         let area = signed_area_2d(&pts);
         let perimeter: f64 = pts
             .iter()
@@ -14554,7 +14653,7 @@ pub fn section_meetings(
 
 /// Whether two curves, each read from `start` to `end` the way it is
 /// stored, with ends within `tol` of each other either way round, are proved
-/// one curve within `tol` by [`same_section_curve`].
+/// one curve within `tol` by a bound over their whole length.
 #[must_use]
 pub fn curves_one_curve(
     (a, a_start, a_end): (&EdgeCurve, Point3, Point3),
@@ -15002,43 +15101,54 @@ fn nurbs_paths_apart_counted(
         }
         s
     };
-    let match_t = |t: f64| near(n, m.evaluate(t), across(t), (n0, n1));
-    let mut cuts: Vec<(f64, f64)> = vec![(m0, n0), (m1, n1)];
+    let along_m = m1 > m0;
+    let along_n = n1 > n0;
+    let mut cuts: Vec<(f64, f64)> = Vec::with_capacity(m_knots.len() + n_knots.len() + 2);
+    cuts.push(if along_m { (m0, n0) } else { (m1, n1) });
     if aligned {
         // Each knot is cut against its partner, both read as they are.
         cuts.extend(m_knots.iter().copied().zip(n_in_order.iter().copied()));
     } else {
-        for &k in &m_knots {
-            cuts.push((k, match_t(k)));
+        let mut of_m = m_knots
+            .iter()
+            .map(|&k| (k, near(n, m.evaluate(k), across(k), (n0, n1))))
+            .peekable();
+        let mut of_n = n_in_order
+            .iter()
+            .map(|&k| (near(m, n.evaluate(k), back(k), (m0, m1)), k))
+            .peekable();
+        let before = |x: (f64, f64), y: (f64, f64)| {
+            x.0 < y.0
+                && if along_n == along_m {
+                    x.1 < y.1
+                } else {
+                    x.1 > y.1
+                }
+        };
+        // A knot of `m` and one of `n` that nearly meet can each find its
+        // nearest point past the other: they are one cut, at the two knots.
+        while let (Some(&x), Some(&y)) = (of_m.peek(), of_n.peek()) {
+            if before(x, y) {
+                cuts.extend(of_m.next());
+            } else if before(y, x) {
+                cuts.extend(of_n.next());
+            } else {
+                cuts.push((x.0, y.1));
+                of_m.next();
+                of_n.next();
+            }
         }
-        for &k in &n_knots {
-            cuts.push((near(m, n.evaluate(k), back(k), (m0, m1)), k));
-        }
+        cuts.extend(of_m);
+        cuts.extend(of_n);
     }
-    let forward_m = m1 > m0;
-    cuts.sort_by(|x, y| {
-        if forward_m {
-            x.0.total_cmp(&y.0)
-        } else {
-            y.0.total_cmp(&x.0)
-        }
-    });
-    // Two cuts at one parameter of `m` are one only where they read one
-    // parameter of `n` to rounding; else a piece of `n` would go unread.
-    if cuts
-        .windows(2)
-        .any(|w| same(w[0].0, w[1].0) && !rounding_apart(w[0].1, w[1].1))
-    {
-        return (f64::NAN, 0);
-    }
-    cuts.dedup_by(|x, y| same(x.0, y.0));
-    let rising_n = n1 > n0;
+    cuts.push(if along_m { (m1, n1) } else { (m0, n0) });
     if cuts.windows(2).any(|w| {
-        if rising_n {
-            w[1].1 < w[0].1
-        } else {
-            w[1].1 > w[0].1
-        }
+        w[1].0 < w[0].0
+            || if along_n == along_m {
+                w[1].1 < w[0].1
+            } else {
+                w[1].1 > w[0].1
+            }
     }) {
         return (f64::NAN, 0);
     }
@@ -16124,6 +16234,34 @@ mod tests {
     use brepkit_math::curves2d::Line2D;
     use brepkit_math::vec::Vec2;
     use brepkit_topology::test_utils::make_unit_square_face;
+
+    /// A spline whose control points lie on one line reads as straight
+    /// however long it is and whichever way it runs, and one bent by 1e-6
+    /// reads as curved.
+    #[test]
+    fn a_straight_spline_reads_straight_at_any_length() {
+        use brepkit_math::nurbs::curve::NurbsCurve;
+        let spline = |length: f64, turn: f64, bend: f64| {
+            let along = Vec3::new(turn.cos() * 0.8, turn.sin() * 0.8, 0.6);
+            let aside = Vec3::new(-turn.sin(), turn.cos(), 0.0);
+            let from = Point3::new(1.3, -7.7, 20.1);
+            let points = [(0.0, 0.0), (0.3, bend), (1.0, 0.0)]
+                .map(|(s, off)| from + along * (length * s) + aside * off);
+            let knots = vec![0.0, 0.0, 0.0, 1.0, 1.0, 1.0];
+            let curve = NurbsCurve::new(2, knots, points.to_vec(), vec![1.0; 3]).unwrap();
+            EdgeCurve::NurbsCurve(curve)
+        };
+        let misread = [5.0, 42.0, 500.0, 5000.0].map(|length| {
+            (0..100)
+                .map(|k| f64::from(k) * 0.063)
+                .filter(|&turn| {
+                    !edge_curve_is_straight(&spline(length, turn, 0.0))
+                        || edge_curve_is_straight(&spline(length, turn, 1e-6))
+                })
+                .count()
+        });
+        assert_eq!(misread, [0; 4], "of 100 directions at each length");
+    }
 
     fn dummy_pcurve() -> brepkit_math::curves2d::Curve2D {
         brepkit_math::curves2d::Curve2D::Line(
@@ -21128,6 +21266,142 @@ mod tests {
         }
     }
 
+    /// A section along the plate's x from 2 to 8, and what is left of it and
+    /// of the sections beside it once each is split at the others' ends: a
+    /// section from 5 to 8 takes the place of the piece it repeats, both ways.
+    /// Along it, the face's own boundary carried as a section keeps its two
+    /// pieces, and a copy of the long section a turn away in `u` keeps its
+    /// four. A section 8e-7 long and one from its middle leave three spans,
+    /// each way, the two short ones nearer to each other than the curve test's
+    /// own reach.
+    #[test]
+    fn only_a_piece_that_repeats_an_edge_is_dropped() {
+        for (pose, o, u, v) in plate_frames() {
+            let n = u.cross(v);
+            let frame = PlaneFrame::from_normal_and_point(n, o);
+            let surface = FaceSurface::Plane {
+                normal: n,
+                d: n.dot(o - Point3::new(0.0, 0.0, 0.0)),
+            };
+            let one_way = |from: f64, to: f64, src: Option<usize>| {
+                let (a, b) = (o + u * from + v * 5.0, o + u * to + v * 5.0);
+                OrientedPCurveEdge {
+                    start_uv: frame.project(a),
+                    end_uv: frame.project(b),
+                    source_edge_idx: src,
+                    ..meeting_edge(EdgeCurve::Line, a, b, 0)
+                }
+            };
+            let both = |from: f64, to: f64, src: usize| {
+                let forward = one_way(from, to, Some(src));
+                let reverse = OrientedPCurveEdge {
+                    start_uv: forward.end_uv,
+                    end_uv: forward.start_uv,
+                    start_3d: forward.end_3d,
+                    end_3d: forward.start_3d,
+                    forward: false,
+                    ..forward.clone()
+                };
+                [forward, reverse]
+            };
+            let left = |mut edges: Vec<OrientedPCurveEdge>, turned: usize| {
+                let mut origins = split_sections_at_t_junctions(
+                    &mut edges,
+                    0,
+                    &surface,
+                    Some(&frame),
+                    &[],
+                    1e-7,
+                    None,
+                    &[],
+                );
+                assert_eq!(origins.len(), edges.len(), "{pose}");
+                for k in 0..turned {
+                    let copy = OrientedPCurveEdge {
+                        start_uv: edges[k].start_uv + Vec2::new(std::f64::consts::TAU, 0.0),
+                        end_uv: edges[k].end_uv + Vec2::new(std::f64::consts::TAU, 0.0),
+                        ..edges[k].clone()
+                    };
+                    edges.push(copy);
+                    origins.push(origins[k]);
+                }
+                drop_repeated_pieces(&mut edges, 0, &origins, 1e-7);
+                edges
+            };
+            let pair = |e: [OrientedPCurveEdge; 2], f: [OrientedPCurveEdge; 2]| {
+                e.into_iter().chain(f).collect::<Vec<_>>()
+            };
+            let long = || pair(both(2.0, 8.0, 0), both(5.0, 8.0, 1));
+
+            let edges = left(long(), 0);
+            assert_eq!(edges.len(), 4, "{pose}: {edges:?}");
+            assert_eq!(edges.iter().filter(|e| e.forward).count(), 2, "{pose}");
+            let whole = edges.iter().filter(|e| e.source_edge_idx == Some(1));
+            assert_eq!(whole.count(), 2, "{pose}: the whole section goes");
+
+            let mut with_rim = long();
+            with_rim.push(one_way(2.0, 8.0, None));
+            let edges = left(with_rim, 0);
+            assert_eq!(edges.len(), 6, "{pose}, with the boundary: {edges:?}");
+
+            let edges = left(long(), 4);
+            assert_eq!(edges.len(), 8, "{pose}, with a seam's copy: {edges:?}");
+
+            let short = pair(both(2.0, 2.0 + 8e-7, 0), both(2.0 + 4e-7, 4.0, 1));
+            let edges = left(short, 0);
+            assert_eq!(edges.len(), 6, "{pose}, short: {edges:?}");
+        }
+    }
+
+    /// Two rulings of a cylinder of radius 1e5, 2e-8 radians apart, so that
+    /// their ends are one vertex each of the wire graph and 0.002 apart in
+    /// space. A piece that runs the one does not repeat the other, though both
+    /// are lines, and a piece a nanometre off its ruling does.
+    #[test]
+    fn a_piece_beside_a_ruling_of_a_wide_cylinder_stays() {
+        use brepkit_math::surfaces::CylindricalSurface;
+
+        let cylinder =
+            CylindricalSurface::new(Point3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 1.0), 1e5)
+                .unwrap();
+        let ruling = |u: f64, src: usize| OrientedPCurveEdge {
+            start_uv: Point2::new(u, 0.0),
+            end_uv: Point2::new(u, 5.0),
+            source_edge_idx: Some(src),
+            ..meeting_edge(
+                EdgeCurve::Line,
+                cylinder.evaluate(u, 0.0),
+                cylinder.evaluate(u, 5.0),
+                0,
+            )
+        };
+        let quantized = |u: f64| super::super::wire_builder::quantize_uv(Point2::new(u, 0.0), 1e-7);
+        for (apart, left) in [(2e-8, 2), (1e-14, 1)] {
+            assert_eq!(quantized(0.3), quantized(0.3 + apart));
+            let mut edges = vec![ruling(0.3, 0), ruling(0.3 + apart, 1)];
+            let origins = [SectionOrigin::Whole, SectionOrigin::Piece];
+            drop_repeated_pieces(&mut edges, 0, &origins, 1e-7);
+            assert_eq!(edges.len(), left, "{apart} radians apart");
+        }
+    }
+
+    /// A piece too short for the wire graph to tell its ends apart runs from a
+    /// vertex back to it both ways. Neither way repeats the other.
+    #[test]
+    fn a_piece_within_one_vertex_keeps_both_its_ways() {
+        let (a, b) = (Point3::new(0.0, 0.0, 0.0), Point3::new(4e-8, 4e-8, 0.0));
+        let way = |start_3d: Point3, end_3d: Point3, forward: bool| OrientedPCurveEdge {
+            start_uv: Point2::new(start_3d.x(), start_3d.y()),
+            end_uv: Point2::new(end_3d.x(), end_3d.y()),
+            source_edge_idx: Some(0),
+            forward,
+            ..meeting_edge(EdgeCurve::Line, start_3d, end_3d, 0)
+        };
+        let mut edges = vec![way(a, b, true), way(b, a, false)];
+        drop_repeated_pieces(&mut edges, 0, &[SectionOrigin::Piece; 2], 1e-7);
+        assert_eq!(edges.len(), 2);
+    }
+
     /// An arc in the plane square to the plate along the chord from (3, 5)
     /// to (7, 5), which is its shadow on the plate, and a line square to the
     /// arc's plane from (6, 7) to the chord at (6, 5), a hair off square to
@@ -22391,6 +22665,45 @@ mod tests {
                 one(&weave, &aside, 1e-5) && one(&aside, &weave, 1e-5),
                 "{name}"
             );
+        }
+    }
+
+    /// Splines fitted to one half circle through 150 and 200 points have a
+    /// knot in common every fiftieth of the way, and each is the other's
+    /// nearest only to the fit's own error. They are one curve, and one raised
+    /// by twice the tolerance is another.
+    #[test]
+    fn splines_fitted_apart_with_knots_that_nearly_meet_are_one_curve() {
+        use brepkit_math::nurbs::fitting::interpolate;
+        let fit = |n: u32, lift: f64, back: bool| {
+            let mut points: Vec<Point3> = (0..=n)
+                .map(|k| {
+                    let (sin, cos) = (std::f64::consts::PI * f64::from(k) / f64::from(n)).sin_cos();
+                    Point3::new(5.0 * cos, 5.0 * sin, lift)
+                })
+                .collect();
+            if back {
+                points.reverse();
+            }
+            let ends = (points[0], points[points.len() - 1]);
+            (
+                EdgeCurve::NurbsCurve(interpolate(&points, 3).unwrap()),
+                ends,
+            )
+        };
+        for (n, m) in [(150, 200), (200, 150), (180, 200)] {
+            for back in [false, true] {
+                let ((a, (a0, a1)), (b, (b0, b1))) = (fit(n, 0.0, false), fit(m, 0.0, back));
+                assert!(
+                    curves_one_curve((&a, a0, a1), (&b, b0, b1), 1e-5),
+                    "{n} {m} {back}"
+                );
+                let (up, (u0, u1)) = fit(m, 2e-5, back);
+                assert!(
+                    !curves_one_curve((&a, a0, a1), (&up, u0, u1), 1e-5),
+                    "{n} {m} {back}"
+                );
+            }
         }
     }
 

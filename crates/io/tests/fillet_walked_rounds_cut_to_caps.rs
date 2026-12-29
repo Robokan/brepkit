@@ -3,11 +3,10 @@
 //!
 //! Each walked round is cut back to its cap, so its contact on the B-spline
 //! wall ends on the cap's edge, which stands 1.4e-4 off the wall: past the
-//! band a contact's pcurve is fitted within. The pcurve fell back to the
-//! line between its ends' parameters, and the end's parameters, found with
-//! no seed, lay off the wall's domain, so the pcurve ran 216 off its edge.
-//! The contact is now fitted within ten times the band, and one no cubic
-//! follows takes the polyline through its image.
+//! band a contact's pcurve is fitted within, so the contact had no pcurve
+//! and the fillet failed ("trimming failure"). The contact is now fitted
+//! within ten times the band, and one no cubic follows takes the polyline
+//! through its image.
 //!
 //! A frame plate 300 thick (`frame_plate_spline_rims.step`), its B-spline
 //! outline rounded at r = 20 on both rims, has a contact on its wall cut at
@@ -96,6 +95,7 @@ fn walked_rounds_cut_back_to_their_caps_have_pcurves_on_their_edges() {
     .map(|p| edge_through(&topo, part, p, 1e-3))
     .collect();
     let result = fillet_v2(&mut topo, part, &picks, 0.2).unwrap();
+    assert!(result.failed.is_empty(), "{:?}", result.failed);
     let report = validate_solid(&topo, result.solid).unwrap();
     assert!(report.is_valid(), "{:?}", report.issues);
 }
@@ -114,6 +114,7 @@ fn contact_pieces_cut_at_a_wall_s_seam_have_pcurves_on_their_edges() {
     .map(|p| edge_through(&topo, part, p, 3.0))
     .collect();
     let result = fillet_v2(&mut topo, part, &picks, 20.0).unwrap();
+    assert!(result.failed.is_empty(), "{:?}", result.failed);
     let report = validate_solid(&topo, result.solid).unwrap();
     assert!(report.is_valid(), "{:?}", report.issues);
 }

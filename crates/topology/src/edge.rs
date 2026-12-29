@@ -213,6 +213,22 @@ impl EdgeCurve {
         // How far a file's vertex may stand off its edge's curve and still
         // bound a piece of it: a file's edge tolerance.
         const FILE_EPS: f64 = 1e-4;
+        // Two ends at one angle bound the whole curve, unless the sweep between
+        // them, on a curve this wide, is what sets them apart. Far from the
+        // origin, their coordinates' own rounding can look like such a sweep.
+        let turn = |delta: f64, radius: f64| {
+            let rounding = [start, end]
+                .iter()
+                .flat_map(|p| [p.x(), p.y(), p.z()])
+                .fold(0.0_f64, |most, x| most.max(x.abs()))
+                * (4.0 * f64::EPSILON);
+            let set_apart = (0.5 * (start - end).length()).max(rounding);
+            if delta < 1e-12 && radius * delta < set_apart {
+                TAU
+            } else {
+                delta
+            }
+        };
         match self {
             Self::Line => (0.0, 1.0),
             Self::Circle(c) => {
@@ -221,8 +237,7 @@ impl EdgeCurve {
                 } else {
                     let a0 = c.project(start);
                     let delta = (c.project(end) - a0).rem_euclid(TAU);
-                    let delta = if delta < 1e-12 { TAU } else { delta };
-                    (a0, a0 + delta)
+                    (a0, a0 + turn(delta, c.radius()))
                 }
             }
             Self::Ellipse(e) => {
@@ -235,8 +250,7 @@ impl EdgeCurve {
                 } else {
                     let a0 = e.project(start);
                     let delta = (e.project(end) - a0).rem_euclid(TAU);
-                    let delta = if delta < 1e-12 { TAU } else { delta };
-                    (a0, a0 + delta)
+                    (a0, a0 + turn(delta, e.semi_major().max(e.semi_minor())))
                 }
             }
             Self::NurbsCurve(n) => {
@@ -281,49 +295,28 @@ impl EdgeCurve {
                     {
                         return (pa.parameter, pb.parameter);
                     }
-                    // On an open curve, an endpoint standing off it past the
-                    // weld band but near one of the curve's own ends is that
-                    // end, when the other lies on the curve: a section run to
-                    // a file's vertex, which stands off the face's surface by
-                    // up to its tolerance (5e-5 to 7.5e-3 on B-spline walls),
-                    // ends there. Read whole instead, the edge would be the
-                    // whole curve, through its other end's vertex. Allowed up
-                    // to a hundredth of the edge's chord.
-                    let snap = FILE_EPS.max(1e-2 * (end - start).length());
-                    let to_end = |p: Point3| {
-                        if (p - p0).length() < snap {
-                            Some(d0)
-                        } else if (p - p1).length() < snap {
-                            Some(d1)
-                        } else {
-                            None
+                    // A traversal of the whole of an open curve, one endpoint
+                    // on the curve's own end and the other standing off its
+                    // other end past the weld band (a file's vertex, up to
+                    // 7.5e-3 off on B-spline walls), runs it the way its ends
+                    // lie nearer the traversal's. Allowed up to a hundredth of
+                    // the chord.
+                    if traversal && curve_open {
+                        let snap = FILE_EPS.max(1e-2 * (end - start).length());
+                        let whole = |a: Point3, b: Point3, (da, db): (f64, f64)| {
+                            (da < WELD_EPS || db < WELD_EPS)
+                                && (a - p0).length() < snap
+                                && (b - p1).length() < snap
+                        };
+                        let near = (pa.distance, pb.distance);
+                        let along = (p0 - start).length() + (p1 - end).length();
+                        let against = (p1 - start).length() + (p0 - end).length();
+                        if whole(start, end, near) && along <= against {
+                            return (d0, d1);
                         }
-                    };
-                    let snapped = match (pa.distance < WELD_EPS, pb.distance < WELD_EPS) {
-                        (true, false) => to_end(end).map(|t| (pa.parameter, t)),
-                        (false, true) => to_end(start).map(|t| (t, pb.parameter)),
-                        _ => None,
-                    };
-                    // A snap from one of the curve's own ends to the other is
-                    // the whole curve. An edge's own ends read it the way it
-                    // runs; a traversal runs it the way its ends lie nearer
-                    // the traversal's.
-                    let at_end = |t: f64| (t - d0).min(d1 - t) <= 1e-6 * (d1 - d0);
-                    let snapped = snapped.and_then(|(t0, t1)| {
-                        if !(at_end(t0) && at_end(t1)) {
-                            Some((t0, t1))
-                        } else if traversal {
-                            let along = (p0 - start).length() + (p1 - end).length();
-                            let against = (p1 - start).length() + (p0 - end).length();
-                            Some(if along <= against { (d0, d1) } else { (d1, d0) })
-                        } else {
-                            None
+                        if whole(end, start, near) && against < along {
+                            return (d1, d0);
                         }
-                    });
-                    if let Some((t0, t1)) =
-                        snapped.filter(|&(t0, t1)| curve_open && (t1 - t0).abs() > 1e-6 * (d1 - d0))
-                    {
-                        return (t0, t1);
                     }
                     // A file's vertices stand off its edge's curve by up to
                     // the edge's tolerance, past the weld band (4e-5 on a
@@ -358,9 +351,11 @@ impl EdgeCurve {
                     // the piece's chord of that end, nearer it than the other
                     // end by more than the weld band, and its own projection
                     // lies on the piece. The curve runs on past the piece's
-                    // other end by more than a hundredth of the chord, so the
-                    // piece is not the whole curve run either way. Any other
-                    // such piece reads whole.
+                    // other end by more than a file's tolerance, so the piece
+                    // is not the whole curve run either way; a piece ending
+                    // just short of the curve's other end still runs that
+                    // way, and read whole it ran backwards. Any other such
+                    // piece reads whole.
                     let snap = FILE_EPS.max(1e-2 * chord);
                     let to_end = |on: f64, on_point: Point3, off: Point3, foot: f64| {
                         let (to0, to1) = ((off - p0).length(), (off - p1).length());
@@ -368,7 +363,7 @@ impl EdgeCurve {
                             return None;
                         }
                         let (t, other) = if to0 < to1 { (d0, p1) } else { (d1, p0) };
-                        let runs_on = (other - on_point).length() > 1e-2 * chord;
+                        let runs_on = (other - on_point).length() > FILE_EPS;
                         let foot_on_piece = (foot - on) * (foot - t) <= 0.0;
                         (runs_on && foot_on_piece && (t - on).abs() > 1e-6 * (d1 - d0)).then_some(t)
                     };
@@ -1011,6 +1006,75 @@ mod tests {
             assert_eq!(curve.domain_with_endpoints(a, b), (0.0, 1.0), "scale {s}");
             assert_eq!(curve.domain_with_endpoints(b, a), (0.0, 1.0), "scale {s}");
         }
+    }
+
+    /// Half a micron along a circle a kilometre wide is a turn of 5e-13: a
+    /// short arc, where a vertex as far off the curve bounds the whole of it.
+    #[test]
+    fn a_tiny_turn_of_a_wide_conic_is_no_whole_one() {
+        const TAU: f64 = std::f64::consts::TAU;
+        let (o, z) = (Point3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 1.0));
+        let circle = EdgeCurve::Circle(Circle3D::new(o, z, 1e6).unwrap());
+        let ellipse = EdgeCurve::Ellipse(Ellipse3D::new(o, z, 1e6, 9e5).unwrap());
+        for curve in [circle, ellipse] {
+            let at = |t: f64| curve.evaluate_with_endpoints(t, o, o);
+            let start = at(0.0);
+            let (t0, t1) = curve.domain_with_endpoints(start, at(5e-13));
+            assert!(t1 - t0 < 1e-12, "{}: {}", curve.type_tag(), t1 - t0);
+            let off = start + (start - o) * 5e-13;
+            let (t0, t1) = curve.domain_with_endpoints(start, off);
+            assert!(
+                (t1 - t0 - TAU).abs() < 1e-9,
+                "{}: {}",
+                curve.type_tag(),
+                t1 - t0
+            );
+        }
+    }
+
+    /// Far from the origin, two vertices at one angle can project a rounding
+    /// apart: they still bound the whole circle.
+    #[test]
+    fn rounding_far_from_the_origin_is_no_tiny_turn() {
+        const TAU: f64 = std::f64::consts::TAU;
+        let (o, z) = (Point3::new(1e9, 1e9, 0.0), Vec3::new(0.0, 0.0, 1.0));
+        let circle = EdgeCurve::Circle(Circle3D::new(o, z, 1e6).unwrap());
+        let ellipse = EdgeCurve::Ellipse(Ellipse3D::new(o, z, 1e6, 9e5).unwrap());
+        for k in 0..1000 {
+            let angle = TAU * f64::from(k) / 1000.0;
+            for (curve, minor) in [(&circle, 1e6), (&ellipse, 9e5)] {
+                let out = Vec3::new(1e6 * angle.cos(), minor * angle.sin(), 0.0);
+                let (outer, inner) = (o + out * (1.0 + 5e-14), o + out * (1.0 - 5e-14));
+                let (t0, t1) = curve.domain_with_endpoints(outer, inner);
+                let turn = t1 - t0;
+                assert!(turn > 1.0, "{} at {angle}: {turn:e}", curve.type_tag());
+            }
+        }
+    }
+
+    /// A piece from a point on the curve just past its start to a vertex
+    /// standing off the curve's end past the weld band runs to that end: it
+    /// is not the whole curve, which would run back through the start.
+    #[test]
+    fn nurbs_piece_from_near_its_start_to_a_vertex_off_its_end() {
+        let curve = open_nurbs();
+        let EdgeCurve::NurbsCurve(n) = &curve else {
+            unreachable!()
+        };
+        let (d0, d1) = n.domain();
+        let t = d0 + 0.002 * (d1 - d0);
+        let start = n.evaluate(t);
+        let end = n.evaluate(d1) + Vec3::new(0.0, 0.0, 1e-3);
+        let (t0, t1) = curve.domain_with_endpoints(start, end);
+        assert!(
+            (t0 - t).abs() < 1e-9 && (t1 - d1).abs() < 1e-12,
+            "({t0}, {t1})"
+        );
+        let (t0, t1) = curve.domain_with_endpoints(end, start);
+        assert!(
+            (t0 - d1).abs() < 1e-12 && (t1 - t).abs() < 1e-9,
+            "({t0}, {t1})"
+        );
     }
 
     #[test]

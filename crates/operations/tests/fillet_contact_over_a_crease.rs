@@ -96,30 +96,65 @@ fn distance_to_inset(spaces: &[(Vec3, f64)], r: f64, p: Point3) -> f64 {
     (x - Vec3::new(p.x(), p.y(), p.z())).length()
 }
 
+/// The part as built, turned and moved, and mirrored and turned: each
+/// rounds the same.
+fn poses() -> [(&'static str, Mat4); 3] {
+    let turn = Mat4::translation(7.0, -3.0, 11.0) * Mat4::rotation_z(0.6) * Mat4::rotation_x(-0.4);
+    [
+        ("as built", Mat4::identity()),
+        ("turned", turn),
+        ("mirrored", turn * Mat4::scale(-1.0, 1.0, 1.0)),
+    ]
+}
+
 #[test]
 fn a_round_rolls_over_the_crease_its_strip_narrows_to() {
+    let mut volumes = Vec::new();
+    // The moved poses check every third point of the grid each way.
+    for (k, (pose, matrix)) in poses().into_iter().enumerate() {
+        volumes.push(round_over_the_crease(
+            pose,
+            &matrix,
+            if k == 0 { 1 } else { 3 },
+        ));
+    }
+    for (k, (pose, _)) in poses().iter().enumerate() {
+        assert!(
+            (volumes[k] - volumes[0]).abs() < 1e-6 * volumes[0],
+            "{pose}: volume {} against {}",
+            volumes[k],
+            volumes[0]
+        );
+    }
+}
+
+/// Rounds the part's wall top edge at r = 10 with the part moved by
+/// `matrix`, checks the result against the ball's reach at every `stride`th
+/// point of a grid each way, and returns its volume.
+fn round_over_the_crease(pose: &str, matrix: &Mat4, stride: usize) -> f64 {
     let mut topo = Topology::new();
     let solid = part(&mut topo, 10.0);
     let volume = solid_volume(&topo, solid, 0.01).unwrap();
     let spaces = half_spaces(&topo, solid);
     let edge = wall_top_edge(&topo, solid);
+    transform_solid(&mut topo, solid, matrix).unwrap();
     let r = 10.0;
     let rounded = fillet_v2(&mut topo, solid, &[edge], r).unwrap();
     let out = rounded.solid;
-    assert!(rounded.failed.is_empty(), "{:?}", rounded.failed);
+    assert!(rounded.failed.is_empty(), "{pose}: {:?}", rounded.failed);
     let report = validate_solid(&topo, out).unwrap();
-    assert!(report.is_valid(), "{report:?}");
+    assert!(report.is_valid(), "{pose}: {report:?}");
     let mesh = tessellate_solid(&topo, out, 0.05).unwrap();
-    assert!(is_watertight(&mesh));
+    assert!(is_watertight(&mesh), "{pose}");
     let after = solid_volume(&topo, out, 0.01).unwrap();
-    assert!(after < volume, "the round takes material off");
+    assert!(after < volume, "{pose}: the round takes material off");
     // A ball switching faces leaves a patch of itself.
     let spheres = solid_faces(&topo, out)
         .unwrap()
         .into_iter()
         .filter(|&f| matches!(topo.face(f).unwrap().surface(), FaceSurface::Sphere(_)))
         .count();
-    assert_eq!(spheres, 1);
+    assert_eq!(spheres, 1, "{pose}");
     // The part is convex, so along the rounded edge the result is the
     // points a ball of the radius inside the part reaches. Points near the
     // crease (which such balls round too, where the fillet does not) and
@@ -131,9 +166,9 @@ fn a_round_rolls_over_the_crease_its_strip_narrows_to() {
         (q - (a + (b - a) * t)).length()
     };
     let (mut checked, mut wrong) = (0, Vec::new());
-    for i in 0..28 {
-        for j in 0..144 {
-            for k in 0..28 {
+    for i in (0..28i32).step_by(stride) {
+        for j in (0..144i32).step_by(stride) {
+            for k in (0..28i32).step_by(stride) {
                 let p = Point3::new(
                     0.25 + 0.5 * f64::from(i),
                     -36.0 + 0.5 * f64::from(j) + 0.25,
@@ -147,7 +182,7 @@ fn a_round_rolls_over_the_crease_its_strip_narrows_to() {
                     continue;
                 }
                 let kept = distance_to_inset(&spaces, r, p) <= r;
-                let got = classify_point(&topo, out, p, 0.01, 1e-9).unwrap();
+                let got = classify_point(&topo, out, matrix.mul_point(p), 0.01, 1e-9).unwrap();
                 if got == PointClassification::OnBoundary {
                     continue;
                 }
@@ -158,11 +193,15 @@ fn a_round_rolls_over_the_crease_its_strip_narrows_to() {
             }
         }
     }
-    assert!(checked > 50_000, "{checked} points checked");
+    assert!(
+        checked * stride.pow(3) > 50_000,
+        "{pose}: {checked} points checked"
+    );
     assert!(
         wrong.is_empty(),
-        "{} of {checked} points disagree with the ball's reach, e.g. {:?}",
+        "{pose}: {} of {checked} points disagree with the ball's reach, e.g. {:?}",
         wrong.len(),
         &wrong[..wrong.len().min(5)]
     );
+    after
 }

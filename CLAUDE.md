@@ -81,6 +81,7 @@ Quick reference — find the right file for any task:
 | Curve/surface fitting (LSPIA) | `nurbs/fitting.rs`, `nurbs/surface_fitting.rs` |
 | Point projection onto curves | `nurbs/projection.rs` |
 | Proof that a surface projection is the nearest point | `nurbs/projection/nearest.rs` |
+| Proof of how far a trimmed B-spline surface reaches along a direction | `nurbs/reach.rs` |
 | Self-intersection detection | `nurbs/self_intersection.rs` |
 | 3D curves (Line, Circle, Ellipse, Parabola, Hyperbola) | `curves.rs` |
 | 2D curves (Line2D, Circle2D, Ellipse2D) | `curves2d.rs` |
@@ -141,7 +142,7 @@ Quick reference — find the right file for any task:
 | Builder helpers | `builder.rs` |
 | Shape explorer (iterate children) | `explorer.rs` |
 | PCurve registry | `pcurve.rs` |
-| Planar face boundary in its plane (segments, arcs) | `planar.rs` |
+| Planar face boundary in its plane (segments, arcs), its area, and the proved way round of a flat loop | `planar.rs` |
 | Topology validation | `validation.rs` |
 | Test utilities (`test-utils` feature) | `test_utils.rs` |
 
@@ -250,6 +251,7 @@ Quick reference — find the right file for any task:
 | Shared utilities (face polygon, AABB, edge sampling) | `util.rs` |
 | Ray-surface intersection (all types + solvers) | `classify/ray_surface.rs` |
 | UV boundary polygon, containment tests | `classify/boundary.rs` |
+| Which points of its surface a B-spline face holds, read from its loops in the surface's own parameters | `classify/nurbs_region.rs` |
 | A curved face's wires drawn in a plane from its surface's parameters (a point's side of a wire, a wire's way round) | `face_loops.rs` |
 | A bound over each chord on how far a wire drawn on a B-spline surface strays from it | `face_loops/bound.rs` |
 | Point-in-solid classification (ray casting) | `classify/mod.rs` |
@@ -308,6 +310,8 @@ Quick reference — find the right file for any task:
 | Mesh boolean (co-refinement) | `mesh_boolean.rs` |
 | Extrude, Revolve, Sweep, Loft, Pipe | `extrude.rs`, `revolve.rs`, `sweep.rs`, `loft.rs`, `pipe.rs` |
 | Loft along guide rails and under end conditions | `loft/network.rs` |
+| The sections and walls of a sweep or pipe along any path, each profile edge on its own curve | `sweep/exact.rs` (frames, scale laws, corners, fitted trajectories), `sweep/chain.rs` (rings, walls, caps) |
+| Sweep along a closed planar chain of lines and arcs | `sweep/spine.rs` |
 | Helical sweep | `helix.rs` |
 | Chamfer, Fillet | `chamfer.rs`, `fillet/` (mod, rolling_ball, g1_chain, geometry, radius_law, helpers, tests) |
 | Chamfer along chains of lines and arcs (tangent joins, corners, cylinder rulings, ends on a plane), one or two distances | `chamfer_chain.rs` |
@@ -320,7 +324,7 @@ Quick reference — find the right file for any task:
 | Transform, Mirror, Copy | `transform.rs`, `mirror.rs`, `copy.rs` |
 | Measure (bbox, area, volume, CoM) | `measure/` (mod, volume, area, bounding_box, edge_length, helpers) |
 | Distance queries | `distance.rs` |
-| Tessellation | `tessellate/` (mod, face, planar, nonplanar, nurbs, solid, edge_sampling, mesh_ops, tests) |
+| Tessellation | `tessellate/` (mod, face, planar, nonplanar, nurbs, solid, touches, edge_sampling, mesh_ops, tests) |
 | Point classification (in/on/out solid) | `classify.rs` |
 | Offset face / solid | `offset_face.rs`, `offset_v2.rs` (delegates to brepkit-offset), `offset_trim.rs` |
 | Offset wire | `offset_wire.rs` |
@@ -341,11 +345,13 @@ Quick reference — find the right file for any task:
 | Compound operations | `compound_ops.rs` |
 | Blend v2 wrappers (fillet/chamfer) | `blend_ops.rs` |
 | Round a prism cap's whole rim when the walls are shorter than the radius (the ball rolls over the floor's rim) | `fillet_short_wall.rs` |
+| Round straight edges between planes and cylinders along them by cutting their prisms, kept to the walls of faces narrower than the round | `fillet_prism.rs` |
 | Round a convex circular rim (whole or an arc, a plane cap on a coaxial wall) by cutting the ring its section sweeps, less the ring's pieces the part keeps apart from the rim | `fillet_rim_ring.rs` |
 | Offset v2 (delegates to brepkit-offset) | `offset_v2.rs` |
+| Cavities that an offset closes up, and walls that it moves past each other | `offset_walls.rs` |
 | Shared winding utilities | `winding.rs` |
 | Edge projection with hidden-line removal | `projection.rs` |
-| Shared loft/sweep/pipe/revolve end caps | `cap.rs` |
+| Loft end caps | `cap.rs` |
 | Open shells from open wires (extrude, revolve, loft, sweep) | `sheet.rs` |
 | Keep a solid's cavities through an outer-shell rebuild | `cavities.rs` |
 

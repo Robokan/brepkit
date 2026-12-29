@@ -1117,7 +1117,7 @@ fn plane_cylinder_side_fillet(
     let height = |p: Point3| n_p_inward.dot(Vec3::new(p.x(), p.y(), p.z())) - d_plane;
     let p_start = spine.evaluate(topo, 0.0)?;
     let p_end = spine.evaluate(topo, spine_len)?;
-    let match_tol = tol_lin * 1e3 * r_c.max(1.0);
+    let match_tol = tol_lin * 1e3 * r_c.max(10.0);
     for p in [p_start, spine.evaluate(topo, 0.5 * spine_len)?, p_end] {
         if height(p).abs() > match_tol
             || (off_axis(p).length() - r_c).abs() > match_tol
@@ -2429,12 +2429,8 @@ pub fn plane_sphere_fillet(
         u_start + 2.0 * PI
     } else {
         let p_spine_end = spine.evaluate(topo, spine_len)?;
-        let u_end_raw = u_at(p_spine_end);
-        if u_end_raw > u_start {
-            u_end_raw
-        } else {
-            u_end_raw + 2.0 * PI
-        }
+        let p_spine_mid = spine.evaluate(topo, 0.5 * spine_len)?;
+        arc_span_end(u_start, u_at(p_spine_mid), u_at(p_spine_end))
     };
 
     // 9) Contact circles.
@@ -3003,12 +2999,8 @@ pub fn sphere_sphere_fillet(
         u_start + 2.0 * PI
     } else {
         let p_spine_end = spine.evaluate(topo, spine_len)?;
-        let u_end_raw = u_at(p_spine_end);
-        if u_end_raw > u_start {
-            u_end_raw
-        } else {
-            u_end_raw + 2.0 * PI
-        }
+        let p_spine_mid = spine.evaluate(topo, 0.5 * spine_len)?;
+        arc_span_end(u_start, u_at(p_spine_mid), u_at(p_spine_end))
     };
 
     // 3D contact circles. Each is a small circle on its sphere in a
@@ -3275,12 +3267,8 @@ pub fn sphere_cylinder_fillet(
         u_start + 2.0 * PI
     } else {
         let p_spine_end = spine.evaluate(topo, spine_len)?;
-        let u_end_raw = u_at(p_spine_end);
-        if u_end_raw > u_start {
-            u_end_raw
-        } else {
-            u_end_raw + 2.0 * PI
-        }
+        let p_spine_mid = spine.evaluate(topo, 0.5 * spine_len)?;
+        arc_span_end(u_start, u_at(p_spine_mid), u_at(p_spine_end))
     };
 
     // Sphere contact: sphere_center + R_s · (ball − sphere_center) / Q_s.
@@ -3595,12 +3583,8 @@ pub fn sphere_cone_fillet(
         u_start + 2.0 * PI
     } else {
         let p_spine_end = spine.evaluate(topo, spine_len)?;
-        let u_end_raw = u_at(p_spine_end);
-        if u_end_raw > u_start {
-            u_end_raw
-        } else {
-            u_end_raw + 2.0 * PI
-        }
+        let p_spine_mid = spine.evaluate(topo, 0.5 * spine_len)?;
+        arc_span_end(u_start, u_at(p_spine_mid), u_at(p_spine_end))
     };
 
     // Sphere contact: sphere_center + R_s · (ball − sphere_center) / |ball − sphere_center|.
@@ -4983,12 +4967,8 @@ pub fn cone_cone_coaxial_fillet(
         u_start + 2.0 * PI
     } else {
         let p_spine_end = spine.evaluate(topo, spine_len)?;
-        let u_end_raw = u_at(p_spine_end);
-        if u_end_raw > u_start {
-            u_end_raw
-        } else {
-            u_end_raw + 2.0 * PI
-        }
+        let p_spine_mid = spine.evaluate(topo, 0.5 * spine_len)?;
+        arc_span_end(u_start, u_at(p_spine_mid), u_at(p_spine_end))
     };
 
     // Cone i contact: foot of perpendicular from ball (R_t, z_b) onto

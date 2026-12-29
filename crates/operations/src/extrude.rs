@@ -361,7 +361,8 @@ pub fn split_closed_edge(
 /// collinear and give the Newell normal zero signed area. Sampling the
 /// interior of each curved edge (via its trimmed domain) yields a
 /// non-degenerate polygon that captures the true winding, so the side-face
-/// outward-normal heuristic in [`side_face_surface`] orients correctly.
+/// outward-normal heuristic in [`side_face_surface`] orients correctly. A
+/// spline is sampled in each of its knot spans, however narrow.
 fn winding_sample_points(
     topo: &Topology,
     oriented: &[OrientedEdge],
@@ -372,6 +373,18 @@ fn winding_sample_points(
         let p_start = topo.vertex(edge.start())?.point();
         let p_end = topo.vertex(edge.end())?.point();
         let curve = edge.curve();
+        if let EdgeCurve::NurbsCurve(_) = curve {
+            let ends = if oe.is_forward() {
+                (p_start, p_end)
+            } else {
+                (p_end, p_start)
+            };
+            if let Some(along) = crate::revolve::edge_span_nurbs(curve, oe.is_forward(), ends)? {
+                pts.push(along.evaluate(along.domain().0));
+                pts.extend(crate::revolve::span_samples(&along));
+            }
+            continue;
+        }
         // Sample fractions along the natural edge direction. Reverse them
         // when the edge is traversed backward so the polygon is walked in
         // wire order. Lines add only their endpoint; curved edges add
@@ -641,7 +654,8 @@ pub(crate) fn side_face_surface(
                         reason: format!("circle_to_nurbs failed: {e}"),
                     })?;
                 let surface = ruled_nurbs_surface(&nc, offset)?;
-                let reversed = nurbs_needs_reversal(&surface, p0, p1, offset, outer_is_cw);
+                let lowest = nc.evaluate(nc.domain().0);
+                let reversed = ruled_wall_reversed(lowest, p0, p1, outer_is_cw);
                 return Ok((FaceSurface::Nurbs(surface), reversed));
             }
             // The extruded circle sweeps out a cylinder whose axis is the
@@ -720,7 +734,8 @@ pub(crate) fn side_face_surface(
                 return Ok((FaceSurface::Cylinder(cyl), reversed));
             }
             let surface = ruled_nurbs_surface(nc, offset)?;
-            let reversed = nurbs_needs_reversal(&surface, p0, p1, offset, outer_is_cw);
+            let (t0, t1) = curve.domain_with_endpoints(curve_start, curve_end);
+            let reversed = ruled_wall_reversed(nc.evaluate(t0.min(t1)), p0, p1, outer_is_cw);
             Ok((FaceSurface::Nurbs(surface), reversed))
         }
         EdgeCurve::Ellipse(ell) => {
@@ -739,60 +754,25 @@ pub(crate) fn side_face_surface(
                     }
                 })?;
             let surface = ruled_nurbs_surface(&nc, offset)?;
-            let reversed = nurbs_needs_reversal(&surface, p0, p1, offset, outer_is_cw);
+            let lowest = nc.evaluate(nc.domain().0);
+            let reversed = ruled_wall_reversed(lowest, p0, p1, outer_is_cw);
             Ok((FaceSurface::Nurbs(surface), reversed))
         }
     }
 }
 
-/// Check if the ruled NURBS surface's native normal disagrees with the
-/// expected outward direction for this side face.
-fn nurbs_needs_reversal(
-    surface: &NurbsSurface,
-    p0: Point3,
-    p1: Point3,
-    offset: Vec3,
-    outer_is_cw: bool,
-) -> bool {
-    let (u_lo, u_hi) = surface.domain_u();
-    let (v_lo, v_hi) = surface.domain_v();
-    let u_mid = 0.5 * (u_lo + u_hi);
-    let v_mid = 0.5 * (v_lo + v_hi);
-    let Ok(native) = surface.normal(u_mid, v_mid) else {
-        return false;
-    };
-
-    // For an open arc the original "edge_dir.cross(offset)" formula gives the
-    // expected outward direction. For a closed loop p0 == p1 — edge_dir
-    // collapses to zero, the cross product is zero, and the dot test below
-    // becomes useless (always false). Sample the bottom curve at a second
-    // point and use the secant as the local edge direction instead, so
-    // closed ellipse / NURBS-circle extrusions get the correct outward
-    // orientation.
-    let edge_dir = p1 - p0;
-    let edge_dir = if edge_dir.length_squared() > 1e-20 {
-        edge_dir
-    } else {
-        // Sample two points on the bottom curve a short parameter apart
-        // and take their difference as the tangent direction.
-        let v_next = if v_mid + 0.01 * (v_hi - v_lo) < v_hi {
-            v_mid + 0.01 * (v_hi - v_lo)
-        } else {
-            v_mid - 0.01 * (v_hi - v_lo)
-        };
-        let p_mid = surface.evaluate(u_lo, v_mid);
-        let p_next = surface.evaluate(u_lo, v_next);
-        p_next - p_mid
-    };
-    let expected = if outer_is_cw {
-        offset.cross(edge_dir)
-    } else {
-        edge_dir.cross(offset)
-    };
-    if expected.length_squared() < 1e-20 {
-        return false;
-    }
-    native.dot(expected) < 0.0
+/// Whether the ruled wall swept from a curve has its native normal pointing
+/// into the solid.
+///
+/// The wall's normal is `offset x tangent`, the tangent taken up the curve's
+/// parameter, and outward is `tangent x offset`, the tangent taken the way
+/// the wire runs: the two face apart just where the wire runs up the
+/// parameter, and a clockwise wire turns that over. `lowest` is the edge's
+/// point of least parameter, and `p0` and `p1` its ends in the wire's order;
+/// a closed edge runs up its parameter.
+fn ruled_wall_reversed(lowest: Point3, p0: Point3, p1: Point3, outer_is_cw: bool) -> bool {
+    let up = (lowest - p0).length_squared() <= (lowest - p1).length_squared();
+    up != outer_is_cw
 }
 
 /// Build a ruled NURBS surface by linearly interpolating between a bottom
@@ -834,33 +814,99 @@ pub(crate) fn ruled_nurbs_surface(
 /// mesh fallback purely because its clip walls were spline-encoded). The
 /// caps' wires and the wall builder all read the same edges, so rewriting
 /// the curve in place fixes every consumer at once.
-fn normalize_profile_wire_curves(
+pub(crate) fn normalize_profile_curves(
     topo: &mut Topology,
-    wire_id: WireId,
+    profile: FaceId,
     tol: f64,
 ) -> Result<(), crate::OperationsError> {
-    let edge_ids: Vec<brepkit_topology::edge::EdgeId> = topo
-        .wire(wire_id)?
-        .edges()
-        .iter()
-        .map(brepkit_topology::wire::OrientedEdge::edge)
-        .collect();
-    for eid in edge_ids {
+    for eid in profile_edges(topo, profile)? {
         normalize_edge_curve(topo, eid, tol)?;
     }
     Ok(())
 }
 
+fn profile_edges(topo: &Topology, profile: FaceId) -> Result<Vec<EdgeId>, crate::OperationsError> {
+    let data = topo.face(profile)?;
+    let mut edges = Vec::new();
+    for wire in std::iter::once(data.outer_wire()).chain(data.inner_wires().iter().copied()) {
+        edges.extend(topo.wire(wire)?.edges().iter().map(OrientedEdge::edge));
+    }
+    Ok(edges)
+}
+
+/// `profile`, or where any of its splines runs within `tol` of a line or a
+/// circle, a copy whose edge is that line or circle. The profile itself stays
+/// as it is: its edges can belong to a solid, whose pcurves follow them.
+pub(crate) fn recognized_profile(
+    topo: &mut Topology,
+    profile: FaceId,
+    tol: f64,
+) -> Result<FaceId, crate::OperationsError> {
+    let found = profile_edges(topo, profile)?
+        .into_iter()
+        .map(|eid| recognized_edge_curve(topo, eid, tol, tol))
+        .collect::<Result<Vec<_>, _>>()?;
+    if found.iter().all(Option::is_none) {
+        return Ok(profile);
+    }
+    let copy = crate::copy::copy_face(topo, profile)?;
+    for (eid, curve) in profile_edges(topo, copy)?.into_iter().zip(found) {
+        if let Some(curve) = curve {
+            topo.edge_mut(eid)?.set_curve(curve);
+        }
+    }
+    Ok(copy)
+}
+
+/// Whether [`extrude`] would sweep some spline of `profile` as the line or
+/// circle it runs near, though it leaves it by over `tol`.
+pub(crate) fn flattens_a_spline(
+    topo: &Topology,
+    profile: FaceId,
+    tol: f64,
+) -> Result<bool, crate::OperationsError> {
+    use brepkit_geometry::convert::{RecognizedCurve, recognize_curve};
+    let is_read = |nc: &brepkit_math::nurbs::curve::NurbsCurve, within: f64| {
+        matches!(
+            recognize_curve(nc, within),
+            RecognizedCurve::Line { .. } | RecognizedCurve::Circle { .. }
+        )
+    };
+    for eid in profile_edges(topo, profile)? {
+        if let EdgeCurve::NurbsCurve(nc) = topo.edge(eid)?.curve()
+            && is_read(nc, tol * 100.0)
+            && !is_read(nc, tol)
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 /// Recognize one spline-encoded edge back to its analytic form, in place (see
-/// [`normalize_profile_wire_curves`]).
+/// [`normalize_profile_curves`]).
 pub(crate) fn normalize_edge_curve(
     topo: &mut Topology,
     eid: EdgeId,
     tol: f64,
 ) -> Result<(), crate::OperationsError> {
+    if let Some(curve) = recognized_edge_curve(topo, eid, tol, tol * 100.0)? {
+        topo.edge_mut(eid)?.set_curve(curve);
+    }
+    Ok(())
+}
+
+/// The line or circle that a spline edge runs within `within` of. `None` for
+/// any other edge, and for one whose curve misses its vertices by over `tol`.
+fn recognized_edge_curve(
+    topo: &Topology,
+    eid: EdgeId,
+    tol: f64,
+    within: f64,
+) -> Result<Option<EdgeCurve>, crate::OperationsError> {
     let edge = topo.edge(eid)?;
     let EdgeCurve::NurbsCurve(nc) = edge.curve() else {
-        return Ok(());
+        return Ok(None);
     };
     let s3 = topo.vertex(edge.start())?.point();
     let e3 = topo.vertex(edge.end())?.point();
@@ -874,57 +920,55 @@ pub(crate) fn normalize_edge_curve(
     let fwd = (a3 - s3).length() <= tol && (b3 - e3).length() <= tol;
     let rev = (a3 - e3).length() <= tol && (b3 - s3).length() <= tol;
     if !fwd && !rev {
-        return Ok(());
+        return Ok(None);
     }
-    let new_curve = match brepkit_geometry::convert::recognize_curve(nc, tol * 100.0) {
-        brepkit_geometry::convert::RecognizedCurve::Line { .. } if (s3 - e3).length() > tol => {
-            Some(EdgeCurve::Line)
-        }
-        brepkit_geometry::convert::RecognizedCurve::Circle {
-            center,
-            normal,
-            radius,
-        } => {
-            // Edges store arcs in the CCW convention: the span from the
-            // START vertex to the END vertex runs counter-clockwise about
-            // the curve normal. Pick the normal sign that puts the spline's
-            // own midpoint on the CCW span from the start VERTEX (using the
-            // curve-ordered endpoints, which lie exactly on the curve), or
-            // an open arc would flip to its complement.
-            let is_closed = (s3 - e3).length() <= tol;
-            let n = if is_closed {
-                normal
-            } else {
-                let (from, to) = if fwd { (a3, b3) } else { (b3, a3) };
-                let u = from - center;
-                let v = to - center;
-                let m = mid3 - center;
-                let ang = |w: Vec3| -> f64 {
-                    u.cross(w)
-                        .dot(normal)
-                        .atan2(u.dot(w))
-                        .rem_euclid(std::f64::consts::TAU)
-                };
-                let span = ang(v);
-                let mid_a = ang(m);
-                // Small buffer: for a near-full arc the midpoint's angle
-                // approaches the span itself and must not flip on rounding.
-                if span > 1e-12 && mid_a <= span + 1e-9 {
+    Ok(
+        match brepkit_geometry::convert::recognize_curve(nc, within) {
+            brepkit_geometry::convert::RecognizedCurve::Line { .. } if (s3 - e3).length() > tol => {
+                Some(EdgeCurve::Line)
+            }
+            brepkit_geometry::convert::RecognizedCurve::Circle {
+                center,
+                normal,
+                radius,
+            } => {
+                // Edges store arcs in the CCW convention: the span from the
+                // START vertex to the END vertex runs counter-clockwise about
+                // the curve normal. Pick the normal sign that puts the spline's
+                // own midpoint on the CCW span from the start VERTEX (using the
+                // curve-ordered endpoints, which lie exactly on the curve), or
+                // an open arc would flip to its complement.
+                let is_closed = (s3 - e3).length() <= tol;
+                let n = if is_closed {
                     normal
                 } else {
-                    -normal
-                }
-            };
-            brepkit_math::curves::Circle3D::new(center, n, radius)
-                .ok()
-                .map(EdgeCurve::Circle)
-        }
-        _ => None,
-    };
-    if let Some(c) = new_curve {
-        topo.edge_mut(eid)?.set_curve(c);
-    }
-    Ok(())
+                    let (from, to) = if fwd { (a3, b3) } else { (b3, a3) };
+                    let u = from - center;
+                    let v = to - center;
+                    let m = mid3 - center;
+                    let ang = |w: Vec3| -> f64 {
+                        u.cross(w)
+                            .dot(normal)
+                            .atan2(u.dot(w))
+                            .rem_euclid(std::f64::consts::TAU)
+                    };
+                    let span = ang(v);
+                    let mid_a = ang(m);
+                    // Small buffer: for a near-full arc the midpoint's angle
+                    // approaches the span itself and must not flip on rounding.
+                    if span > 1e-12 && mid_a <= span + 1e-9 {
+                        normal
+                    } else {
+                        -normal
+                    }
+                };
+                brepkit_math::curves::Circle3D::new(center, n, radius)
+                    .ok()
+                    .map(EdgeCurve::Circle)
+            }
+            _ => None,
+        },
+    )
 }
 
 /// An extrusion's cap on `surface`, facing `outward`. A plane cap is built
@@ -1154,10 +1198,7 @@ pub fn extrude(
     let input_wire_id = face_data.outer_wire();
     let inner_wire_ids: Vec<WireId> = face_data.inner_wires().to_vec();
 
-    normalize_profile_wire_curves(topo, input_wire_id, tol.linear)?;
-    for &iw in &inner_wire_ids {
-        normalize_profile_wire_curves(topo, iw, tol.linear)?;
-    }
+    normalize_profile_curves(topo, face, tol.linear)?;
 
     let offset = Vec3::new(
         direction.x() * distance,
@@ -1378,7 +1419,8 @@ pub fn extrude(
         // CW (negative signed area) is the standard B-Rep hole convention;
         // CCW (positive signed area) occurs when callers use math-convention
         // circle generation.  We support both.
-        let is_cw = crate::winding::inner_wire_is_cw(&iwd.positions, &offset);
+        let is_cw =
+            crate::winding::inner_wire_is_cw(&winding_sample_points(topo, &iwd.oriented)?, &offset);
 
         for i in 0..iw_n {
             let next = (i + 1) % iw_n;

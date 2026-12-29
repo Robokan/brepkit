@@ -26,7 +26,7 @@ use crate::builder_utils::{
 };
 
 use crate::corner;
-use crate::fillet_plan::FilletPlan;
+use crate::fillet_plan::{FilletPlan, faces_tangent_along_edge};
 use crate::radius_law::RadiusLaw;
 use crate::spine::Spine;
 use crate::stripe::{Stripe, StripeResult};
@@ -217,7 +217,12 @@ impl<'a> FilletBuilder<'a> {
                 }
             };
             if built.failed.is_empty() {
-                Ok(built)
+                // The pieces the picked edges were cut into are rounded;
+                // the result names the edges as picked.
+                Ok(BlendResult {
+                    succeeded: picked.clone(),
+                    ..built
+                })
             } else {
                 Err(())
             }
@@ -371,6 +376,7 @@ impl<'a> FilletBuilder<'a> {
             }
         } else {
             let mut seen = HashSet::new();
+            let mut no_angle: Vec<EdgeId> = Vec::new();
             let duplicate_edges: HashSet<usize> = all_edges
                 .iter()
                 .filter(|(edge_id, _)| {
@@ -397,6 +403,12 @@ impl<'a> FilletBuilder<'a> {
                 if !seen.insert(edge_id.index()) {
                     continue;
                 }
+                if let &[a, b] = adjacency.faces_for_edge(edge_id)
+                    && faces_tangent_along_edge(topo, edge_id, a, b)
+                {
+                    no_angle.push(edge_id);
+                    continue;
+                }
                 match compute_stripe_for_edge(topo, &adjacency, edge_id, &laws[law_idx]) {
                     Ok(sr) => {
                         touched_faces.insert(sr.stripe.face1);
@@ -405,6 +417,13 @@ impl<'a> FilletBuilder<'a> {
                     }
                     Err(error) => failed.push((edge_id, error)),
                 }
+            }
+            if stripe_results.is_empty() {
+                failed.extend(
+                    no_angle
+                        .into_iter()
+                        .map(|edge| (edge, BlendError::no_angle())),
+                );
             }
         }
         if let Some(plan) = plan.as_ref() {
@@ -475,6 +494,16 @@ impl<'a> FilletBuilder<'a> {
             )?;
         }
         pivot_crossing_rounds(topo, &mut stripe_results, &pick_order)?;
+        // A round pivoted on another is built again from its sections, so the
+        // contacts close on their seams after it.
+        for sr in &mut stripe_results {
+            if let &[edge] = sr.stripe.spine_edges()
+                && sr.stripe.spine.is_closed()
+            {
+                let vertex = topo.edge(edge)?.start();
+                crate::builder_utils::close_on_seam(topo, vertex, &mut sr.stripe)?;
+            }
+        }
         let mut carried_to_walls = HashSet::new();
         let tilted_caps = if let Some(plan) = plan.as_ref() {
             run_stripes_to_tilted_caps(
@@ -2760,6 +2789,50 @@ fn long_piece(
     trimmer::edge_curve_for_span(edge.curve(), from, to).ok()
 }
 
+/// The holes of `face` in the region that `outline`, a loop on it, bounds.
+/// `None` where the face is not plane, or no vertex of a hole lies clear of
+/// the loop.
+fn holes_in_loop(
+    topo: &mut Topology,
+    face: FaceId,
+    outline: &[OrientedEdge],
+) -> Result<Option<Vec<WireId>>, BlendError> {
+    const CLEAR: f64 = 1e-7;
+    let holes = topo.face(face)?.inner_wires().to_vec();
+    if holes.is_empty() {
+        return Ok(Some(holes));
+    }
+    let FaceSurface::Plane { normal, .. } = *topo.face(face)?.surface() else {
+        return Ok(None);
+    };
+    let origin = topo.vertex(topo.edge(outline[0].edge())?.start())?.point();
+    let frame = brepkit_math::frame::Frame3::from_normal(origin, normal)?;
+    let wire = topo.add_wire(Wire::new(outline.to_vec(), true)?);
+    let Some(region) =
+        brepkit_topology::planar::wire_region_2d(topo, wire, origin, frame.x, frame.y, CLEAR)?
+    else {
+        return Ok(None);
+    };
+    let mut inside = Vec::new();
+    for hole in holes {
+        let mut side = None;
+        for oe in topo.wire(hole)?.edges() {
+            let p = topo.vertex(topo.edge(oe.edge())?.start())?.point() - origin;
+            let flat = brepkit_math::vec::Point2::new(p.dot(frame.x), p.dot(frame.y));
+            side = region.side(flat, CLEAR);
+            if side.is_some() {
+                break;
+            }
+        }
+        match side {
+            Some(true) => inside.push(hole),
+            Some(false) => {}
+            None => return Ok(None),
+        }
+    }
+    Ok(Some(inside))
+}
+
 /// Split a face pinched along a contact that runs over one of the face's
 /// own edges in its middle.
 ///
@@ -2776,7 +2849,8 @@ fn long_piece(
 /// along it; the side face's wire, then running the step's edge both
 /// ways, is cut there into its two regions, each a face of its own. This
 /// is the spur `fold_spoke_spurs` folds, with the short edge inside the
-/// long one rather than at its end.
+/// long one rather than at its end. Each of the face's other holes goes with
+/// the region it lies in.
 ///
 /// The edge may lie in one of the face's holes instead: a wall with a
 /// window exactly a radius below its rounded rim keeps only a strip of no
@@ -2863,10 +2937,9 @@ fn split_pinched_faces(
                         {
                             continue;
                         }
-                        // A hole joins the outline: the contact must be on
-                        // the outline. A split face keeps no holes to share
-                        // out.
-                        if (ws == wl && wires.len() > 1) || (ws != wl && (wl != 0 || ws == 0)) {
+                        // A hole joins the outline, or the outline is cut in
+                        // two: the contact must be on the outline.
+                        if wl != 0 {
                             continue;
                         }
                         // The contact is shared with one other face, the
@@ -2934,7 +3007,7 @@ fn split_pinched_faces(
                         };
                         // Where the short edge runs a to b in the cycle.
                         let at = i + 1;
-                        let regions = if ws == wl {
+                        let (regions, moved) = if ws == wl {
                             // Cut where it runs the short edge both ways.
                             let Some(back) = cycle
                                 .iter()
@@ -2948,7 +3021,10 @@ fn split_pinched_faces(
                             if one.len() < least || two.len() < least {
                                 continue;
                             }
-                            vec![one, two]
+                            let Some(moved) = holes_in_loop(topo, face_id, &two)? else {
+                                continue;
+                            };
+                            (vec![one, two], moved)
                         } else {
                             // The hole from the short edge round to it again
                             // takes the middle's place.
@@ -2962,7 +3038,7 @@ fn split_pinched_faces(
                             merged.extend_from_slice(&cycle[..at]);
                             merged.extend(detour);
                             merged.extend_from_slice(&cycle[at + 1..]);
-                            vec![merged]
+                            (vec![merged], Vec::new())
                         };
                         log::debug!(
                             "pinched face {face_id:?}: {:?} inside {:?}, {}",
@@ -3002,13 +3078,16 @@ fn split_pinched_faces(
                                 .retain(|&w| w != wires[ws]);
                         }
                         for two in regions {
+                            topo.face_mut(face_id)?
+                                .inner_wires_mut()
+                                .retain(|w| !moved.contains(w));
                             let second_wire = topo.add_wire(Wire::new(two, true)?);
                             let face = topo.face(face_id)?;
                             let surface = face.surface().clone();
                             let twin = if face.is_reversed() {
-                                Face::new_reversed(second_wire, Vec::new(), surface)
+                                Face::new_reversed(second_wire, moved.clone(), surface)
                             } else {
-                                Face::new(second_wire, Vec::new(), surface)
+                                Face::new(second_wire, moved.clone(), surface)
                             };
                             let twin_id = topo.add_face(twin);
                             faces.push(twin_id);
@@ -3058,7 +3137,7 @@ fn fraction_along(edge: &Edge, (fp, tp): (Point3, Point3), p: Point3, tol: f64) 
 }
 
 /// The piece of an edge's curve from `p` to `q`, both on it: a line stays a
-/// line, a B-spline is cut to the span between their feet.
+/// line, a B-spline is cut to the span between their feet, run from `p`.
 fn piece_between(
     topo: &Topology,
     edge: &Edge,
@@ -3082,7 +3161,7 @@ fn piece_between(
     let (Some(u), Some(v)) = (foot(p), foot(q)) else {
         return Ok(None);
     };
-    Ok(trimmer::edge_curve_for_span(edge.curve(), u.min(v), u.max(v)).ok())
+    Ok(trimmer::edge_curve_for_span(edge.curve(), u, v).ok())
 }
 
 /// How many uses each edge of the input's faces has there.
@@ -4826,7 +4905,8 @@ fn build_in_place(
     let whole =
         |r: &Result<BlendResult, BlendError>| r.as_ref().is_ok_and(|made| made.failed.is_empty());
     let mut result = result;
-    if kinks <= 0.0 && !whole(&result) {
+    let picks: Vec<EdgeId> = laws.iter().flat_map(|(edges, _)| edges.clone()).collect();
+    if kinks <= 0.0 && !whole(&result) && run_on_at_a_kink(topo, &picks)? {
         for &degrees in &KINK_STEPS {
             let again = topo.transaction(|topo| {
                 let made = FilletBuilder {
@@ -4872,6 +4952,47 @@ fn build_in_place(
 /// over at, smallest first: a wider one takes corners a narrower one builds
 /// as they are, and can spoil them.
 pub const KINK_STEPS: [f64; 2] = [2.0, 12.0];
+
+/// Whether two of `edges` run on into each other at a common end, turning by
+/// no more than the widest of [`KINK_STEPS`].
+///
+/// Only there do rounds hand over at a kink: without such a corner, a fillet
+/// asked to hand over builds as it does unasked. A closed edge counts where it
+/// meets itself at such an angle.
+///
+/// # Errors
+///
+/// Returns an error if a topology lookup fails.
+pub fn run_on_at_a_kink(topo: &Topology, edges: &[EdgeId]) -> Result<bool, BlendError> {
+    const SMOOTH: f64 = 1.0 - 1e-6;
+    let widest = KINK_STEPS
+        .iter()
+        .fold(0.0_f64, |a, &b| a.max(b))
+        .to_radians();
+    let mut ends: Vec<(EdgeId, Point3, Vec3)> = Vec::with_capacity(2 * edges.len());
+    for &id in edges {
+        let edge = topo.edge(id)?;
+        let (a, b) = (
+            topo.vertex(edge.start())?.point(),
+            topo.vertex(edge.end())?.point(),
+        );
+        let (t0, t1) = edge.curve().domain_with_endpoints(a, b);
+        let way = if t0 <= t1 { 1.0 } else { -1.0 };
+        for (at, t, out) in [(a, t0, -way), (b, t1, way)] {
+            // An end with no tangent to read may run on.
+            let Ok(tangent) = edge.curve().tangent_with_endpoints(t, a, b).normalize() else {
+                return Ok(true);
+            };
+            ends.push((id, at, tangent * out));
+        }
+    }
+    Ok(ends.iter().enumerate().any(|(i, &(e, p, u))| {
+        ends[i + 1..].iter().any(|&(f, q, v)| {
+            let on = -u.dot(v);
+            (p - q).length() <= 1e-6 && on >= widest.cos() - 1e-9 && (e != f || on < SMOOTH)
+        })
+    }))
+}
 
 /// The fillet of `shared` built in place on `solid` after `join` edits its
 /// shell, with `solid` then put back as `snapshot` holds it. `join` returns
@@ -9739,7 +9860,10 @@ fn compute_stripe_for_spine(
                 )?
                 .is_empty())
             };
-            if fits && (on_faces || (!spine.is_closed() && !open_band()?)) {
+            if fits
+                && contacts_leave_into_faces(topo, &spine, &result.stripe)?
+                && (on_faces || (!spine.is_closed() && !open_band()?))
+            {
                 return Ok(result);
             }
         }
@@ -10950,6 +11074,35 @@ pub(crate) fn join_bands(
         points,
         weights,
     )?)
+}
+
+/// Whether the band's contacts lie on its faces' sides of the spine where it
+/// starts. The closed forms between two curved faces, and between a plane and
+/// a ball, read the ball's side off the faces' `reversed` flags alone: right
+/// where the two walls meet in a crook, but across the walls where they meet
+/// in a ridge (a flat that cuts a ball, a lens), where the ball rolls inside
+/// both.
+fn contacts_leave_into_faces(
+    topo: &Topology,
+    spine: &Spine,
+    stripe: &Stripe,
+) -> Result<bool, BlendError> {
+    let (Some(&edge), Some(&forward), Some(section)) = (
+        spine.edges().first(),
+        spine.directions().first(),
+        stripe.sections.first(),
+    ) else {
+        return Ok(true);
+    };
+    let at = if forward { 0.0 } else { 1.0 };
+    let start = spine.evaluate(topo, 0.0)?;
+    for (face, contact) in [(stripe.face1, section.p1), (stripe.face2, section.p2)] {
+        let into = crate::builder_utils::into_face_along_edge(topo, face, edge, at)?;
+        if into.is_some_and(|into| into.dot(contact - start) < 0.0) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }
 
 /// Whether every contact a band leaves on a plane face lies inside that

@@ -1976,13 +1976,22 @@ fn extend_ends_to_gap_corners(
                 ))
                 .collect::<Vec<_>>()
         );
-        let Some(v) = edges
+        let corners: Vec<Point3> = edges
             .iter()
             .filter(|(g, c, sp, ep, _)| near_edge(p, *g, c, *sp, *ep))
             .flat_map(|(_, _, _, _, paves)| paves.iter().copied())
+            .filter(|&v| gap(v) <= hug)
+            .collect();
+        // An end on a corner already runs on to no other: the next one may
+        // lie across a hole.
+        if corners.iter().any(|&v| (v - p).length() <= hug) {
+            continue;
+        }
+        let Some(v) = corners
+            .into_iter()
             .filter(|&v| {
                 let d = (v - p).length();
-                d > 1e-2 && d <= FAR && gap(v) <= hug && (v - p).dot(outward) > 0.0
+                d > 1e-2 && d <= FAR && (v - p).dot(outward) > 0.0
             })
             .min_by(|a, b| (*a - p).length().total_cmp(&(*b - p).length()))
         else {
@@ -3592,6 +3601,38 @@ fn restrict_curves_to_faces(
                 .into_iter()
                 .any(|f| plane_face_clear_of_loop(topo, f, &raw, tol))
         {
+            continue;
+        }
+        // So does a piece of an ellipse or a marched section that lies, but
+        // for its ends, past one face's window: two rods that end at a ball's
+        // centre a tenth of a degree from opposite meet in an ellipse, and
+        // its half on the side of the ball's wedge runs up to 7e-4 past both
+        // rims, in the margin of both walls. Only what lies inside both exact
+        // windows, read finely, stays: between an end and the first sample,
+        // the piece can run inside both (rods that start a little past the
+        // centre).
+        let inner = if closed { 0..N } else { 1..N };
+        if !matches!(raw.curve, EdgeCurve::Circle(_))
+            && [&ext_a, &ext_b].iter().any(|ext| {
+                inner
+                    .clone()
+                    .all(|i| ext.clear_of(pt(i), 10.0 * tol.linear))
+            })
+        {
+            const FINE: usize = 4096;
+            let inb_exact: Vec<bool> = (0..=FINE)
+                .map(|i| {
+                    #[allow(clippy::cast_precision_loss)]
+                    let f = i as f64 / FINE as f64;
+                    let t = (raw.t_range.1 - raw.t_range.0).madd(f, raw.t_range.0);
+                    let p = raw.curve.evaluate_with_endpoints(t, raw.p_start, raw.p_end);
+                    ext_a.contains_strict(p, 0.0) && ext_b.contains_strict(p, 0.0)
+                })
+                .collect();
+            emit_curve_windows(
+                topo, fa, fb, &raw, ext_a, ext_b, &inb_exact, FINE, closed, tol, junctions,
+                &mut out,
+            );
             continue;
         }
         out.push(raw);
@@ -7858,6 +7899,15 @@ fn wire_all_degenerate(
         })
 }
 
+/// Twice the area of a polygon, positive where it runs counterclockwise.
+fn twice_signed_area(polygon: &[brepkit_math::vec::Point2]) -> f64 {
+    polygon
+        .iter()
+        .zip(polygon.iter().cycle().skip(1))
+        .map(|(a, b)| a.x() * b.y() - b.x() * a.y())
+        .sum()
+}
+
 /// A torus patch's wires drawn in its `(u, v)`, and how far inside its
 /// wires the polygon drawn from their samples may stray.
 struct TorusPatch {
@@ -7894,11 +7944,6 @@ fn torus_patch_loops(
     if outer.len() < 3 {
         return None;
     }
-    let twice_area: f64 = outer
-        .iter()
-        .zip(outer.iter().cycle().skip(1))
-        .map(|(a, b)| a.x() * b.y() - b.x() * a.y())
-        .sum();
     let span = |coord: fn(&brepkit_math::vec::Point2) -> f64| {
         let (lo, hi) = outer
             .iter()
@@ -7909,7 +7954,7 @@ fn torus_patch_loops(
         hi - lo
     };
     let turn = std::f64::consts::TAU - 1e-9;
-    if twice_area <= 0.0 || span(|p| p.x()) >= turn || span(|p| p.y()) >= turn {
+    if twice_signed_area(outer) <= 0.0 || span(|p| p.x()) >= turn || span(|p| p.y()) >= turn {
         return None;
     }
     // The polygon joins the wires' samples by chords; its farthest from the
@@ -8139,9 +8184,13 @@ fn face_v_range(topo: &Topology, face_id: FaceId, surface: &FaceSurface) -> Opti
     // A torus band across the tube's `v = 0` (a round's quarter from its
     // contact on a cap up to its contact on the wall) reads v near 0 and
     // near a turn, which as a range is nearly the whole tube. Its range is
-    // the shortest arc of the tube holding every boundary sample.
-    if let FaceSurface::Torus(_) = surface
+    // the shortest arc of the tube holding every boundary sample, where those
+    // reach across the face: along its seam, or round a patch on their left.
+    // A loop with the face on its other side bounds the rest of the torus, and
+    // a lone rim says nothing of how far the face goes from it.
+    if let FaceSurface::Torus(torus) = surface
         && v_max - v_min > std::f64::consts::PI
+        && (has_seam(wire) || bounds_a_patch(topo, face_id, torus))
         && let Some(arc) = torus_v_arc(topo, wire, surface)
     {
         (v_min, v_max) = arc;
@@ -8162,7 +8211,27 @@ fn face_v_range(topo: &Topology, face_id: FaceId, surface: &FaceSurface) -> Opti
     bounded.then_some((v_min, v_max))
 }
 
-/// The shortest arc of a torus's `v` holding 16 samples along each edge of
+/// Whether `wire` runs along one of its edges twice.
+fn has_seam(wire: &brepkit_topology::wire::Wire) -> bool {
+    let mut seen = std::collections::HashSet::new();
+    wire.edges().iter().any(|oe| !seen.insert(oe.edge()))
+}
+
+/// Whether the outer wire of the torus face `face` turns round neither of
+/// the torus's angles and runs counterclockwise in `(u, v)`: the face lies
+/// within it.
+fn bounds_a_patch(
+    topo: &Topology,
+    face: FaceId,
+    torus: &brepkit_math::surfaces::ToroidalSurface,
+) -> bool {
+    topo.face(face)
+        .is_ok_and(|f| torus_wire_turns(topo, f.outer_wire(), torus) == Some((0, 0)))
+        && crate::classifier::FaceLoops2d::new(topo, face)
+            .is_ok_and(|loops| twice_signed_area(&loops.outer) > 0.0)
+}
+
+/// The shortest arc of a torus's `v` holding 128 samples along each edge of
 /// `wire`: the largest gap between the samples, read round the tube, is
 /// left out. `None` unless that arc is clearly under half a turn: a band
 /// between two parallels reads the same from its boundary as the band on
@@ -8180,8 +8249,8 @@ fn torus_v_arc(
         let sp = topo.vertex(edge.start()).ok()?.point();
         let ep = topo.vertex(edge.end()).ok()?.point();
         let (t0, t1) = edge.curve().domain_with_endpoints(sp, ep);
-        for k in 0..=16 {
-            let t = (t1 - t0).madd(f64::from(k) / 16.0, t0);
+        for k in 0..=128 {
+            let t = (t1 - t0).madd(f64::from(k) / 128.0, t0);
             let (_, v) = surface.project_point(edge.curve().evaluate_with_endpoints(t, sp, ep))?;
             vs.push(v.rem_euclid(TAU));
         }
@@ -16000,6 +16069,50 @@ mod tests {
         assert!(torus_patch_loops(&topo, face, false, Tolerance::new()).is_none());
         let left = patch_beyond_x_5(&mut topo, true);
         assert!(torus_patch_loops(&topo, left, false, Tolerance::new()).is_some());
+    }
+
+    /// The patch round the outer equator spans the short arc of the tube its
+    /// rim lies on. The rest of the torus has the same rim and spans the tube.
+    #[test]
+    fn the_rest_of_a_torus_round_its_equator_spans_the_tube() {
+        let surface = FaceSurface::Torus(ring_torus());
+        let top = (2.0_f64 / 3.0).acos();
+        let mut topo = Topology::new();
+        let patch = patch_beyond_x_5(&mut topo, true);
+        let (lo, hi) = face_v_range(&topo, patch, &surface).unwrap();
+        assert!(
+            (lo + top).abs() < 0.02 && (hi - top).abs() < 0.02,
+            "{lo}..{hi}"
+        );
+        let rest = patch_beyond_x_5(&mut topo, false);
+        let (lo, hi) = face_v_range(&topo, rest, &surface).unwrap();
+        assert!(lo < 0.1 && hi > std::f64::consts::TAU - 0.1, "{lo}..{hi}");
+    }
+
+    /// A patch across the tube's zero whose upper side waves: its range
+    /// holds every crest, also those between coarse samples of the side.
+    #[test]
+    fn a_waving_side_of_a_torus_patch_is_within_its_range() {
+        use std::f64::consts::TAU;
+        let torus = ring_torus();
+        let top = |u: f64| 0.4 + 0.2 * (TAU * 8.0 * u).sin();
+        let side = |from: (f64, f64), to: (f64, f64), waves: bool| -> Vec<Point3> {
+            (0..=256)
+                .map(|k| {
+                    let s = f64::from(k) / 256.0;
+                    let (u, v) = (from.0 + (to.0 - from.0) * s, from.1 + (to.1 - from.1) * s);
+                    torus.evaluate(u, if waves { top(u) } else { v })
+                })
+                .collect()
+        };
+        let corners = [(0.0, -0.4), (1.0, -0.4), (1.0, top(1.0)), (0.0, top(0.0))];
+        let sides: Vec<_> = (0..4)
+            .map(|k| side(corners[k], corners[(k + 1) % 4], k == 2))
+            .collect();
+        let mut topo = Topology::new();
+        let face = torus_face_by_splines(&mut topo, &sides);
+        let (lo, hi) = face_v_range(&topo, face, &FaceSurface::Torus(torus)).unwrap();
+        assert!(lo <= -0.4 && hi >= 0.6 && hi - lo < 1.1, "{lo}..{hi}");
     }
 
     /// A strip winding twice round the axis, `0.1 u <= v <= 0.1 u + 0.1` for

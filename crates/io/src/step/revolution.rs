@@ -183,12 +183,19 @@ fn one_sheet(
     // The profile's crossings of the axis, each refined by bisection.
     let values: Vec<f64> = ts.iter().map(|&t| side(curve.evaluate(t))).collect();
     let mut crossings = Vec::new();
-    for k in 0..SAMPLES {
-        let (a, b) = (values[k], values[k + 1]);
-        if a == 0.0 || a.signum() == b.signum() {
+    // A sample right on the axis is on neither side of it.
+    let off_axis: Vec<(f64, f64)> = ts
+        .iter()
+        .copied()
+        .zip(values.iter().copied())
+        .filter(|&(_, value)| value != 0.0)
+        .collect();
+    for pair in off_axis.windows(2) {
+        let ((t_a, a), (t_b, b)) = (pair[0], pair[1]);
+        if a.signum() == b.signum() {
             continue;
         }
-        let (mut lo, mut hi) = (ts[k], ts[k + 1]);
+        let (mut lo, mut hi) = (t_a, t_b);
         for _ in 0..200 {
             let mid = 0.5 * (lo + hi);
             if side(curve.evaluate(mid)).signum() == a.signum() {
@@ -201,6 +208,10 @@ fn one_sheet(
             }
         }
         let mut t = 0.5 * (lo + hi);
+        // A profile that only passes beside the axis there has one sheet.
+        if axis.foot(curve.evaluate(t)).1.length() > near.max(1e-5 * scale) {
+            return Ok(None);
+        }
         // A crossing a hair off a knot (an ellipse's quarter arcs meet on
         // the axis) is that knot: split beside it, the curve would keep a
         // span of no length.
@@ -220,7 +231,9 @@ fn one_sheet(
     }
     // A profile crossing exactly at its domain's ends (an ellipse starting
     // on the axis) counts those ends.
-    let ends_on_axis = values[0].abs() <= near && values[SAMPLES].abs() <= near;
+    let ends_on_axis = [d0, d1]
+        .iter()
+        .all(|&t| axis.foot(curve.evaluate(t)).1.length() <= near);
     let piece = match (crossings.as_slice(), ends_on_axis) {
         // Crosses inside once, starts and ends on the axis: two pieces.
         ([t], true) => {
@@ -704,6 +717,38 @@ mod tests {
         }
     }
 
+    /// An ellipse turned about its short axis crosses that axis at its quarter
+    /// points, where a sample can lie right on it: the face on the far side
+    /// still takes only its own half.
+    #[test]
+    fn an_ellipse_across_its_short_axis_gives_one_sheet() {
+        for x in [0.0, 6.0, 10.0, -7.5] {
+            for turn in [1.0, -1.0] {
+                let e = Ellipse3D::new_with_ref(
+                    Point3::new(x, 0.0, 1.0),
+                    Vec3::new(0.0, turn, 0.0),
+                    3.0,
+                    1.5,
+                    Vec3::new(1.0, 0.0, 0.0),
+                )
+                .unwrap();
+                let axis = Axis {
+                    origin: Point3::new(x, 0.0, 0.0),
+                    direction: Vec3::new(0.0, 0.0, 1.0),
+                };
+                let profile = Profile::Spline(ellipse_profile(&e).unwrap());
+                let half = one_sheet(&profile, axis, &arc(&profile, 0.4, 0.6))
+                    .unwrap()
+                    .expect("the profile crosses its axis twice");
+                let (d0, d1) = half.domain();
+                assert!(
+                    (d0 - 0.25).abs() < 1e-9 && (d1 - 0.75).abs() < 1e-9,
+                    "about {x}, turn {turn}: {d0} to {d1}"
+                );
+            }
+        }
+    }
+
     #[test]
     fn small_parts_in_large_units_keep_their_side() {
         // A 10 mm ball and a 5 mm fillet ring, written in metres.
@@ -716,6 +761,28 @@ mod tests {
             &Boundary::default(),
             &ring.sample_parameters(),
         );
+    }
+
+    /// A profile that runs across a plane through the axis, but beside the
+    /// axis itself, sweeps one sheet: no part of it is left out.
+    #[test]
+    fn a_profile_that_passes_beside_the_axis_is_swept_whole() {
+        let points = [[4.0, 0.0], [-2.0, 1.0], [-1.0, 3.0], [4.0, 0.0]];
+        for (beside, whole) in [(1.0, true), (0.0, false)] {
+            let curve = NurbsCurve::new(
+                1,
+                vec![0.0, 0.0, 1.0, 2.0, 3.0, 3.0],
+                points
+                    .iter()
+                    .map(|&[x, z]| Point3::new(x, beside, z))
+                    .collect(),
+                vec![1.0; 4],
+            )
+            .unwrap();
+            let profile = Profile::Spline(curve);
+            let piece = one_sheet(&profile, Z, &arc(&profile, 1.0, 1.5)).unwrap();
+            assert_eq!(piece.is_none(), whole, "{beside} beside the axis");
+        }
     }
 
     #[test]
