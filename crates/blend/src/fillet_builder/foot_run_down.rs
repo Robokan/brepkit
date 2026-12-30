@@ -70,9 +70,10 @@ pub(super) fn run_feet_down(
 }
 
 /// Where a foot's edge crosses a contact: the parameter on each, and the
-/// point.
+/// point. A crossing at a vertex of the foot leaves the foot uncut there.
 struct Crossing {
     foot: EdgeId,
+    vertex: Option<VertexId>,
     t: f64,
     contact: EdgeId,
     tc: f64,
@@ -118,6 +119,21 @@ struct Plan {
     runs: Vec<Run>,
 }
 
+/// An edge's parameters from its start to its end. A whole circle or ellipse
+/// need not start at its curve's own zero.
+fn span(curve: &EdgeCurve, a: Point3, b: Point3) -> (f64, f64) {
+    let start = match curve {
+        EdgeCurve::Circle(circle) => circle.project(a),
+        EdgeCurve::Ellipse(ellipse) => ellipse.project(a),
+        EdgeCurve::Line | EdgeCurve::NurbsCurve(_) => return curve.domain_with_endpoints(a, b),
+    };
+    if (b - a).length() <= 1e-9 {
+        (start, start + std::f64::consts::TAU)
+    } else {
+        curve.domain_with_endpoints(a, b)
+    }
+}
+
 /// An edge's points, evenly over its domain.
 fn points(topo: &Topology, edge: EdgeId) -> Result<Vec<Point3>, BlendError> {
     let (curve, a, b) = edge_curve(topo, topo.edge(edge)?)?;
@@ -126,7 +142,7 @@ fn points(topo: &Topology, edge: EdgeId) -> Result<Vec<Point3>, BlendError> {
     } else {
         SAMPLES
     };
-    let (t0, t1) = curve.domain_with_endpoints(a, b);
+    let (t0, t1) = span(&curve, a, b);
     Ok((0..=count)
         .map(|k| curve.evaluate_with_endpoints(fraction(k, count, t0, t1), a, b))
         .collect())
@@ -209,7 +225,7 @@ fn on_band(
 
 /// Where the edge `foot` crosses the straight or round edge `contact`, both
 /// in the plane with `normal`. `None` for a contact of another kind, or one
-/// the foot meets at an end of either.
+/// the foot meets at the contact's end.
 fn crossings_with(
     topo: &Topology,
     foot: EdgeId,
@@ -233,8 +249,8 @@ fn crossings_with(
         }
         EdgeCurve::Line | EdgeCurve::Ellipse(_) | EdgeCurve::NurbsCurve(_) => return Ok(None),
     };
-    let (t0, t1) = curve.domain_with_endpoints(a, b);
-    let (s0, s1) = line.domain_with_endpoints(p, q);
+    let (t0, t1) = span(&curve, a, b);
+    let (s0, s1) = span(&line, p, q);
     let at = |t: f64| curve.evaluate_with_endpoints(t, a, b);
     let mut found = Vec::new();
     let mut last = side(at(t0));
@@ -264,18 +280,36 @@ fn crossings_with(
         if gap > tol {
             continue;
         }
-        if [a, b, p, q]
-            .iter()
-            .any(|&end| (end - x).length() <= 10.0 * tol)
-        {
+        let by = |end: Point3| (end - x).length() <= 10.0 * tol;
+        if by(p) || by(q) {
             return Ok(None);
+        }
+        // Read at the foot's vertex instead.
+        if by(a) || by(b) {
+            continue;
         }
         found.push(Crossing {
             foot,
+            vertex: None,
             t,
             contact,
             tc,
             at: x,
+        });
+    }
+    let start = topo.edge(foot)?.start();
+    let (tc, gap) = nearest_param((&line, p, q), (s0, s1), a);
+    if gap <= 10.0 * tol {
+        if (a - p).length() <= 10.0 * tol || (a - q).length() <= 10.0 * tol {
+            return Ok(None);
+        }
+        found.push(Crossing {
+            foot,
+            vertex: Some(start),
+            t: t0,
+            contact,
+            tc,
+            at: a,
         });
     }
     Ok(Some(found))
@@ -351,7 +385,7 @@ fn plan(
         .map(flat)
         .collect();
     let foot_ring: Vec<_> = outline(topo, hole)?.into_iter().map(flat).collect();
-    let mut crossings = Vec::new();
+    let mut crossings: Vec<Crossing> = Vec::new();
     for oe in &foot {
         for &(contact, _) in &contacts {
             // A contact the boss does not reach over, of any kind.
@@ -378,7 +412,7 @@ fn plan(
     for oe in &foot {
         let foot_edge = topo.edge(oe.edge())?;
         let (curve, a, b) = edge_curve(topo, foot_edge)?;
-        let (t0, t1) = curve.domain_with_endpoints(a, b);
+        let (t0, t1) = span(&curve, a, b);
         if t0 > t1 {
             return Ok(None);
         }
@@ -388,12 +422,18 @@ fn plan(
         let mut stops: Vec<(f64, End)> = crossings
             .iter()
             .enumerate()
-            .filter(|(_, c)| c.foot == oe.edge())
+            .filter(|(_, c)| c.foot == oe.edge() && c.vertex.is_none())
             .map(|(k, c)| (c.t, End::Crossing(k)))
             .collect();
         stops.sort_by(|p, q| p.0.total_cmp(&q.0));
-        stops.insert(0, (t0, End::Corner(foot_edge.start())));
-        stops.push((t1, End::Corner(foot_edge.end())));
+        let end = |vertex: VertexId| {
+            crossings
+                .iter()
+                .position(|c| c.vertex == Some(vertex))
+                .map_or(End::Corner(vertex), End::Crossing)
+        };
+        stops.insert(0, (t0, end(foot_edge.start())));
+        stops.push((t1, end(foot_edge.end())));
         for pair in stops.windows(2) {
             let ((ta, from), (tb, to)) = (pair[0], pair[1]);
             if inside(&ring, flat(at(f64::midpoint(ta, tb)))) {
@@ -596,6 +636,17 @@ fn plan(
             });
         }
     }
+    // A vertex on a contact is a crossing where the foot hangs over on one
+    // side of it alone; the foot only touches the contact at another.
+    let passes = |k: usize| {
+        let ends = runs.iter().flat_map(|run: &Run| run.ends);
+        ends.filter(|end| matches!(end, End::Crossing(at) if *at == k))
+            .count()
+            == 1
+    };
+    if (0..crossings.len()).any(|k| crossings[k].vertex.is_some() && !passes(k)) {
+        return Ok(None);
+    }
     Ok(Some(Plan {
         crossings,
         corners,
@@ -689,7 +740,7 @@ fn cut(
     mut at: Vec<(f64, VertexId)>,
 ) -> Result<Vec<EdgeId>, BlendError> {
     let (curve, a, b) = edge_curve(topo, topo.edge(edge)?)?;
-    let (t0, t1) = curve.domain_with_endpoints(a, b);
+    let (t0, t1) = span(&curve, a, b);
     at.sort_by(|p, q| (p.0 - t0).abs().total_cmp(&(q.0 - t0).abs()));
     if t0 > t1 {
         return Err(BlendError::PlanningFailure {
@@ -783,7 +834,10 @@ fn build(
     let corners: Vec<VertexId> = plan
         .crossings
         .iter()
-        .map(|c| topo.add_vertex(Vertex::new(c.at, 1e-7)))
+        .map(|c| {
+            c.vertex
+                .unwrap_or_else(|| topo.add_vertex(Vertex::new(c.at, 1e-7)))
+        })
         .collect();
     // Every cut edge's pieces, and whether each stays on the face.
     let mut cuts: Vec<(EdgeId, Vec<(EdgeId, bool)>)> = Vec::new();
@@ -795,7 +849,7 @@ fn build(
                 .zip(&corners)
                 .filter_map(|(c, &v)| {
                     if on_foot {
-                        (c.foot == oe.edge()).then_some((c.t, v))
+                        (c.foot == oe.edge() && c.vertex.is_none()).then_some((c.t, v))
                     } else {
                         (c.contact == oe.edge()).then_some((c.tc, v))
                     }
@@ -809,7 +863,7 @@ fn build(
             let mut kept = Vec::with_capacity(pieces.len());
             for piece in pieces {
                 let (curve, a, b) = edge_curve(topo, topo.edge(piece)?)?;
-                let (t0, t1) = curve.domain_with_endpoints(a, b);
+                let (t0, t1) = span(&curve, a, b);
                 let middle = flat(curve.evaluate_with_endpoints(f64::midpoint(t0, t1), a, b));
                 let stays = if on_foot {
                     inside(&ring, middle)
