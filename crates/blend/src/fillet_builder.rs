@@ -36,6 +36,7 @@ use crate::{BlendError, BlendResult};
 
 mod concave_first;
 mod end_past_corner;
+mod foot_across_outline;
 mod foot_run_down;
 mod junction_carry;
 mod one_sphere;
@@ -2215,6 +2216,7 @@ impl<'a> FilletBuilder<'a> {
         let result_faces =
             wall_run_up::run_walls_up_over_runouts(topo, result_faces, &input_edges)?;
         let result_faces = foot_run_down::run_feet_down(topo, result_faces, &input_edges)?;
+        let result_faces = foot_across_outline::run_legs_on(topo, result_faces, &input_edges)?;
         let new_shell = match Shell::new(result_faces) {
             Ok(shell) => shell,
             Err(error) => {

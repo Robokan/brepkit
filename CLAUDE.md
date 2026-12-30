@@ -200,6 +200,7 @@ Quick reference — find the right file for any task:
 | Vertex blend / corner solver | `corner.rs` |
 | Two rounds a short step of the outline sets apart, each ended on the step's plane | `corner/step.rs` |
 | A boss's foot reaching over a round's contact: its walls run down to the band | `fillet_builder/foot_run_down.rs` |
+| A leg's foot on a curved wall crossing a round's contact: the leg runs on to the band | `fillet_builder/foot_across_outline.rs` |
 | A walked round whose end runs past the far end of its cap's corner edge | `fillet_builder/end_past_corner.rs` |
 | Corner set back along its rounds (patches and surgery) | `setback_corner.rs` |
 | Walked rounds set back to their common ball at a convex corner | `walked_setback.rs` |
