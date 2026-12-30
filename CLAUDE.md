@@ -194,6 +194,7 @@ Quick reference — find the right file for any task:
 | Closed B-spline rim whose curve meets itself at an angle, cut in two halves before it is rounded | `kinked_rim.rs` |
 | Closed rim whose outline bends tighter than the round's radius, rounded past its tips and folded off along a crease | `tight_tip.rs` |
 | Rim of a plane cap on a cylinder wall lower than the radius near the rim's ends, rounded by balls that roll over the concave edge the wall ends on | `rim_roll_over.rs` |
+| Closed rim of a plane face on a B-spline wall lower than the round reaches along part of the rim: the ball rolls on to the face joined smoothly past it | `rim_run_on.rs` |
 | Chamfer builder (orchestration) | `chamfer_builder.rs` |
 | Vertex blend / corner solver | `corner.rs` |
 | Two rounds a short step of the outline sets apart, each ended on the step's plane | `corner/step.rs` |
