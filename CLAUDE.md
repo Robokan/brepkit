@@ -197,6 +197,7 @@ Quick reference — find the right file for any task:
 | Chamfer builder (orchestration) | `chamfer_builder.rs` |
 | Vertex blend / corner solver | `corner.rs` |
 | Two rounds a short step of the outline sets apart, each ended on the step's plane | `corner/step.rs` |
+| A boss's foot reaching over a round's contact: its walls run down to the band | `fillet_builder/foot_run_down.rs` |
 | Corner set back along its rounds (patches and surgery) | `setback_corner.rs` |
 | Walked rounds set back to their common ball at a convex corner | `walked_setback.rs` |
 | Face trimming along contact curves | `trimmer.rs` |
