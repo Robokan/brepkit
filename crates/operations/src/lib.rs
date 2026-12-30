@@ -154,6 +154,7 @@ pub mod chamfer_chain;
 mod chamfer_prism;
 pub mod fillet;
 mod fillet_cut_refused;
+mod fillet_mitred_rim;
 mod fillet_over_mouth;
 mod fillet_over_recess;
 mod fillet_prism;
