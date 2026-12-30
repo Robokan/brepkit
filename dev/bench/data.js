@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798674777173,
+  "lastUpdate": 1798675012797,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -12959,6 +12959,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 24492859,
             "range": "± 1030391",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "eab8006cd7046cc1de86f75c763af64dcca67919",
+          "message": "fix(fillet): round over a recess whose straight edges are splines\n\nA loft writes a recess's straight edges as B-splines, which run on past the\nends where the edges were cut shorter. The tool that cuts the recess back\ntook lines alone.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-30T15:38:01-08:00",
+          "tree_id": "7fe77dde79392fd8f415e6bdbc3dd89e313b48ea",
+          "url": "https://github.com/Robokan/brepkit/commit/eab8006cd7046cc1de86f75c763af64dcca67919"
+        },
+        "date": 1798675011993,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 774931,
+            "range": "± 3403",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 815182,
+            "range": "± 14244",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 12481,
+            "range": "± 210",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 495225,
+            "range": "± 3533",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 17290703,
+            "range": "± 89526",
             "unit": "ns/iter"
           }
         ]
