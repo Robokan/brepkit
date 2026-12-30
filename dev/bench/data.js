@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797467467679,
+  "lastUpdate": 1798674777173,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -12905,6 +12905,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 16973415,
             "range": "± 320466",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "f560ea00afdd6de7d7d67702364a4fbbbf154b9d",
+          "message": "fix(blend): let a rim's ball leave a low wall more than once\n\nA round rolling on to the faces past a low wall took a face it crossed\ntwice only. Where the wall is low in several places, as an earlier round\nwith tight tips leaves it, the round was refused.\n\nA face now has a piece of the round for each stretch between two\ncrossings, paired in their order round the rim, and what the ball leaves\nof the wall is a face for each part.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-30T13:52:43-08:00",
+          "tree_id": "44f9108ee683730a5300cee5ba8adaf1e013522b",
+          "url": "https://github.com/Robokan/brepkit/commit/f560ea00afdd6de7d7d67702364a4fbbbf154b9d"
+        },
+        "date": 1798674775869,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1086487,
+            "range": "± 12898",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1150475,
+            "range": "± 34078",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 17931,
+            "range": "± 609",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 650823,
+            "range": "± 30868",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 24492859,
+            "range": "± 1030391",
             "unit": "ns/iter"
           }
         ]
