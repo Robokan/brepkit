@@ -230,10 +230,47 @@ struct Met {
     contact: f64,
 }
 
+/// Whether the foot leaves the contact by more than `tol` between two shares
+/// of the way along it, each with the edge it is on. Where it does not, the
+/// two lie on each other as far as the part tells.
+fn leaves(
+    contact: &Read,
+    foot: &[(Read, bool)],
+    from: (usize, f64),
+    to: (usize, f64),
+    tol: f64,
+) -> bool {
+    let off = |point: Point3| {
+        let gap = |share: f64| (contact.at(share.clamp(0.0, 1.0)) - point).length();
+        let near = contact.near(point);
+        let step = 1.0 / f64::from(SAMPLES);
+        let (mut lo, mut hi) = (near - step, near + step);
+        for _ in 0..60 {
+            let (a, b) = (lo + (hi - lo) / 3.0, hi - (hi - lo) / 3.0);
+            if gap(a) < gap(b) {
+                hi = b;
+            } else {
+                lo = a;
+            }
+        }
+        gap(f64::midpoint(lo, hi))
+    };
+    (from.0..=to.0).any(|part| {
+        let (read, forward) = &foot[part];
+        let low = if part == from.0 { from.1 } else { 0.0 };
+        let high = if part == to.0 { to.1 } else { 1.0 };
+        (0..=32).any(|k| {
+            let along = low + (high - low) * f64::from(k) / 32.0;
+            off(read.at(if *forward { along } else { 1.0 - along })) > tol
+        })
+    })
+}
+
 /// The first run of `foot`, edges end to end each with whether the outline
 /// runs it forward, over the band of `contact`: where it crosses the
 /// contact, and where it comes back over it, `None` where the foot starts or
-/// ends over the band instead. Nothing where it does not cross.
+/// ends over the band instead. Nothing where it does not cross, nor where
+/// it never leaves the contact while over the band.
 fn run_over(
     band: &NurbsSurface,
     contact: &Read,
@@ -277,14 +314,30 @@ fn run_over(
                 open = met;
                 continue;
             }
+            let on = |from: Option<Met>| {
+                let from = from.map_or((0, 0.0), |from| (from.part, from.foot));
+                let to = met.map_or_else(|| (part, own(near)), |to| (to.part, to.foot));
+                !leaves(contact, foot, from, to, tol)
+            };
+            // Off the band past its end: the search for a crossing there comes
+            // back to the one it went on by.
+            let one = |from: Option<Met>| {
+                from.zip(met).is_some_and(|(from, to)| {
+                    from.part == to.part && (from.foot - to.foot).abs() <= 1e-9
+                })
+            };
             match (open.take(), met) {
+                (from, _) if one(from) => {}
+                (from, _) if on(from) => {}
                 (Some(from), to) => return Some((from, to)),
                 (None, Some(to)) => return Some((to, None)),
                 (None, None) => {}
             }
         }
     }
-    open.map(|from| (from, None))
+    let end = (foot.len() - 1, 1.0);
+    open.filter(|from| leaves(contact, foot, (from.part, from.foot), end, tol))
+        .map(|from| (from, None))
 }
 
 /// The edges of a face's outline that may be feet, wire by wire, in runs
@@ -502,7 +555,14 @@ fn cut_stretch(
                     face.index()
                 ),
             };
-            let to = to.ok_or_else(refuse)?;
+            let Some(to) = to else {
+                // A plane face's outline crossing itself is refused with the
+                // result; what trims it at a corner may still come.
+                if topo.face(face)?.surface().is_planar() {
+                    continue;
+                }
+                return Err(refuse());
+            };
             let leg = foot.leg;
             let own = |met: Met| {
                 let forward = sole[met.part].1;
