@@ -76,3 +76,33 @@ fn a_round_s_bar_cut_along_a_cone() {
         1.683_607,
     );
 }
+
+/// The tool's round is tangent to its end plane, where an edge of the part
+/// lies: that edge grazes the round at the corner the two make. Its crossing
+/// stands 2e-7 to 3e-7 from the corner, by the pose's rounding.
+#[test]
+fn a_round_s_foot_on_a_wall_keeps_its_corner_whole() {
+    let (part, tool) = (
+        include_str!("data/round_foot_on_a_wall_part.step"),
+        include_str!("data/round_foot_on_a_wall_tool.step"),
+    );
+    check(part, tool, 9.239_827);
+    let options = BooleanOptions {
+        mesh_fallback: false,
+        ..BooleanOptions::default()
+    };
+    for k in 1..=20 {
+        let nudge = 1.1e-9 * f64::from(k);
+        let pose = Mat4::translation(nudge, -0.7 * nudge, 0.9 * nudge);
+        let mut topo = Topology::new();
+        let part = read_step(part, &mut topo).unwrap()[0];
+        let tool = read_step(tool, &mut topo).unwrap()[0];
+        transform_solid(&mut topo, part, &pose).unwrap();
+        transform_solid(&mut topo, tool, &pose).unwrap();
+        let whole = solid_volume(&topo, part, 1e-4).unwrap();
+        let cut = boolean_with_options(&mut topo, BooleanOp::Cut, part, tool, options);
+        assert!(cut.is_ok(), "moved {k} times 1.1e-9: {cut:?}");
+        let taken = whole - solid_volume(&topo, cut.unwrap(), 1e-4).unwrap();
+        assert!((taken - 9.239_827).abs() < 1e-5, "moved {k}: {taken}");
+    }
+}

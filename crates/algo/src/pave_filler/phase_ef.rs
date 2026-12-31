@@ -945,8 +945,7 @@ fn check_edge_face_pairs(
             // within the angle-scaled window when that vertex genuinely lies
             // on BOTH the crossed surface and this edge's curve — the
             // incidence checks are what make the widened radius safe. The
-            // pave parameter is recomputed for Line edges (exact foot);
-            // other curve types keep the tight path.
+            // pave sits at the vertex's foot on the curve.
             let snaps: Vec<Option<(brepkit_topology::vertex::VertexId, f64)>> = crossings
                 .iter()
                 .zip(&endpoint_windows)
@@ -956,7 +955,6 @@ fn check_edge_face_pairs(
                     {
                         return None;
                     }
-                    let _ = t;
                     super::helpers::find_nearby_pave_vertex_widened(
                         topo,
                         arena,
@@ -974,21 +972,32 @@ fn check_edge_face_pairs(
                     )
                     .and_then(|vid| {
                         let vp = topo.vertex(vid).ok()?.point();
-                        let brepkit_topology::edge::EdgeCurve::Line = &curve else {
-                            return None;
-                        };
-                        let d = end_pos - start_pos;
-                        let len_sq = d.length_squared();
-                        if len_sq < tol.linear * tol.linear {
-                            return None;
+                        if matches!(curve, EdgeCurve::Line) {
+                            let d = end_pos - start_pos;
+                            let len_sq = d.length_squared();
+                            if len_sq < tol.linear * tol.linear {
+                                return None;
+                            }
+                            let s = ((vp - start_pos).dot(d) / len_sq).clamp(0.0, 1.0);
+                            let t_new = (t1 - t0).madd(s, t0);
+                            let on_curve =
+                                (curve.evaluate_with_endpoints(t_new, start_pos, end_pos) - vp)
+                                    .length()
+                                    <= tol.linear;
+                            return on_curve.then_some((vid, t_new));
                         }
-                        let s = ((vp - start_pos).dot(d) / len_sq).clamp(0.0, 1.0);
-                        let t_new = (t1 - t0).madd(s, t0);
-                        let on_curve = (curve.evaluate_with_endpoints(t_new, start_pos, end_pos)
-                            - vp)
-                            .length()
-                            <= tol.linear;
-                        on_curve.then_some((vid, t_new))
+                        let (lo, hi) = (t0.min(t1), t0.max(t1));
+                        let beside = 1e-3 * (hi - lo);
+                        let samples = [(t - beside).max(lo), t, (t + beside).min(hi)]
+                            .map(|t| (t, curve.evaluate_with_endpoints(t, start_pos, end_pos)));
+                        let (t_new, off) = super::helpers::foot_on_curve(
+                            vp,
+                            &curve,
+                            (start_pos, end_pos),
+                            (t0, t1),
+                            &samples,
+                        );
+                        (off <= tol.linear).then_some((vid, t_new))
                     })
                 })
                 .collect();
