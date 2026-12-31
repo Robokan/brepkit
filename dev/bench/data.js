@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798755728121,
+  "lastUpdate": 1798758966326,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -15335,6 +15335,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 16697742,
             "range": "± 101835",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "21d53c69cbac53d96353eeb5b0c2081101b835d2",
+          "message": "fix(blend): round two splines that turn by a hair at their join\n\nEach round ends square to its own spline, so at a join turning by 1e-5\nto 1e-3 rad the two ended up to a radius of that apart, and the\nhand-over gave up where both ended short of the walls' crossing or both\npast it. Put both end sections on the crossing.\n\nGive each piece of a spline edge its own span where the edge is split at\na point off it by more than the vertex tolerance.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T15:11:14-08:00",
+          "tree_id": "803ff2c7fbb55190af6e36f07488b199dff025c9",
+          "url": "https://github.com/Robokan/brepkit/commit/21d53c69cbac53d96353eeb5b0c2081101b835d2"
+        },
+        "date": 1798758965263,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1294099,
+            "range": "± 57350",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1362098,
+            "range": "± 4208",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 20096,
+            "range": "± 88",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 800724,
+            "range": "± 1266",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 29628241,
+            "range": "± 433123",
             "unit": "ns/iter"
           }
         ]
