@@ -10400,6 +10400,13 @@ fn compute_stripe_for_spine(
     } else {
         None
     };
+    let square_ends = match (&swallowed, adjacency) {
+        (Some(found), Some(adjacency)) if !closed => {
+            let ledge = if found.side == 0 { face1 } else { face2 };
+            ends_square_to_round(topo, adjacency, ledge, found, &spine, &walk_result.sections)?
+        }
+        _ => false,
+    };
     let (face1, face2) = match &swallowed {
         Some(found) if found.side == 0 => (found.beyond, face2),
         Some(found) => (face1, found.beyond),
@@ -10437,14 +10444,10 @@ fn compute_stripe_for_spine(
     }
     // A pivoted round along a straight edge and a far run parallel to it is
     // one arc carried along a line: the cylinder the arcs lie on. Only where
-    // the far run ends in the round's end sections: a band ending on faces
-    // that lean across them is walked on past its ends and cut back.
-    let carried = match (&swallowed, closed, law) {
-        (Some(found), false, RadiusLaw::Constant(radius))
-            if ends_in_end_sections(topo, found, &walk_result.sections)? =>
-        {
-            carried_arc(&walk_result.sections, *radius)?
-        }
+    // the round ends on faces square to it: a band ending on faces that lean
+    // is walked on past its ends and cut back to them.
+    let carried = match law {
+        RadiusLaw::Constant(radius) if square_ends => carried_arc(&walk_result.sections, *radius)?,
         _ => None,
     };
     let (blend_face_surface, contact1, contact2) = if let Some(exact) = carried {
@@ -10509,33 +10512,43 @@ fn compute_stripe_for_spine(
     })
 }
 
-/// Whether the swallowed face's far run has a vertex at the round's contact
-/// on it in each end section.
-fn ends_in_end_sections(
+/// Whether an open round over the narrow face `ledge` ends on plane faces
+/// square to it at both ends: those across the ledge's edges that run neither
+/// along the round nor along its far rim.
+fn ends_square_to_round(
     topo: &Topology,
+    adjacency: &brepkit_topology::adjacency::AdjacencyIndex,
+    ledge: FaceId,
     found: &SwallowedFace,
+    spine: &Spine,
     sections: &[crate::section::CircSection],
 ) -> Result<bool, BlendError> {
-    let tolerance = brepkit_math::tolerance::Tolerance::new().linear;
     let [first, .., last] = sections else {
         return Ok(false);
     };
-    let mut met = [false; 2];
-    for &edge in &found.far {
-        let edge = topo.edge(edge)?;
-        for vertex in [edge.start(), edge.end()] {
-            let at = topo.vertex(vertex)?.point();
-            for (met, section) in met.iter_mut().zip([first, last]) {
-                let contact = if found.side == 0 {
-                    section.p1
-                } else {
-                    section.p2
-                };
-                *met |= (contact - at).length() <= tolerance;
+    let Ok(axis) = (last.center - first.center).normalize() else {
+        return Ok(false);
+    };
+    let mut ends = 0;
+    for oriented in topo.wire(topo.face(ledge)?.outer_wire())?.edges() {
+        let edge = oriented.edge();
+        if spine.edges().contains(&edge) || found.far.contains(&edge) {
+            continue;
+        }
+        for &face in adjacency.faces_for_edge(edge) {
+            if face == ledge {
+                continue;
             }
+            let FaceSurface::Plane { normal, .. } = topo.face(face)?.surface() else {
+                return Ok(false);
+            };
+            if normal.cross(axis).length() > 1e-9 * normal.length() {
+                return Ok(false);
+            }
+            ends += 1;
         }
     }
-    Ok(met == [true; 2])
+    Ok(ends == 2)
 }
 
 /// The cylinder that `sections` lie on and their contacts' lines, where every
