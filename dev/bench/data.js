@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798694343680,
+  "lastUpdate": 1798699344278,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -13715,6 +13715,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 27227992,
             "range": "± 68248",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "e1f10c7d715b93cbda14a99dbaa0b11670136d7d",
+          "message": "fix(operations): round a tapered arc with the edges beside it\n\nAn arc between a flat top and a cone or cylinder wall, picked with the\nstraight edges it runs into at a corner, was refused: the walking engine\nbuilds all of a fillet's rounds or none, and has no corner for an arc\nbetween a drafted wall and an upright one.\n\nfillet_arc_sector.rs cuts such an arc's round as the ring sector its\nsection sweeps, run on past the flat faces it ends on. The fallback that\ncuts refused edges uses it, tries leaving one walked edge out, and then\ncuts every edge that has a cut. It refuses rounds that leave nothing of a\nface they share.\n\nMeeting a round of its own radius, the cut needed six things of the\nboolean:\n- a cylinder and a torus of equal tube radius resting on one plane touch\n  where two branches of their section cross; the section is traced as\n  exact arcs joined at the touches, where the faces meet on an edge\n- a torus rim lying in a plane gives the section's ends, not a crossing\n  at every sample\n- an open B-spline edge of an analytic wall splits where a section ends\n- a block's end takes the pave nearest its vertex\n- two pieces of one rational curve share an edge whatever their weights\n- a section's pieces left over along a curved face's own edges are dropped\n  where they divide nothing\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-30T22:38:18-08:00",
+          "tree_id": "95bed6df0978dd75bfb078772710759976922d90",
+          "url": "https://github.com/Robokan/brepkit/commit/e1f10c7d715b93cbda14a99dbaa0b11670136d7d"
+        },
+        "date": 1798699343290,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1011872,
+            "range": "± 2261",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1077370,
+            "range": "± 63087",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16288,
+            "range": "± 18",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 630308,
+            "range": "± 1798",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 22852949,
+            "range": "± 121240",
             "unit": "ns/iter"
           }
         ]
