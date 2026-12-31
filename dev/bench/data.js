@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798751493977,
+  "lastUpdate": 1798753504777,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -15173,6 +15173,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 30154098,
             "range": "± 138367",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "50f47e2a43a53c365f11c878b9b0f67e3364b95e",
+          "message": "fix(operations): redraw a bowed edge whose corner is off its walls too\n\nThe redrawn edge was held to the stored corners, so one a few 1e-7 off\nthe walls kept it from lying on them, and no copy was made. It now ends\nwhere the walls cross, beside the corner.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T13:40:50-08:00",
+          "tree_id": "b2a7086aff4116c25c91bf04d974ba21a421eaa9",
+          "url": "https://github.com/Robokan/brepkit/commit/50f47e2a43a53c365f11c878b9b0f67e3364b95e"
+        },
+        "date": 1798753503622,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 797036,
+            "range": "± 10570",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 818948,
+            "range": "± 5814",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 12388,
+            "range": "± 172",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 503798,
+            "range": "± 36207",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 17766482,
+            "range": "± 362154",
             "unit": "ns/iter"
           }
         ]
