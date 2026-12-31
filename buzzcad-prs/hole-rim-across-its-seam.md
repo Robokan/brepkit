@@ -18,6 +18,6 @@ Three things, each enough to refuse the round:
 
 `fillet_hole_rim_across_its_seam.rs` rounds the rim of a freeform hole in the side of a rod, straight and tapered, with the seam in three places and the rim stored exactly or 2e-3 off its faces, as built, turned and mirrored. The volume taken off at two radii gives the limit for a small round, which is compared with the corner's section integrated along the rim. All three tests fail without the change.
 
-A rim that turns by more than about half a degree at its vertex is still refused.
+Not fixed: a rim that turns by more than about half a degree at its vertex. Most are refused, but on one such rim a round of radius 2 comes back as an invalid solid, as it did before this change.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
