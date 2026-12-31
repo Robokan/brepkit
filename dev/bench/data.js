@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798684882671,
+  "lastUpdate": 1798686429059,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -13445,6 +13445,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 20927952,
             "range": "± 49540",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "7cf4eedcce7e1cb05675774216ee8739cb07b459",
+          "message": "fix(blend): two rounds of nearly one radius keep their own ends at a corner\n\nThe looser match of contact ends made on two faces also joined them on a\nsharp edge, where rounds whose radii differ by under 1e-6 end at two\ndepths, and their corner was refused. It now holds only over a smooth edge.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-30T19:03:23-08:00",
+          "tree_id": "75c3da110b52e93c21256eb5970bc4a2004aeccc",
+          "url": "https://github.com/Robokan/brepkit/commit/7cf4eedcce7e1cb05675774216ee8739cb07b459"
+        },
+        "date": 1798686427657,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 754963,
+            "range": "± 18685",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 804378,
+            "range": "± 7546",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 11789,
+            "range": "± 634",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 481021,
+            "range": "± 5438",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 17069431,
+            "range": "± 612100",
             "unit": "ns/iter"
           }
         ]
