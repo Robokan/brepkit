@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798733464728,
+  "lastUpdate": 1798734712551,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -14579,6 +14579,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 17569627,
             "range": "± 104907",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "553bf4bc29dea6f8a3320d2630ac42d4d11e467d",
+          "message": "fix(algo): keep a short run of a tool's edge beside a curved outline\n\nAn edge that lies in a plane face for less than the space between two of\nits samples was left out of the face's split: the face's outline was read\non sample chords with a margin wider than the run, and the run was ended\nat the edge's own end, not where it crosses the outline. The outline is\nread on its own curves, and a run ends only at a cut on the outline.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T08:27:45-08:00",
+          "tree_id": "a86b3a9035fe16806bd1bbe98b92086a2e4b9f03",
+          "url": "https://github.com/Robokan/brepkit/commit/553bf4bc29dea6f8a3320d2630ac42d4d11e467d"
+        },
+        "date": 1798734711997,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1034276,
+            "range": "± 18205",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1099168,
+            "range": "± 5761",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16391,
+            "range": "± 19",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 635702,
+            "range": "± 2717",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 23748378,
+            "range": "± 121310",
             "unit": "ns/iter"
           }
         ]
