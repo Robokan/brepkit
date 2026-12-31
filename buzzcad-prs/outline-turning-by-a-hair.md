@@ -15,4 +15,6 @@ Two splines of a plate's outline that run on into each other could not be rounde
 
 `fillet_outline_turning_by_a_hair.rs` rounds the outline of a plate with leaning walls, a straight edge and two splines that meet at a tip. It rounds the two splines alone and all three edges, at three leans, turns from -1e-3 to 5e-4, and with the edge below the tip exact or bowed by 5e-6, as built, turned and mirrored. The volume taken off at two radii gives the limit for a small round, which is compared with the corner's section integrated along the edges, within 0.1%. All three tests fail without the change.
 
+Not covered: with the walls leaning out, the straight edge and a spline picked together are refused at their corner. That happens with no turn at the tip as well, so it is a separate fault, and the test rounds only the two splines there.
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
