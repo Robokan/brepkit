@@ -106,3 +106,33 @@ fn a_round_s_foot_on_a_wall_keeps_its_corner_whole() {
         assert!((taken - 9.239_827).abs() < 1e-5, "moved {k}: {taken}");
     }
 }
+
+/// As above, with another corner close by the one the edge grazes at, on the
+/// round but off the edge.
+#[test]
+fn a_corner_beside_the_grazing_one_is_not_taken_for_it() {
+    let (part, tool) = (
+        include_str!("data/round_beside_a_corner_part.step"),
+        include_str!("data/round_beside_a_corner_tool.step"),
+    );
+    check(part, tool, 1.188_105);
+    for (name, pose) in [
+        (
+            "moved",
+            Mat4::translation(1.1e-9 * 5.0, -0.7e-9 * 5.0, 0.9e-9 * 5.0),
+        ),
+        ("turned", Mat4::rotation_y(1e-9 * 37.0)),
+    ] {
+        let mut topo = Topology::new();
+        let part = read_step(part, &mut topo).unwrap()[0];
+        let tool = read_step(tool, &mut topo).unwrap()[0];
+        transform_solid(&mut topo, part, &pose).unwrap();
+        transform_solid(&mut topo, tool, &pose).unwrap();
+        let options = BooleanOptions {
+            mesh_fallback: false,
+            ..BooleanOptions::default()
+        };
+        let cut = boolean_with_options(&mut topo, BooleanOp::Cut, part, tool, options);
+        assert!(cut.is_ok(), "{name}: {cut:?}");
+    }
+}
