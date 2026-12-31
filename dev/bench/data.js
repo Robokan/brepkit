@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798693270724,
+  "lastUpdate": 1798694343680,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -13661,6 +13661,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 29391388,
             "range": "± 1399478",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "8944293af13ff39b3567f7f77f93be5d405fd784",
+          "message": "fix(blend): end a cone wall's round on a flat wall beside it\n\nA round between a plane and a cone square to it is a torus, run on to the\nflat wall its arc ends on. That was taken only where the wall's edges at the\ncorner were straight; a cone meets a plane along a hyperbola, so the round\nstopped square to its arc, a contact past the part, and was refused. The\ncontacts are read against the corner's edges whatever their curve.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-30T21:14:02-08:00",
+          "tree_id": "ae6239b7cb2c29f1d5221a7d4d631154dd9e1c8c",
+          "url": "https://github.com/Robokan/brepkit/commit/8944293af13ff39b3567f7f77f93be5d405fd784"
+        },
+        "date": 1798694342582,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1272217,
+            "range": "± 9496",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1342070,
+            "range": "± 9878",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 18040,
+            "range": "± 90",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 820116,
+            "range": "± 27930",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 27227992,
+            "range": "± 68248",
             "unit": "ns/iter"
           }
         ]
