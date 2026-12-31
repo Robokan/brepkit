@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798684384690,
+  "lastUpdate": 1798684882671,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -13391,6 +13391,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 20776645,
             "range": "± 138249",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "e3d609d8a4278ba3960f333df5c79859801e20dc",
+          "message": "fix(blend): a contact cut on its wall's seam ends within its vertex\n\nA round's contact that crosses its wall's seam is cut there, at a vertex on\nthe seam. The contact is a fit and may pass the seam by up to 1e-4, but the\nvertex took a tolerance of 1e-7, so a gap over 1e-5 failed the validity\ncheck. The vertex now takes the gap as its tolerance.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-30T18:36:40-08:00",
+          "tree_id": "b3e13f2c2aa1d553d1e1296d24cf226d767059e1",
+          "url": "https://github.com/Robokan/brepkit/commit/e3d609d8a4278ba3960f333df5c79859801e20dc"
+        },
+        "date": 1798684881023,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 917376,
+            "range": "± 20339",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1001510,
+            "range": "± 15155",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 14958,
+            "range": "± 13",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 599793,
+            "range": "± 10605",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 20927952,
+            "range": "± 49540",
             "unit": "ns/iter"
           }
         ]
