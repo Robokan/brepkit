@@ -8,10 +8,10 @@ The solid was right, but a later cut that crosses the band has to work on a spli
 
 `carried_arc` recognises the sections of a pivoted round as one arc moved along a line, square to it, within the linear tolerance. The round is then that cylinder, and its contacts are lines.
 
-This holds only where the ledge's far edge ends in the round's end sections. A round between end faces that lean across it keeps the walked band, which is carried on past its ends and cut back.
+This holds only where the round ends on plane faces square to it. A round between end faces that lean keeps the walked band, which is carried on past its ends and cut back to them.
 
 ## Tests
 
-`fillet_ledge_round_is_a_cylinder.rs` rounds the ledge at three radii, each as built, turned and mirrored. It checks the surface type, the face count, the closed mesh, and the volume against the arc's own sum. It fails without the change on the surface type.
+`fillet_ledge_round_is_a_cylinder.rs` rounds the ledge at three radii, each as built, turned and mirrored. It checks the surface type, the face count, the closed mesh, and the volume against the arc's own sum. It fails without the change on the surface type. A second test rounds a ledge between leaning end faces, as built and mirrored, against the same sum with the ends' lean: it passes before and after, and guards the walked band.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
