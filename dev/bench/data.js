@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798753504777,
+  "lastUpdate": 1798755208801,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -15227,6 +15227,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 17766482,
             "range": "± 362154",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "ca8dd711f3b7d3839f2730d5b347ab3d957a94a7",
+          "message": "fix(blend): round a freeform hole's rim across its wall's seam\n\nA contact crossing its face's seam was cut there only where the face\ncloses in u; a B-spline wall closed in v kept its seam whole and the\nround failed the incidence audit. Cut it for either direction.\n\nA stored closed edge turns slightly at its vertex, which left the round's\nlast section a few microns from its first and the contact open. Make the\nlast section the first where the two are that close.\n\nLook for the crossing on both sides of a closed contact's start, and\nallow for a seam stored off its own surface.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T14:08:18-08:00",
+          "tree_id": "7f28b84d564f3535a6467bf49053f2eeeeb66273",
+          "url": "https://github.com/Robokan/brepkit/commit/ca8dd711f3b7d3839f2730d5b347ab3d957a94a7"
+        },
+        "date": 1798755207284,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1385942,
+            "range": "± 31761",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1427112,
+            "range": "± 22795",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 18454,
+            "range": "± 353",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 858923,
+            "range": "± 17583",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 28131569,
+            "range": "± 419769",
             "unit": "ns/iter"
           }
         ]
