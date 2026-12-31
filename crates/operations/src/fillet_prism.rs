@@ -18,7 +18,9 @@
 //! face's far edge (a concave edge along the round), rests on the face's
 //! plane there and is cut off by the wall's plane, the wall rising to meet
 //! it: over that edge's run the cut keeps what lies on the wall's material
-//! side.
+//! side. Where the face is that narrow along the whole edge (a wall lower
+//! than the radius, standing on a floor), the ball rolls over the concave
+//! edge at its foot instead, and the face goes whole.
 
 use std::collections::{HashMap, HashSet};
 
@@ -153,7 +155,7 @@ fn offset(t: Trace, a: Point3, along: Vec3, r: f64) -> Option<Offset> {
 }
 
 /// The round's centre in the section: where the two offsets meet, the
-/// meeting nearest the edge's point `a`.
+/// meeting nearest `a`.
 fn centre(o1: &Offset, o2: &Offset, a: Point3, along: Vec3) -> Option<Point3> {
     let line_circle = |p: Point3, d: Vec3, c: Point3, rho: f64| -> Vec<Point3> {
         let w = p - c;
@@ -389,6 +391,8 @@ fn prism(
     // needs: the earlier round's contact there is this round's crease with
     // it, and the ball rolls over that line (a radius from it) and on the
     // other face.
+    // Whether each contact is such a line, on its face.
+    let mut on_line = [false; 2];
     for (k, face) in [f1, f2].into_iter().enumerate() {
         let own = if k == 0 { p1 } else { p2 };
         let mut crease = None;
@@ -417,11 +421,27 @@ fn prism(
                 crease = Some(q);
             }
         }
+        // A face shorter than the round along the whole edge, ending in a
+        // concave edge along it (a low wall standing on a floor): the ball
+        // rolls over that edge, and the face goes whole.
+        if let Trace::Line { normal } = if k == 0 { t1 } else { t2 } {
+            for foot in walls_under_contact(topo, adjacency, face, normal, [a, own], along, length)?
+            {
+                if foot.lo > f64::NEG_INFINITY || foot.hi < f64::INFINITY {
+                    continue;
+                }
+                let q = foot.point + along * (a - foot.point).dot(along);
+                if crease.is_none_or(|c: Point3| (q - a).length() < (c - a).length()) {
+                    crease = Some(q);
+                }
+            }
+        }
         let Some(q) = crease else {
             continue;
         };
         let other = if k == 0 { &o2 } else { &o1 };
-        let Some(moved) = centre(other, &Offset::Circle(q, r), a, along) else {
+        // Of the two such centres, the one on the material side.
+        let Some(moved) = centre(other, &Offset::Circle(q, r), c, along) else {
             return Ok(None);
         };
         let other_trace = if k == 0 { t2 } else { t1 };
@@ -429,6 +449,7 @@ fn prism(
             return Ok(None);
         };
         c = moved;
+        on_line[k] = true;
         if k == 0 {
             (p1, p2) = (q, touch);
         } else {
@@ -438,8 +459,8 @@ fn prism(
     // A contact past the far side of its plane face: the round does not
     // fit the face (its far edge, within a file's digits of the face's
     // width, as the mitre allows).
-    for (face, t, p) in [(f1, t1, p1), (f2, t2, p2)] {
-        if !matches!(t, Trace::Line { .. }) {
+    for (face, t, p, on_line) in [(f1, t1, p1, on_line[0]), (f2, t2, p2, on_line[1])] {
+        if on_line || !matches!(t, Trace::Line { .. }) {
             continue;
         }
         if let Some(reach) = plane_reach(topo, face, a, p)?
@@ -609,7 +630,17 @@ fn prism(
     clips.retain(|clip| clip.hi > reach[0] + 1e-9 * r && clip.lo < reach[1] - 1e-9 * r);
     for (face, t, p) in [(f1, t1, p1), (f2, t2, p2)] {
         if let Trace::Line { normal } = t
-            && wall_across_band(topo, adjacency, face, normal, [a, p], along, reach, &clips)?
+            && wall_across_band(
+                topo,
+                adjacency,
+                face,
+                normal,
+                [a, p],
+                [start, end],
+                along,
+                reach,
+                &clips,
+            )?
         {
             return Ok(None);
         }
@@ -819,7 +850,8 @@ fn runs_down(
 /// the strip between the edge (through `a`, along `along`) and its contact
 /// `p` over the run from `t0` to `t1`, where none of the `clips` cuts the
 /// round off: a wall aslant to the edge, or a curved one, which the round
-/// would cut into.
+/// would cut into. The faces the edge itself ends on, met along the face's
+/// edges from `ends`, are the ends the cut runs out at.
 #[allow(clippy::too_many_arguments)]
 fn wall_across_band(
     topo: &Topology,
@@ -827,6 +859,7 @@ fn wall_across_band(
     face: FaceId,
     normal: Vec3,
     [a, p]: [Point3; 2],
+    ends: [brepkit_topology::vertex::VertexId; 2],
     along: Vec3,
     [t0, t1]: [f64; 2],
     clips: &[Clip],
@@ -839,6 +872,9 @@ fn wall_across_band(
     let near = 1e-7 * reach.max(1.0);
     for oe in topo.wire(topo.face(face)?.outer_wire())?.edges() {
         let edge = topo.edge(oe.edge())?;
+        if ends.contains(&edge.start()) || ends.contains(&edge.end()) {
+            continue;
+        }
         let (s, e) = (
             topo.vertex(edge.start())?.point(),
             topo.vertex(edge.end())?.point(),
@@ -955,7 +991,8 @@ fn walls_under_contact(
             continue;
         }
         // Concave: the wall faces back towards the edge across the face,
-        // and stands on the face's outer side.
+        // and reaches out on the face's outer side (a floor may run on
+        // behind it too, round a block standing on it).
         if wall_normal.dot(a - s) <= 0.0 {
             continue;
         }
@@ -972,7 +1009,7 @@ fn walls_under_contact(
         let farthest = on_wall
             .iter()
             .map(|&q| (q - s).dot(face_normal))
-            .fold(0.0_f64, |m, d| if d.abs() > m.abs() { d } else { m });
+            .fold(0.0_f64, f64::max);
         if farthest <= TOL {
             continue;
         }
@@ -1111,7 +1148,8 @@ pub fn edge_tool(
 /// planes and cylinders along it ending on faces it runs out at, no three of them
 /// meeting at a corner, or when a cut fails or takes nothing off, the
 /// material taken off is more than the prisms hold or less than the largest,
-/// or the result is not valid or falls into more pieces than the part.
+/// the rounds leave nothing of a face whose edges they share a corner of, or
+/// the result is not valid or falls into more pieces than the part.
 ///
 /// # Errors
 ///
@@ -1209,6 +1247,10 @@ pub fn fillet_by_prisms(
     }
     if !crate::validate::validate_solid(topo, result)?.is_valid() {
         log::debug!("fillet by prisms: the result is not valid");
+        return Ok(None);
+    }
+    if !crate::fillet_cut_refused::shared_faces_stay(topo, solid, edges, result)? {
+        log::debug!("fillet by prisms: the rounds leave nothing of a face they share");
         return Ok(None);
     }
     // A boss whose whole foot lies on the strip is cut free of the part.

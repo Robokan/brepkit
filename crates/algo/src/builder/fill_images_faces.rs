@@ -42,6 +42,7 @@ use brepkit_math::vec::Point3;
 use brepkit_topology::Topology;
 use brepkit_topology::edge::{Edge, EdgeCurve, EdgeId};
 use brepkit_topology::face::{Face, FaceId, FaceSurface};
+use brepkit_topology::planar::wire_region_2d;
 use brepkit_topology::vertex::Vertex;
 use brepkit_topology::wire::{OrientedEdge, Wire};
 
@@ -646,6 +647,13 @@ pub fn fill_images_faces<S: BuildHasher, S2: BuildHasher>(
             } else {
                 None
             }
+        };
+
+        let split_results = match &parent_frame {
+            Some(frame) => {
+                without_pieces_past_the_outline(topo, face_id, split_results, frame, tol.linear)
+            }
+            None => split_results,
         };
 
         // Each SplitSubFace represents a geometric sub-region.
@@ -11389,6 +11397,48 @@ mod side_point_tests {
             assert!(((x - Point3::new(0.0, 0.0, 0.0)).length() - 2.0).abs() < 1e-9);
         }
     }
+}
+
+/// The pieces of the plane face `face_id` that lie on it, those past its
+/// outline left out.
+///
+/// Sections of a tool that reaches past the face's edge can enclose an area
+/// beside it, the edge run backwards (an arc's round that ends on a wall
+/// lower than the round reaches, its section and the arc's own wall meeting
+/// under the wall's foot). Such a piece is none of the face's. Kept, it
+/// stands on the other solid's face there and cancels it.
+fn without_pieces_past_the_outline(
+    topo: &Topology,
+    face_id: FaceId,
+    pieces: Vec<SplitSubFace>,
+    frame: &super::plane_frame::PlaneFrame,
+    linear: f64,
+) -> Vec<SplitSubFace> {
+    if pieces.len() < 2 {
+        return pieces;
+    }
+    let (origin, x, y) = (frame.origin(), frame.u_axis(), frame.v_axis());
+    let Some(region) = topo
+        .face(face_id)
+        .ok()
+        .and_then(|face| wire_region_2d(topo, face.outer_wire(), origin, x, y, linear).ok())
+        .flatten()
+    else {
+        return pieces;
+    };
+    let past = |piece: &SplitSubFace| {
+        super::face_splitter::interior_point_3d(piece, Some(frame), linear)
+            .is_some_and(|p| region.side(frame.project(p), 100.0 * linear) == Some(false))
+    };
+    let off: Vec<bool> = pieces.iter().map(past).collect();
+    if off.iter().all(|&off| off) {
+        return pieces;
+    }
+    pieces
+        .into_iter()
+        .zip(off)
+        .filter_map(|(piece, off)| (!off).then_some(piece))
+        .collect()
 }
 
 /// Splits each piece whose outer wire runs a ring round a closed face as a

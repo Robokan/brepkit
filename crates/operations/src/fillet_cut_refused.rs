@@ -22,6 +22,10 @@ use crate::OperationsError;
 /// More edges than this are not tried one by one.
 const MOST_EDGES: usize = 64;
 
+/// Edges leaving a shared vertex within this many radians of opposite ways
+/// run on smoothly.
+const SMOOTH: f64 = 1e-3;
+
 /// More walked edges than this are not tried again with one left out.
 const MOST_LEFT_OUT: usize = 16;
 
@@ -54,9 +58,34 @@ pub fn fillet_cutting_refused(
             *meeting.entry(vertex).or_default() += 1;
         }
     }
+    // Edges that run on smoothly from one another take one round, which the
+    // walking engine builds whole or not at all.
+    let mut chains: Vec<Vec<EdgeId>> = Vec::new();
+    for &edge in &picked {
+        if chains.iter().any(|chain| chain.contains(&edge)) {
+            continue;
+        }
+        let mut chain = crate::query::tangent_chain(topo, solid, &[edge], SMOOTH)?;
+        chain.retain(|e| picked.contains(e));
+        chains.push(chain);
+    }
     let mut walked = Vec::new();
     let mut tools = Vec::new();
+    let mut whole: Vec<Vec<EdgeId>> = Vec::new();
+    for chain in chains {
+        if chain.len() > 1
+            && crate::blend_ops::rounded_directly(topo, solid, &chain, radius).is_some()
+        {
+            walked.extend(chain.iter().copied());
+            whole.push(chain);
+        } else {
+            whole.extend(chain.into_iter().map(|edge| vec![edge]));
+        }
+    }
     for &edge in &picked {
+        if walked.contains(&edge) {
+            continue;
+        }
         if crate::blend_ops::rounds_directly(topo, solid, edge, radius) {
             walked.push(edge);
             continue;
@@ -98,12 +127,21 @@ pub fn fillet_cutting_refused(
             }
         }
     }
-    // Failing that, every edge that has a cut is cut.
+    // Failing that, every edge that has a cut is cut, a smooth chain where
+    // each of its edges has one.
     let mut rest = Vec::new();
-    for &edge in &walked {
-        match cut_tool(topo, solid, edge, radius, &picked, &meeting)? {
-            Some(tool) => tools.push((edge, tool)),
-            None => rest.push(edge),
+    for chain in whole.iter().filter(|chain| walked.contains(&chain[0])) {
+        let mut cuts = Vec::with_capacity(chain.len());
+        for &edge in chain {
+            match cut_tool(topo, solid, edge, radius, &picked, &meeting)? {
+                Some(tool) => cuts.push((edge, tool)),
+                None => break,
+            }
+        }
+        if cuts.len() == chain.len() {
+            tools.append(&mut cuts);
+        } else {
+            rest.extend(chain.iter().copied());
         }
     }
     let rounded = if rest.is_empty() {
@@ -133,7 +171,11 @@ pub fn fillet_cutting_refused(
 /// nothing of the face between them overrun each other, which the walking
 /// engine refuses. Just two that share no end may use up the strip between
 /// them: the second pivots on the first's contact, or they meet in a crease.
-fn shared_faces_stay(
+///
+/// # Errors
+///
+/// Returns an error on a failed topology lookup.
+pub fn shared_faces_stay(
     topo: &Topology,
     solid: SolidId,
     edges: &[EdgeId],

@@ -2200,6 +2200,8 @@ fn pull_ends_onto_corners(
     tol: Tolerance,
 ) -> RawCurve {
     const BAND: f64 = 1e-2;
+    // As far as a section's end is taken for a boundary vertex.
+    const VERTEX_BAND: f64 = 1e-4;
     let EdgeCurve::NurbsCurve(curve) = &raw.curve else {
         return raw;
     };
@@ -2212,6 +2214,40 @@ fn pull_ends_onto_corners(
         surface_gap(surf_a, p).is_some_and(|d| d <= hug)
             && surface_gap(surf_b, p).is_some_and(|d| d <= hug)
     };
+    // An end taken for a boundary edge's vertex near it, where the vertex
+    // stands off one of the surfaces and a corner on both lies on the
+    // section itself, ends at the corner: two corners closer than the
+    // vertex was taken from (a round's cylinder tangent to a plane beside
+    // another tool's cut of that plane, 4e-5 apart).
+    let mut moved: [Option<(f64, Point3)>; 2] = [None, None];
+    for (end, p, t) in [
+        (0, raw.p_start, raw.t_range.0),
+        (1, raw.p_end, raw.t_range.1),
+    ] {
+        if on_both(p) {
+            continue;
+        }
+        moved[end] = corners
+            .iter()
+            .filter(|&&c| (c - p).length() <= VERTEX_BAND && on_both(c))
+            .filter_map(|&c| {
+                let mut t = t;
+                for _ in 0..8 {
+                    let d = curve.derivatives(t, 1)[1];
+                    t += (c - curve.evaluate(t)).dot(d) / d.dot(d);
+                }
+                let (lo, hi) = curve.domain();
+                (t >= lo && t <= hi && (curve.evaluate(t) - c).length() <= hug).then_some((t, c))
+            })
+            .min_by(|a, b| (a.1 - p).length().total_cmp(&(b.1 - p).length()));
+    }
+    let curve = curve.clone();
+    if let Some((t, c)) = moved[0] {
+        (raw.t_range.0, raw.p_start) = (t, c);
+    }
+    if let Some((t, c)) = moved[1] {
+        (raw.t_range.1, raw.p_end) = (t, c);
+    }
     let knots = curve.knots();
     let deg = curve.degree();
     let n = curve.control_points().len();
@@ -5351,6 +5387,20 @@ fn trim_ellipse_to_boundary_crossings(
     // Stretches of the section, as (start, length) in its parameter, that
     // run along a rim of the analytic face the coplanar pair imprints.
     let mut imprinted: Vec<(f64, f64)> = Vec::new();
+    // Whether another face of a rim that lies in the plane shares the plane.
+    let shares_plane = |rim: brepkit_topology::edge::EdgeId| {
+        topo.faces_of_edge(rim).into_iter().any(|f| {
+            f != analytic_face
+                && topo.face(f).is_ok_and(|f| match f.surface() {
+                    FaceSurface::Plane { normal, d } => {
+                        let along = normal.dot(*plane_n);
+                        along.abs() > 1.0 - 1e-9
+                            && (d * along.signum() - *plane_d).abs() <= tol.linear
+                    }
+                    _ => false,
+                })
+        })
+    };
     let analytic_wires: Vec<_> = topo.face(analytic_face).map_or_else(
         |_| Vec::new(),
         |aface| {
@@ -5414,18 +5464,7 @@ fn trim_ellipse_to_boundary_crossings(
                     {
                         push_crossing(sp, None, &mut crossings);
                         push_crossing(ep, None, &mut crossings);
-                        let coplanar = topo.faces_of_edge(oe.edge()).into_iter().any(|f| {
-                            f != analytic_face
-                                && topo.face(f).is_ok_and(|f| match f.surface() {
-                                    FaceSurface::Plane { normal, d } => {
-                                        let along = normal.dot(*plane_n);
-                                        along.abs() > 1.0 - 1e-9
-                                            && (d * along.signum() - *plane_d).abs() <= tol.linear
-                                    }
-                                    _ => false,
-                                })
-                        });
-                        if coplanar {
+                        if shares_plane(oe.edge()) {
                             let mid = curve.evaluate_with_endpoints(0.5 * (t0 + t1), sp, ep);
                             imprinted.push(along_section(
                                 sec.project(sp),
@@ -5438,21 +5477,58 @@ fn trim_ellipse_to_boundary_crossings(
                     let found = super::phase_ef::find_edge_plane_crossings(
                         curve, sp, ep, t0, t1, *plane_n, *plane_d, tol,
                     );
-                    for (_, p) in found {
-                        push_crossing(p, None, &mut crossings);
+                    // A rim that leaves the plane along it from its own end (a
+                    // round's contact, where the round is tangent to the
+                    // plane) reads as crossing it anywhere it still keeps
+                    // within the tolerance: it meets the plane at that end.
+                    let on_plane = |q: Point3| {
+                        (plane_n.dot(Vec3::new(q.x(), q.y(), q.z())) - *plane_d).abs() <= tol.linear
+                    };
+                    for (t, p) in found {
+                        let at_end = [(t0, sp), (t1, ep)].into_iter().find(|&(end, q)| {
+                            on_plane(q)
+                                && (p - q).length() <= 1e-2
+                                && [0.25, 0.5, 0.75].into_iter().all(|f| {
+                                    let between = (t - end).madd(f, end);
+                                    on_plane(curve.evaluate_with_endpoints(between, sp, ep))
+                                })
+                        });
+                        push_crossing(at_end.map_or(p, |(_, q)| q), None, &mut crossings);
                     }
                 }
                 // A rim left by an earlier plane cut (that plane's section of
                 // this cylinder) ends the face as well: a later plane's arc
                 // across the corner it makes lies on the face only between
                 // the two rims.
+                // One lying in the plane is the section itself, to a file's
+                // digits: read as the B-spline rim above, not by its
+                // crossings, which are those digits' noise.
                 EdgeCurve::Ellipse(e) => {
+                    let (sp, ep) = (sv.point(), ev.point());
+                    let (u, v) = (e.u_axis() * e.semi_major(), e.v_axis() * e.semi_minor());
+                    let centre = e.center();
+                    let off = (plane_n.dot(Vec3::new(centre.x(), centre.y(), centre.z()))
+                        - *plane_d)
+                        .abs();
+                    if off + plane_n.dot(u).hypot(plane_n.dot(v)) <= tol.linear {
+                        push_crossing(sp, None, &mut crossings);
+                        push_crossing(ep, None, &mut crossings);
+                        if (sp - ep).length() > tol.linear && shares_plane(oe.edge()) {
+                            let (t0, t1) = edge.curve().domain_with_endpoints(sp, ep);
+                            imprinted.push(along_section(
+                                sec.project(sp),
+                                sec.project(e.evaluate(0.5 * (t0 + t1))),
+                                sec.project(ep),
+                            ));
+                        }
+                        continue;
+                    }
                     for p in conic_arc_plane_crossings(
                         |t| e.evaluate(t),
                         |q| e.project(q),
-                        (e.u_axis() * e.semi_major(), e.v_axis() * e.semi_minor()),
-                        sv.point(),
-                        ev.point(),
+                        (u, v),
+                        sp,
+                        ep,
                         *plane_n,
                         *plane_d,
                     ) {
