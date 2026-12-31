@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798682152213,
+  "lastUpdate": 1798683390002,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -13283,6 +13283,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 29121819,
             "range": "± 28529",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "5c05d303870f3532feed504c1a7ccf8345ec9465",
+          "message": "fix(topology): read a short piece of a curve whose vertices stand off it\n\nA file can keep an edge 0.07 long on a curve 10 long, its vertices up to\n2e-3 off the curve. Past the 1e-4 allowed, the edge read as the whole\ncurve, whose ends miss the vertices by millimetres, and a fillet anywhere\non the body failed the validity check. Such an edge now reads between its\nvertices' projections where they lie within a twentieth of its length (and\n1e-2) of the curve and the whole curve misses one by a hundred times more.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-30T18:11:42-08:00",
+          "tree_id": "3334cb317dbb5a1db2b4719d601b6e9b9f4f9c8b",
+          "url": "https://github.com/Robokan/brepkit/commit/5c05d303870f3532feed504c1a7ccf8345ec9465"
+        },
+        "date": 1798683388898,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 959079,
+            "range": "± 18058",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1012347,
+            "range": "± 15084",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 14357,
+            "range": "± 293",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 592770,
+            "range": "± 14052",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 20995676,
+            "range": "± 92396",
             "unit": "ns/iter"
           }
         ]
