@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798711750934,
+  "lastUpdate": 1798712776190,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -14039,6 +14039,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 21244582,
             "range": "± 100419",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "1b7d4a3511e12d61a650fe7d1b4a1d84305bbefa",
+          "message": "chore(io): an example that measures how far edges stand off their faces\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T02:21:03-08:00",
+          "tree_id": "0cb45d58e985eb7de8d224d743db3d961bed53ff",
+          "url": "https://github.com/Robokan/brepkit/commit/1b7d4a3511e12d61a650fe7d1b4a1d84305bbefa"
+        },
+        "date": 1798712774952,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1295702,
+            "range": "± 20658",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1378738,
+            "range": "± 34213",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19681,
+            "range": "± 226",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 814948,
+            "range": "± 6229",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 30643962,
+            "range": "± 277282",
             "unit": "ns/iter"
           }
         ]
