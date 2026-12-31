@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798683390002,
+  "lastUpdate": 1798684384690,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -13337,6 +13337,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 20995676,
             "range": "± 92396",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "1554e151a02a793cfc656a7820b93c7d3ddddff6",
+          "message": "fix(blend): end rounds that run on past a smooth edge at one vertex\n\nTwo rounds that meet where both their walls change (planes run on as\ncones) end their contacts on two faces, a kink times the radius apart: 2e-7\nat a file's digits. Contact ends made on one face already share a vertex\nwithin 1e-6; one made on the face beyond the shared edge now does too. As\ntwo vertices, the round's end sections were not shared, and a face of no\nwidth closed the gap between them.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-30T18:28:50-08:00",
+          "tree_id": "3b8d58645480083f0cdaad043052586b86c76cfb",
+          "url": "https://github.com/Robokan/brepkit/commit/1554e151a02a793cfc656a7820b93c7d3ddddff6"
+        },
+        "date": 1798684383460,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 938170,
+            "range": "± 24147",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1000549,
+            "range": "± 17879",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 14494,
+            "range": "± 28",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 603440,
+            "range": "± 9534",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 20776645,
+            "range": "± 138249",
             "unit": "ns/iter"
           }
         ]
