@@ -635,13 +635,13 @@ fn curves_crossing(
         let (r1, r2) = (-gap.dot(da), -gap.dot(db));
         s += (r1 * m22 - r2 * m12) / det;
         t += (m11 * r2 - m12 * r1) / det;
-        let slack = 1e-9;
-        if !(a0 - slack..=a1 + slack).contains(&s) || !(b0 - slack..=b1 + slack).contains(&t) {
-            return None;
-        }
+        // A step may overshoot a curve's end near which they cross.
+        s = s.clamp(a0, a1);
+        t = t.clamp(b0, b1);
     }
     let (p, q) = (curve_a(s), curve_b(t));
-    ((p - q).length() <= 1e-9).then(|| p + (q - p) * 0.5)
+    // The point between them is a vertex on both, a walked contact fitted.
+    ((p - q).length() <= 0.5 * TOL).then(|| p + (q - p) * 0.5)
 }
 
 /// `point`'s signed distance from `surface`, along the surface normal.
@@ -8309,6 +8309,35 @@ fn plan_junction_crossing(
     })
 }
 
+/// The point of the line through `from` along the unit vector `along` that
+/// lies on `surface`, by Newton from `from`; `None` where it does not settle
+/// within `reach` of it.
+fn line_onto_surface(
+    surface: &FaceSurface,
+    from: Point3,
+    along: Vec3,
+    reach: f64,
+) -> Option<Point3> {
+    let mut p = from;
+    for _ in 0..60 {
+        let (u, v) = surface.project_point(p)?;
+        let n = surface.normal(u, v).normalize().ok()?;
+        let gap = (p - surface.evaluate(u, v)?).dot(n);
+        if gap.abs() <= 1e-11 {
+            return Some(p);
+        }
+        let slope = along.dot(n);
+        if slope.abs() <= JUNCTION_OBLIQUE {
+            return None;
+        }
+        p = p - along * (gap / slope);
+        if (p - from).length() > reach {
+            return None;
+        }
+    }
+    None
+}
+
 /// Work out the crossing of a walked round `A` (stripe `ia`) with a round
 /// `B` (stripe `ib`) at a corner whose third edge is left sharp, `A`
 /// carried on to `WB`'s plane before the trim (see
@@ -8321,6 +8350,9 @@ fn plan_junction_crossing(
 /// `WB` takes is that curve from `r` to `s`. The trim may have left `A`'s
 /// contact on `WA` joined to the corner by an edge of `WA`'s, the third edge
 /// whole: that edge goes, and the third edge is cut back to `s`.
+///
+/// Where `WB` is curved, `A` is a straight round, a cylinder, run on to `s`,
+/// and `B` the walked one: `A` meets `WB` along the same kind of curve.
 #[allow(clippy::too_many_lines)]
 fn plan_walked_junction_crossing(
     topo: &Topology,
@@ -8331,9 +8363,6 @@ fn plan_walked_junction_crossing(
     stripe_faces: &[Option<FaceId>],
 ) -> Option<JunctionCrossing> {
     let (a, b) = (stripes.get(ia)?, stripes.get(ib)?);
-    if !matches!(a.surface, FaceSurface::Nurbs(_)) {
-        return None;
-    }
     let (a_face, b_face) = ((*stripe_faces.get(ia)?)?, (*stripe_faces.get(ib)?)?);
     let (f_source, wa_source, wb_source) = shared_and_walls(a, b)?;
     let mut fan = junction.face_fan.clone();
@@ -8365,13 +8394,24 @@ fn plan_walked_junction_crossing(
             return None;
         }
     }
-    let (n, level) = outward_plane_of(topo, wb)?;
+    let plane = outward_plane_of(topo, wb);
+    let wall = topo.face(wb).ok()?.surface().clone();
+    let outward = if topo.face(wb).ok()?.is_reversed() {
+        -1.0
+    } else {
+        1.0
+    };
     let section_a = contact_section_at_vertex(junction.vertex, a, topo)?;
     let section_b = contact_section_at_vertex(junction.vertex, b, topo)?;
     let radius = section_a.radius.max(section_b.radius);
     let tol = 1e-6 * radius.max(1.0);
     let to = |p: Point3| Vec3::new(p.x(), p.y(), p.z());
-    let on_plane = |p: Point3| (n.dot(to(p)) - level).abs() <= tol;
+    // How far a point stands out from `WB`'s surface.
+    let off = |p: Point3| match plane {
+        Some((n, level)) => Some(n.dot(to(p)) - level),
+        None => signed_distance(&wall, p).map(|d| outward * d),
+    };
+    let on_wall = |p: Point3| off(p).is_some_and(|d| d.abs() <= tol);
     let (af_end, s) = if a.face1 == f_source {
         (section_a.p1, section_a.p2)
     } else {
@@ -8382,7 +8422,9 @@ fn plan_walked_junction_crossing(
     } else {
         (section_b.p2, section_b.p1)
     };
-    if !on_plane(s) || !on_plane(bw_end) || n.dot(to(af_end)) - level >= -tol {
+    // A walked `A`'s contact on `F` stops short of `WB`; a straight one's line
+    // reaches it either way.
+    if !on_wall(s) || !on_wall(bw_end) || (plane.is_some() && off(af_end)? >= -tol) {
         return None;
     }
 
@@ -8399,19 +8441,35 @@ fn plan_walked_junction_crossing(
     {
         return None;
     }
-    // Where `A` meets `WB`'s plane, from `s` across the band to where its
-    // side on `F`, run on past the plane, crosses it.
-    let FaceSurface::Nurbs(band) = &a.surface else {
-        return None;
+    // Where `A` meets `WB`, from `s` across the band to where its side on
+    // `F`, run on past the wall, crosses it.
+    let (f_end, across) = match (&a.surface, plane) {
+        (FaceSurface::Nurbs(band), Some(plane)) => {
+            let f_row = if a.face1 == f_source {
+                0
+            } else {
+                band.control_points().len().checked_sub(1)?
+            };
+            let f_side = crate::fillet_builder::band_side(band, f_row).ok()?;
+            let f_end = curve_meets_plane(&f_side, plane, af_end)?;
+            let across = fitted_band_plane_curve(&a.surface, plane, s, f_end)?;
+            (f_end, across)
+        }
+        (FaceSurface::Cylinder(cylinder), None) => {
+            let axis = cylinder.axis().normalize().ok()?;
+            let f_end = line_onto_surface(&wall, af_end, axis, 4.0 * radius)?;
+            let across = fitted_crease(
+                |count| crease_points(&a.surface, &wall, s, f_end, count),
+                &a.surface,
+                &wall,
+            )?;
+            let EdgeCurve::NurbsCurve(across) = across else {
+                return None;
+            };
+            (f_end, across)
+        }
+        _ => return None,
     };
-    let f_row = if a.face1 == f_source {
-        0
-    } else {
-        band.control_points().len().checked_sub(1)?
-    };
-    let f_side = crate::fillet_builder::band_side(band, f_row).ok()?;
-    let f_end = curve_meets_plane(&f_side, (n, level), af_end)?;
-    let across = fitted_band_plane_curve(&a.surface, (n, level), s, f_end)?;
 
     // The third edge runs on from `s` on both walls, or `WA` runs from `s`
     // to the corner first, beside it.
@@ -8481,13 +8539,16 @@ fn plan_walked_junction_crossing(
         let data = topo.edge(edge).ok()?;
         edge_direction_away_from(topo, data, junction.vertex)
     })?;
+    // A walked `B`'s end section does not stand quite square to its edge.
+    let slack = if plane.is_some() { tol } else { 1e-3 * radius };
     let crease = fitted_crease(
         |count| {
             let points = crease_points(&a.surface, &b.surface, q, r_vertex, count)?;
             points
                 .iter()
                 .all(|&point| {
-                    n.dot(to(point)) <= level + tol && b_away.dot(point - section_b.center) >= -tol
+                    off(point).is_some_and(|d| d <= tol)
+                        && b_away.dot(point - section_b.center) >= -slack
                 })
                 .then_some(points)
         },

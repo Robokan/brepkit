@@ -6,11 +6,16 @@
 //! leans in over `F` (the corner between them acute), `A`'s section at the
 //! corner stops short of `WB`'s plane on `WA`: `A` reaches farther along
 //! `WB` than `B`'s strip, and the two meet along a crease, `A` running on to
-//! `WB` and notching it, `B` ending on `A`.
+//! `WB` and notching it, `B` ending on `A`. Where `WA` leans out below `F`
+//! instead, `A`'s contact on it may run past `WB`'s plane before the corner,
+//! and `A` is cut back to the plane there. Where `B`, a straight round, then
+//! reaches farther along the third edge than `A`, it is `B` that is run on
+//! to the third edge, meets `WA` along a curve and notches it, and `A` that
+//! ends on `B`; else the two meet as before.
 //!
 //! This carries `A` on past its end through the sections the ball rolls
-//! through there ([`Stripe::beyond`]) up to the one whose contact on `WA`
-//! lies on `WB`'s plane, on the third edge, which is solved for exactly, the
+//! through there ([`Stripe::beyond`]), or back through its own, to the one
+//! whose contact on `WA` lies on `WB`'s plane, on the third edge, which is solved for exactly, the
 //! ball resting on each face along its normal there. The section does not
 //! lie in the plane: the band runs on past the plane, its contacts ending at
 //! that section, and `A` meets the plane along a curve across the band, the
@@ -23,6 +28,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use brepkit_math::nurbs::curve::NurbsCurve;
 use brepkit_math::vec::{Point3, Vec3};
 use brepkit_topology::Topology;
 use brepkit_topology::face::FaceSurface;
@@ -35,7 +41,7 @@ use crate::section::CircSection;
 use crate::stripe::{Stripe, StripeResult};
 use crate::walker::interpolate_blend_surface;
 
-use super::{band_side, outward_plane, spine_ends_at};
+use super::{band_side, contact_end_at, line_meets_surface, outward_plane, spine_ends_at};
 
 /// A face as the ball rests on it: a plane, by its unit normal and offset,
 /// or a curved surface; each with the side of it the ball's centre is on
@@ -281,12 +287,14 @@ pub(super) fn plane_uv(known: &[(Point3, (f64, f64))], point: Point3) -> Option<
 }
 
 /// A round's end carried on to a plane wall: which end (0 at the spine's
-/// start), the sections from its end outwards to the last, whose contact on
-/// its wall lies on the wall's plane, and the sections past the last that
-/// the band runs on through, outwards, to one whose contacts both lie past
-/// the plane.
+/// start), how many of its own sections at that end lie past the last (none
+/// where it is carried on), the sections from there outwards to the last,
+/// whose contact on its wall lies on the wall's plane, and the sections past
+/// the last that the band runs on through, outwards, to one whose contacts
+/// both lie past the plane.
 struct EndCarry {
     end: usize,
+    cut: usize,
     sections: Vec<CircSection>,
     on: Vec<CircSection>,
 }
@@ -335,18 +343,41 @@ fn end_carry(
     };
     let offset = |p: Point3| plane.0.dot(to_vec(p)) - plane.1;
     let tol = 1e-7 * section.radius.max(1.0);
-    if offset(on_wall(section).0) >= -tol {
+    if offset(on_wall(section).0).abs() <= tol {
         return Ok(None);
     }
-    let past = &a.beyond[end];
-    let Some(k) = past.iter().position(|s| offset(on_wall(s).0) >= 0.0) else {
+    // The round's sections outwards, its own and then those past its end,
+    // and the first after the last whose contact on the wall is short of the
+    // plane.
+    let own = a.sections.len();
+    let past: Vec<&CircSection> = if end == 1 {
+        a.sections.iter().chain(&a.beyond[end]).collect()
+    } else {
+        a.sections.iter().rev().chain(&a.beyond[end]).collect()
+    };
+    let short = |s: &&CircSection| offset(on_wall(s).0) < 0.0;
+    let k = if short(&section) {
+        past[own..].iter().position(|s| !short(s)).map(|k| own + k)
+    } else {
+        past[..own].iter().rposition(short).map(|k| k + 1)
+    };
+    // A round that runs along the plane's far side for most of its length
+    // does not end on it.
+    let Some(k) = k.filter(|&k| 2 * k > own) else {
         return Ok(None);
     };
-    let before = if k == 0 { section } else { &past[k - 1] };
+    // The solve starts from the nearer of the two sections about the plane:
+    // a round's own stand well over a radius apart.
+    let gap = |s: &CircSection| offset(on_wall(s).0).abs();
+    let near = if gap(past[k]) < gap(past[k - 1]) {
+        past[k]
+    } else {
+        past[k - 1]
+    };
     let (fs, ws) = (topo.face(f)?.surface(), topo.face(wa)?.surface());
     let (Some(rest_f), Some(rest_w)) = (
-        Rest::of(fs, on_f(before).0, on_f(before).1, before.center),
-        Rest::of(ws, on_wall(before).0, on_wall(before).1, before.center),
+        Rest::of(fs, on_f(near).0, on_f(near).1, near.center),
+        Rest::of(ws, on_wall(near).0, on_wall(near).1, near.center),
     ) else {
         return Ok(None);
     };
@@ -355,17 +386,13 @@ fn end_carry(
         &rest_w,
         section.radius,
         plane,
-        (on_f(before).1, on_wall(before).1),
+        (on_f(near).1, on_wall(near).1),
     ) else {
         return Ok(None);
     };
     // A plane has no parameters of its own: the walk's are an affine frame
     // on it, read off three sections spread over those before, outwards.
-    let outward: Vec<&CircSection> = if end == 1 {
-        a.sections.iter().chain(past[..k].iter()).collect()
-    } else {
-        a.sections.iter().rev().chain(past[..k].iter()).collect()
-    };
+    let outward = &past[..k];
     let spread = [0, outward.len() / 2, outward.len().saturating_sub(1)];
     let from_sections = |side_f: bool, point: Point3, uv: (f64, f64)| {
         if !uv.0.is_nan() {
@@ -408,7 +435,7 @@ fn end_carry(
         if (s.center - last.center).length() <= 0.1 * last.radius {
             continue;
         }
-        on.push(s.clone());
+        on.push((*s).clone());
         if offset(on_f(s).0) > tol && offset(on_wall(s).0) > tol {
             break;
         }
@@ -419,9 +446,81 @@ fn end_carry(
     {
         return Ok(None);
     }
-    let mut sections: Vec<CircSection> = past[..k].to_vec();
+    // Nor do they lie just before it, where it is cut back.
+    let kept = past[..k.min(own)]
+        .iter()
+        .rposition(|s| k >= own || (s.center - last.center).length() > 0.1 * last.radius)
+        .map_or(0, |i| i + 1);
+    let mut sections: Vec<CircSection> = past[own.min(k)..k].iter().map(|&s| s.clone()).collect();
     sections.push(last);
-    Ok(Some(EndCarry { end, sections, on }))
+    Ok(Some(EndCarry {
+        end,
+        cut: own - kept,
+        sections,
+        on,
+    }))
+}
+
+/// Where `b`, a straight round meeting the walked round `a` at `junction`,
+/// reaches farther along the third edge than `a` carried to it does: `b`'s
+/// end, and how far along its spine to the section whose contact on its
+/// plane wall lies on `a`'s wall, on the third edge. `b` is then the round
+/// that runs on, and notches `a`'s wall, and `a` ends on it.
+fn straight_run_on(
+    topo: &Topology,
+    junction: &VertexJunction,
+    a: &Stripe,
+    b: &Stripe,
+    carry: &EndCarry,
+) -> Result<Option<(usize, Vec3)>, BlendError> {
+    let (FaceSurface::Cylinder(cylinder), [_, _]) = (&b.surface, b.sections.as_slice()) else {
+        return Ok(None);
+    };
+    let Some((f, wa, _)) = shared_and_walls(a, b) else {
+        return Ok(None);
+    };
+    let Some(reached) = carry.sections.last() else {
+        return Ok(None);
+    };
+    let vertex = topo.vertex(junction.vertex)?.point();
+    let end = usize::from(spine_ends_at(topo, b, vertex)?);
+    let section = &b.sections[end];
+    let from = if b.face1 == f { section.p2 } else { section.p1 };
+    let on_a = if a.face1 == f { reached.p2 } else { reached.p1 };
+    let wall = topo.face(wa)?.surface();
+    let tol = 1e-7 * section.radius.max(1.0);
+    let axis = cylinder.axis();
+    let Some(along) = line_meets_surface(wall, from, axis, 0.0, tol) else {
+        return Ok(None);
+    };
+    let run = axis * along;
+    let deeper = (from + run - vertex).length() > (on_a - vertex).length() + tol;
+    Ok((deeper && run.length() <= section.radius).then_some((end, run)))
+}
+
+/// `b`, a straight round, with its end `end` moved by `run` along its spine:
+/// its last section, and its contacts there.
+fn run_on_stripe(b: &Stripe, end: usize, run: Vec3) -> Result<Stripe, BlendError> {
+    let mut moved = b.clone();
+    let section = &mut moved.sections[end];
+    let ends = [section.p1, section.p2];
+    section.p1 = section.p1 + run;
+    section.p2 = section.p2 + run;
+    section.center = section.center + run;
+    for (contact, at) in [&mut moved.contact1, &mut moved.contact2]
+        .into_iter()
+        .zip(ends)
+    {
+        let (t0, t1) = contact.domain();
+        let (near, at_end) = contact_end_at(contact, at);
+        let points = if at_end {
+            vec![contact.evaluate(t0), near + run]
+        } else {
+            vec![near + run, contact.evaluate(t1)]
+        };
+        *contact = NurbsCurve::new(1, vec![t0, t0, t1, t1], points, vec![1.0, 1.0])?;
+    }
+    Ok(moved)
 }
 
 /// A stripe's ends carried on, the corners they meet, and whether no end is
@@ -436,7 +535,12 @@ fn carried_stripe(a: &Stripe, ends: &[Option<EndCarry>; 2]) -> Result<Option<Str
     if let Some(carry) = &ends[0] {
         sections.extend(carry.sections.iter().rev().cloned());
     }
-    sections.extend(a.sections.iter().cloned());
+    let cut_at = |end: usize| ends[end].as_ref().map_or(0, |carry| carry.cut);
+    let kept = cut_at(0)..a.sections.len().saturating_sub(cut_at(1));
+    let Some(own) = a.sections.get(kept).filter(|own| own.len() >= 2) else {
+        return Ok(None);
+    };
+    sections.extend(own.iter().cloned());
     if let Some(carry) = &ends[1] {
         sections.extend(carry.sections.iter().cloned());
     }
@@ -484,8 +588,7 @@ fn carried_stripe(a: &Stripe, ends: &[Option<EndCarry>; 2]) -> Result<Option<Str
 }
 
 /// Carry each walked round meeting a round along a plane wall at a corner,
-/// short of that wall, on to it (see the module docs), the stripes in
-/// `skip` left as they are. Returns the corners carried on. A corner where
+/// short of that wall or past it, on or back to it (see the module docs). Returns the corners carried on. A corner where
 /// either round could be carried on to the other's wall, a round whose
 /// ball never reaches the wall, or whose last section cannot be solved, is
 /// left as it was.
@@ -493,9 +596,9 @@ pub(super) fn carry_walked_rounds_to_junction_walls(
     topo: &Topology,
     plan: &FilletPlan,
     stripe_results: &mut [StripeResult],
-    skip: &HashSet<usize>,
 ) -> Result<HashSet<VertexId>, BlendError> {
     let mut ends: HashMap<usize, StripeEnds> = HashMap::new();
+    let mut runs: Vec<(VertexId, usize, usize, Vec3)> = Vec::new();
     for junction in &plan.junctions {
         if junction.classification != CornerClassification::Junction
             || junction.unselected_sharp_edges.len() != 1
@@ -518,20 +621,26 @@ pub(super) fn carry_walked_rounds_to_junction_walls(
         };
         let mut found = Vec::with_capacity(2);
         for (ia, ib) in [(i, j), (j, i)] {
-            if skip.contains(&ia) {
-                continue;
-            }
             let (a, b) = (&stripe_results[ia].stripe, &stripe_results[ib].stripe);
             if let Some(carry) = end_carry(topo, junction, a, b)? {
-                found.push((ia, carry));
+                found.push((ia, ib, carry));
             }
         }
         if found.len() != 1 {
             continue;
         }
-        let Some((ia, carry)) = found.pop() else {
+        let Some((ia, ib, carry)) = found.pop() else {
             continue;
         };
+        if let Some((end, run)) = straight_run_on(
+            topo,
+            junction,
+            &stripe_results[ia].stripe,
+            &stripe_results[ib].stripe,
+            &carry,
+        )? {
+            runs.push((junction.vertex, ib, end, run));
+        }
         let entry = ends
             .entry(ia)
             .or_insert_with(|| ([None, None], Vec::new(), true));
@@ -556,6 +665,11 @@ pub(super) fn carry_walked_rounds_to_junction_walls(
         stripe_results[index].stripe = stripe;
         carried.extend(vertices);
     }
+    for (vertex, index, end, run) in runs {
+        if carried.contains(&vertex) {
+            stripe_results[index].stripe = run_on_stripe(&stripe_results[index].stripe, end, run)?;
+        }
+    }
     Ok(carried)
 }
 
@@ -566,7 +680,6 @@ mod tests {
     use super::*;
     use crate::spine::Spine;
     use brepkit_math::curves2d::{Curve2D, Line2D};
-    use brepkit_math::nurbs::curve::NurbsCurve;
     use brepkit_math::vec::{Point2, Vec2};
     use brepkit_topology::edge::{Edge, EdgeCurve};
     use brepkit_topology::test_utils::make_unit_cube_manifold;
@@ -624,11 +737,13 @@ mod tests {
         let ends = [
             Some(EndCarry {
                 end: 0,
+                cut: 0,
                 sections: vec![section(-0.4), section(-0.7)],
                 on: vec![section(-1.0), section(-1.4)],
             }),
             Some(EndCarry {
                 end: 1,
+                cut: 0,
                 sections: vec![section(4.3), section(4.6)],
                 on: vec![section(5.0)],
             }),
