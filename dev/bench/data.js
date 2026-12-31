@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798718727189,
+  "lastUpdate": 1798722539908,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -14309,6 +14309,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 29067738,
             "range": "± 83875",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "3582cc1f17de69bd7c10869663ae4b432163db3a",
+          "message": "fix(fillet): round a ledge narrower than the round with its ends\n\nA ledge along a plate's edge, narrower than the round of its long edge,\nis used up: the ball rolls on the ledge's far edge. That round came out\nas a fitted spline band, though its arcs all lie on one cylinder, and\nthe cut of an edge across the ledge's end then failed on it. It is the\ncylinder now, where the far edge ends in the round's end sections.\n\nThe rounds were then refused as leaving nothing of the face they share,\nwhich is the ledge's end face. One round that uses the face up on its\nown may, with others running across it.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T05:04:47-08:00",
+          "tree_id": "a0ea325b1609d1e72af479606a7b62945abddea9",
+          "url": "https://github.com/Robokan/brepkit/commit/3582cc1f17de69bd7c10869663ae4b432163db3a"
+        },
+        "date": 1798722539218,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1024719,
+            "range": "± 1689",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1084339,
+            "range": "± 5349",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16165,
+            "range": "± 351",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 638657,
+            "range": "± 19667",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 23260637,
+            "range": "± 87374",
             "unit": "ns/iter"
           }
         ]
