@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798678804857,
+  "lastUpdate": 1798680111845,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -13121,6 +13121,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 28616329,
             "range": "± 176979",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "5bfc4e81779059fce71968bddf6187bd58b8368e",
+          "message": "fix(operations): round a rim that ends on two tighter rounds\n\nA round rim between a plane cap and a coaxial wall can end on two tighter\nrounds: the wall's own, down to a flat, and the one along the flat's top\nedge. Rounding the rim together with the two edges at each of its ends was\nrefused, as no ball of the wider radius rolls along the tighter rounds'\nedges.\n\nThe rim's round is now a torus that runs on to the edges the two rounds\nstart on, both rounds are cut square across there, and one patch at each\nend, tangent to all four faces round it, joins them.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-30T17:17:02-08:00",
+          "tree_id": "35c7e8a57bf265818cdba35bb22597033f0a8409",
+          "url": "https://github.com/Robokan/brepkit/commit/5bfc4e81779059fce71968bddf6187bd58b8368e"
+        },
+        "date": 1798680110489,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1273141,
+            "range": "± 5399",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1346503,
+            "range": "± 3173",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19496,
+            "range": "± 55",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 790650,
+            "range": "± 4201",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 29251580,
+            "range": "± 220795",
             "unit": "ns/iter"
           }
         ]
