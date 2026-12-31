@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798702983474,
+  "lastUpdate": 1798706019440,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -13823,6 +13823,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 28620487,
             "range": "± 65158",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "8856c1c95f8e7de391e068b92023c78979f8719e",
+          "message": "fix(operations): roll a round over the foot of a low wall\n\nA mold's sixty-four edges, rounded at 2 beside walls 1 high, now build.\n\n- operations (fillet_prism): where a wall is lower than the round, the ball\n  rests on the wall's foot, not on the wall run on past it.\n- operations (fillet_cut_refused): picked edges that run on smoothly from\n  each other are rounded together, not cut one from the other's result.\n- algo (fill_images_faces): sections of a tool reaching past a plane face\n  could enclose an area beside the face, kept as a piece of it.\n- algo (phase_ff): an elliptic rim lying in the other face's plane is that\n  pair's section, and a section's end stops on the corner the faces share.\n- algo (phase_ee): a crossing a file's digits past an end laid on the other\n  edge is that end.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T00:29:50-08:00",
+          "tree_id": "c3438bea6e035d553ce7054d067ccb42b2e083f3",
+          "url": "https://github.com/Robokan/brepkit/commit/8856c1c95f8e7de391e068b92023c78979f8719e"
+        },
+        "date": 1798706018727,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 787295,
+            "range": "± 7987",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 841685,
+            "range": "± 9294",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 12257,
+            "range": "± 120",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 504109,
+            "range": "± 14854",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 17979859,
+            "range": "± 679885",
             "unit": "ns/iter"
           }
         ]
