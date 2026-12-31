@@ -13,6 +13,11 @@
 //! to the third edge, meets `WA` along a curve and notches it, and `A` that
 //! ends on `B`; else the two meet as before.
 //!
+//! Where both walls are curved and both rounds walked, each is carried so
+//! to the other's wall. The one that reaches farther along the third edge
+//! notches the other's wall; where they reach it at one point they meet
+//! along a crease from there, and neither is notched.
+//!
 //! This carries `A` on past its end through the sections the ball rolls
 //! through there ([`Stripe::beyond`]), or back through its own, to the one
 //! whose contact on `WA` lies on `WB`'s plane, on the third edge, which is solved for exactly, the
@@ -31,7 +36,7 @@ use std::collections::{HashMap, HashSet};
 use brepkit_math::nurbs::curve::NurbsCurve;
 use brepkit_math::vec::{Point3, Vec3};
 use brepkit_topology::Topology;
-use brepkit_topology::face::FaceSurface;
+use brepkit_topology::face::{FaceId, FaceSurface};
 use brepkit_topology::vertex::VertexId;
 
 use crate::BlendError;
@@ -114,23 +119,54 @@ impl<'a> Rest<'a> {
     }
 }
 
+/// The wall of the round met, which the carried round ends on: a plane by
+/// its outward normal and level, or a curved surface with the sign of its
+/// outward side along its normal.
+enum Wall<'a> {
+    Plane(Vec3, f64),
+    Curved(&'a FaceSurface, f64),
+}
+
+impl<'a> Wall<'a> {
+    fn of(topo: &'a Topology, face: FaceId) -> Result<Self, BlendError> {
+        if let Some((normal, level)) = outward_plane(topo, face)? {
+            return Ok(Self::Plane(normal, level));
+        }
+        let face = topo.face(face)?;
+        let outward = if face.is_reversed() { -1.0 } else { 1.0 };
+        Ok(Self::Curved(face.surface(), outward))
+    }
+
+    /// How far `point` stands out from the wall.
+    fn offset(&self, point: Point3) -> Option<f64> {
+        match self {
+            Self::Plane(normal, level) => Some(normal.dot(to_vec(point)) - level),
+            Self::Curved(surface, outward) => {
+                let (u, v) = surface.project_point(point)?;
+                let normal = surface.normal(u, v).normalize().ok()?;
+                Some(outward * (point - surface.evaluate(u, v)?).dot(normal))
+            }
+        }
+    }
+}
+
 fn to_vec(p: Point3) -> Vec3 {
     Vec3::new(p.x(), p.y(), p.z())
 }
 
 /// The ball of `radius` resting on `f` and `wall` whose contact on `wall`
-/// lies on the plane `(n, level)`: its centre and its contacts on `f` and on
+/// lies on `to`: its centre and its contacts on `f` and on
 /// `wall`, each with its parameters on a curved face (none on a plane).
 /// Solved by Newton on the parameters of its contacts on the curved faces,
 /// from `seed_f` and `seed_w`, the ball resting on each face along its
 /// normal there. `None` where both faces are planes, or the solve does not
 /// settle within a radius of where it starts.
 #[allow(clippy::too_many_lines)]
-fn ball_on_plane(
+fn ball_on_wall(
     f: &Rest<'_>,
     wall: &Rest<'_>,
     radius: f64,
-    (n, level): (Vec3, f64),
+    to: &Wall<'_>,
     (seed_f, seed_w): ((f64, f64), (f64, f64)),
 ) -> Option<(Point3, Foot, Foot)> {
     // The unknowns: the parameters of the contact on each curved face.
@@ -183,7 +219,7 @@ fn ball_on_plane(
             None => wall.plane_reach(centre, radius)?.1,
         };
         let mut residual = residual;
-        residual.push(n.dot(to_vec(contact_w)) - level);
+        residual.push(to.offset(contact_w)?);
         let nan = (f64::NAN, f64::NAN);
         Some((
             centre,
@@ -192,7 +228,12 @@ fn ball_on_plane(
             residual,
         ))
     };
-    let tol = 1e-12 * radius.max(1.0);
+    // A curved wall's offset is read by projection.
+    let fine = match to {
+        Wall::Plane(..) => 1e-12,
+        Wall::Curved(..) => 1e-10,
+    };
+    let tol = fine * radius.max(1.0);
     let (start, ..) = ball(&x)?;
     for _ in 0..60 {
         let (centre, on_f, on_w, g) = ball(&x)?;
@@ -299,7 +340,7 @@ struct EndCarry {
     on: Vec<CircSection>,
 }
 
-/// How `a`'s end at `junction` is carried on to the plane wall of `b`, the
+/// How `a`'s end at `junction` is carried on to the wall of `b`, the
 /// round it meets there (see the module docs); `None` where it is not.
 #[allow(clippy::too_many_lines)]
 fn end_carry(
@@ -314,9 +355,7 @@ fn end_carry(
     let Some((f, wa, wb)) = shared_and_walls(a, b) else {
         return Ok(None);
     };
-    let Some(plane) = outward_plane(topo, wb)? else {
-        return Ok(None);
-    };
+    let to = Wall::of(topo, wb)?;
     let vertex = topo.vertex(junction.vertex)?.point();
     let end = usize::from(spine_ends_at(topo, a, vertex)?);
     let Some(section) = (if end == 1 {
@@ -341,9 +380,11 @@ fn end_carry(
             (s.p1, s.uv1)
         }
     };
-    let offset = |p: Point3| plane.0.dot(to_vec(p)) - plane.1;
+    let offset = |p: Point3| to.offset(p).unwrap_or(f64::NAN);
     let tol = 1e-7 * section.radius.max(1.0);
-    if offset(on_wall(section).0).abs() <= tol {
+    // Nor is a point that does not project on to the wall.
+    let at_end = offset(on_wall(section).0);
+    if at_end.is_nan() || at_end.abs() <= tol {
         return Ok(None);
     }
     // The round's sections outwards, its own and then those past its end,
@@ -381,11 +422,11 @@ fn end_carry(
     ) else {
         return Ok(None);
     };
-    let Some((centre, (uv_f, p_f), (uv_w, p_w))) = ball_on_plane(
+    let Some((centre, (uv_f, p_f), (uv_w, p_w))) = ball_on_wall(
         &rest_f,
         &rest_w,
         section.radius,
-        plane,
+        &to,
         (on_f(near).1, on_wall(near).1),
     ) else {
         return Ok(None);
@@ -465,7 +506,8 @@ fn end_carry(
 /// reaches farther along the third edge than `a` carried to it does: `b`'s
 /// end, and how far along its spine to the section whose contact on its
 /// plane wall lies on `a`'s wall, on the third edge. `b` is then the round
-/// that runs on, and notches `a`'s wall, and `a` ends on it.
+/// that runs on, and notches `a`'s wall, and `a` ends on it. Where `a`
+/// reaches farther and `b` ends past `a`'s wall, `b` is run back to it.
 fn straight_run_on(
     topo: &Topology,
     junction: &VertexJunction,
@@ -495,7 +537,12 @@ fn straight_run_on(
     };
     let run = axis * along;
     let deeper = (from + run - vertex).length() > (on_a - vertex).length() + tol;
-    Ok((deeper && run.length() <= section.radius).then_some((end, run)))
+    // Past the wall: back to it, where the carried round reaches farther and
+    // notches the wall `b` runs along. A contact ending a hair past an edge
+    // can neither split it nor leave it whole.
+    let back = run.dot(b.sections[1 - end].center - section.center) > 0.0 && run.length() > tol;
+    let most = if deeper { 1.0 } else { 0.1 };
+    Ok(((deeper || back) && run.length() <= most * section.radius).then_some((end, run)))
 }
 
 /// `b`, a straight round, with its end `end` moved by `run` along its spine:
@@ -588,7 +635,8 @@ fn carried_stripe(a: &Stripe, ends: &[Option<EndCarry>; 2]) -> Result<Option<Str
 }
 
 /// Carry each walked round meeting a round along a plane wall at a corner,
-/// short of that wall or past it, on or back to it (see the module docs). Returns the corners carried on. A corner where
+/// or another walked one along a curved wall, short of that wall or past it,
+/// on or back to it (see the module docs). Returns the corners carried on. A corner where
 /// either round could be carried on to the other's wall, a round whose
 /// ball never reaches the wall, or whose last section cannot be solved, is
 /// left as it was.
@@ -623,33 +671,45 @@ pub(super) fn carry_walked_rounds_to_junction_walls(
         for (ia, ib) in [(i, j), (j, i)] {
             let (a, b) = (&stripe_results[ia].stripe, &stripe_results[ib].stripe);
             if let Some(carry) = end_carry(topo, junction, a, b)? {
-                found.push((ia, ib, carry));
+                let plane = match shared_and_walls(a, b) {
+                    Some((_, _, wall)) => outward_plane(topo, wall)?.is_some(),
+                    None => false,
+                };
+                found.push((ia, ib, carry, plane));
             }
         }
-        if found.len() != 1 {
+        // One round carried on to a plane wall, or two walked ones each to
+        // the other's curved wall.
+        if found.iter().any(|&(.., plane)| plane) {
+            found.retain(|&(.., plane)| plane);
+            if found.len() != 1 {
+                continue;
+            }
+        } else if found.len() != 2 {
             continue;
         }
-        let Some((ia, ib, carry)) = found.pop() else {
-            continue;
-        };
-        if let Some((end, run)) = straight_run_on(
-            topo,
-            junction,
-            &stripe_results[ia].stripe,
-            &stripe_results[ib].stripe,
-            &carry,
-        )? {
-            runs.push((junction.vertex, ib, end, run));
+        if let [(ia, ib, carry, true)] = found.as_slice()
+            && let Some((end, run)) = straight_run_on(
+                topo,
+                junction,
+                &stripe_results[*ia].stripe,
+                &stripe_results[*ib].stripe,
+                carry,
+            )?
+        {
+            runs.push((junction.vertex, *ib, end, run));
         }
-        let entry = ends
-            .entry(ia)
-            .or_insert_with(|| ([None, None], Vec::new(), true));
-        let end = carry.end;
-        if entry.0[end].is_some() {
-            entry.2 = false;
+        for (ia, _, carry, _) in found {
+            let entry = ends
+                .entry(ia)
+                .or_insert_with(|| ([None, None], Vec::new(), true));
+            let end = carry.end;
+            if entry.0[end].is_some() {
+                entry.2 = false;
+            }
+            entry.0[end] = Some(carry);
+            entry.1.push(junction.vertex);
         }
-        entry.0[end] = Some(carry);
-        entry.1.push(junction.vertex);
     }
     let mut carried = HashSet::new();
     for (index, (stripe_ends, vertices, single)) in ends {

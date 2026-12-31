@@ -455,12 +455,23 @@ fn curve_meets_plane(
     (n, level): (Vec3, f64),
     near: Point3,
 ) -> Option<Point3> {
+    curve_meets(
+        curve,
+        &|p| n.dot(Vec3::new(p.x(), p.y(), p.z())) - level,
+        near,
+    )
+}
+
+/// Where `curve` crosses the wall points stand `offset` out from, as
+/// [`curve_meets_plane`].
+fn curve_meets(
+    curve: &brepkit_math::nurbs::curve::NurbsCurve,
+    offset: &dyn Fn(Point3) -> f64,
+    near: Point3,
+) -> Option<Point3> {
     const SAMPLES: usize = 256;
     let (t0, t1) = curve.domain();
-    let off = |t: f64| {
-        let p = curve.evaluate(t);
-        n.dot(Vec3::new(p.x(), p.y(), p.z())) - level
-    };
+    let off = |t: f64| offset(curve.evaluate(t));
     #[allow(clippy::cast_precision_loss)]
     let at = |k: usize| t0 + (t1 - t0) * (k as f64) / (SAMPLES as f64);
     let mut best: Option<Point3> = None;
@@ -8468,6 +8479,24 @@ fn plan_walked_junction_crossing(
             };
             (f_end, across)
         }
+        (FaceSurface::Nurbs(band), None) => {
+            let f_row = if a.face1 == f_source {
+                0
+            } else {
+                band.control_points().len().checked_sub(1)?
+            };
+            let f_side = crate::fillet_builder::band_side(band, f_row).ok()?;
+            let f_end = curve_meets(&f_side, &|p| off(p).unwrap_or(f64::NAN), af_end)?;
+            let across = fitted_crease(
+                |count| crease_points(&a.surface, &wall, s, f_end, count),
+                &a.surface,
+                &wall,
+            )?;
+            let EdgeCurve::NurbsCurve(across) = across else {
+                return None;
+            };
+            (f_end, across)
+        }
         _ => return None,
     };
 
@@ -8543,7 +8572,9 @@ fn plan_walked_junction_crossing(
     let slack = if plane.is_some() { tol } else { 1e-3 * radius };
     let crease = fitted_crease(
         |count| {
-            let points = crease_points(&a.surface, &b.surface, q, r_vertex, count)?;
+            // To the crossing itself, on both rounds: a contact's end taken
+            // as its vertex may stand off them by the vertex's tolerance.
+            let points = crease_points(&a.surface, &b.surface, q, r, count)?;
             points
                 .iter()
                 .all(|&point| {
@@ -8582,6 +8613,153 @@ fn plan_walked_junction_crossing(
         notch_reversed,
         wa_connector,
     })
+}
+
+/// Two rounds, one walked at least, that reach the third edge of their corner
+/// at one point `s`, there as they are or each carried on to the other's wall
+/// (see `fillet_builder::junction_carry`): they meet along one crease, from
+/// where their contacts on the face `F` they share cross (`q`) to `s`.
+struct EvenCrossing {
+    faces: [FaceId; 2],
+    f: FaceId,
+    /// Each round's section at the corner, its contact on `F`, and that
+    /// section's end on `F`.
+    sections: [EdgeId; 2],
+    f_contacts: [EdgeId; 2],
+    f_ends: [VertexId; 2],
+    /// Both sections' end on the third edge.
+    v_s: VertexId,
+    f_run: Vec<EdgeId>,
+    q: Point3,
+    crease: EdgeCurve,
+}
+
+/// Work out the crossing of two rounds, stripes `indices`, that reach their
+/// corner's third edge at one point (see [`EvenCrossing`]).
+fn plan_even_crossing(
+    topo: &Topology,
+    junction: &VertexJunction,
+    stripes: &[Stripe],
+    indices: [usize; 2],
+    support_faces: &[(FaceId, FaceId)],
+    stripe_faces: &[Option<FaceId>],
+) -> Option<EvenCrossing> {
+    let pair = [stripes.get(indices[0])?, stripes.get(indices[1])?];
+    if !pair
+        .iter()
+        .any(|s| matches!(s.surface, FaceSurface::Nurbs(_)))
+        || pair
+            .iter()
+            .any(|s| !matches!(s.surface, FaceSurface::Nurbs(_) | FaceSurface::Cylinder(_)))
+        || junction.unselected_sharp_edges.len() != 1
+        || junction.face_fan.len() != 3
+    {
+        return None;
+    }
+    let (f_source, _, _) = shared_and_walls(pair[0], pair[1])?;
+    let mut faces = Vec::with_capacity(2);
+    let mut shared = Vec::with_capacity(2);
+    let mut ends = Vec::with_capacity(2);
+    let mut found = Vec::with_capacity(2);
+    let mut radii = 0.0;
+    for (&index, stripe) in indices.iter().zip(pair) {
+        let face = (*stripe_faces.get(index)?)?;
+        let section = contact_section_at_vertex(junction.vertex, stripe, topo)?;
+        if !found.is_empty() && (section.radius - radii).abs() > TOL {
+            return None;
+        }
+        radii = section.radius;
+        let &(f1, f2) = support_faces.get(index)?;
+        let (f, on_f, on_wall) = if stripe.face1 == f_source {
+            (f1, section.p1, section.p2)
+        } else {
+            (f2, section.p2, section.p1)
+        };
+        let tol = 1e-6 * section.radius.max(1.0);
+        let (edge, v_f, v_s) = wire_edge_between(topo, face, on_f, on_wall, tol)?;
+        let contact = wire_neighbour_at(topo, face, edge, v_f)?;
+        if !in_outer_wire(topo, f, contact) {
+            return None;
+        }
+        faces.push(face);
+        shared.push(f);
+        ends.push((on_f, on_wall));
+        found.push((edge, contact, v_f, v_s));
+    }
+    let (f, v_s) = (shared[0], found[0].3);
+    if shared[1] != f || f == f_source || found[1].3 != v_s {
+        return None;
+    }
+    // A hole of `F` near the corner is not read here.
+    if !topo.face(f).ok()?.inner_wires().is_empty() {
+        return None;
+    }
+    let ((af_end, s), (bf_end, _)) = (ends[0], ends[1]);
+    let (a_contact, b_contact) = (found[0].1, found[1].1);
+    let q = contacts_crossing(topo, a_contact, b_contact, af_end + (bf_end - af_end) * 0.5)?;
+    let tol = 1e-6 * f64::max(radii, 1.0);
+    if (q - af_end).length() <= tol
+        || (q - bf_end).length() <= tol
+        || !cut_fits(topo, a_contact, q)
+        || !cut_fits(topo, b_contact, q)
+    {
+        return None;
+    }
+    let crease = fitted_crease(
+        |count| crease_points(&pair[0].surface, &pair[1].surface, q, s, count),
+        &pair[0].surface,
+        &pair[1].surface,
+    )?;
+    let f_run = wire_run_between(topo, f, (b_contact, found[1].2), (a_contact, found[0].2))?;
+    Some(EvenCrossing {
+        faces: [faces[0], faces[1]],
+        f,
+        sections: [found[0].0, found[1].0],
+        f_contacts: [a_contact, b_contact],
+        f_ends: [found[0].2, found[1].2],
+        v_s,
+        f_run,
+        q,
+        crease,
+    })
+}
+
+/// Build the crossing of two rounds along one crease (see [`EvenCrossing`]).
+fn apply_even_crossing(
+    topo: &mut Topology,
+    plan: &EvenCrossing,
+    registry: &mut BoundaryRegistry,
+) -> Result<(), BlendError> {
+    let vq = topo.add_vertex(Vertex::new(plan.q, TOL));
+    for k in 0..2 {
+        cut_edge_at(topo, plan.f_contacts[k], plan.f_ends[k], vq, plan.q)?;
+        for face in [plan.f, plan.faces[k]] {
+            topo.pcurves_mut().remove(plan.f_contacts[k], face);
+        }
+    }
+    let crease = topo.add_edge(Edge::new(vq, plan.v_s, plan.crease.clone()));
+    for k in 0..2 {
+        let from_f = topo.edge(plan.sections[k])?.start() == plan.f_ends[k];
+        replace_in_outer_wire(topo, plan.faces[k], plan.sections[k], &[(crease, from_f)])?;
+    }
+    drop_from_outer_wire(topo, plan.f, &plan.f_run)?;
+    for (face, vertices) in [
+        (plan.faces[0], &[vq, plan.v_s][..]),
+        (plan.faces[1], &[vq, plan.v_s][..]),
+        (plan.f, &[vq][..]),
+    ] {
+        for &vertex in vertices {
+            if !outer_wire_joins_at(topo, face, vertex)? {
+                return Err(BlendError::CornerFailure { vertex: plan.v_s });
+            }
+        }
+    }
+    for edge in plan.sections.into_iter().chain(plan.f_run.iter().copied()) {
+        if let Some(handle) = registry.handle_for_edge(edge) {
+            registry.retire(handle);
+        }
+    }
+    Ok(())
 }
 
 /// Build the crossing of two rounds of different radii at a corner (see
@@ -8686,8 +8864,9 @@ fn apply_junction_crossing(
 
 /// Build the crossing of every two rounds of different radii that meet at
 /// a corner of three faces and cross there (see [`JunctionCrossing`]), and
-/// of each walked round carried on to the plane wall of the round it meets
-/// at a corner in `carried`, and return the corners they close.
+/// of each walked round carried on to the wall of the round it meets at a
+/// corner in `carried`, or reaching the third edge where that one does at a
+/// corner not in `mitred`, and return the corners they close.
 ///
 /// # Errors
 /// [`BlendError::PlanningFailure`] where two such rounds cross and their
@@ -8702,6 +8881,7 @@ pub fn apply_junction_crossings(
     support_faces: &[(FaceId, FaceId)],
     stripe_faces: &[Option<FaceId>],
     carried: &std::collections::HashSet<VertexId>,
+    mitred: &std::collections::HashSet<VertexId>,
     registry: &mut BoundaryRegistry,
 ) -> Result<std::collections::HashSet<VertexId>, BlendError> {
     let mut closed = std::collections::HashSet::new();
@@ -8717,7 +8897,17 @@ pub fn apply_junction_crossings(
         let &[i, j] = indices.as_slice() else {
             continue;
         };
-        // A walked round carried on to the other round's plane wall.
+        // Two rounds that reach the third edge at one point, carried there or
+        // ending there as they are.
+        if (carried.contains(&junction.vertex) || !mitred.contains(&junction.vertex))
+            && let Some(plan) =
+                plan_even_crossing(topo, junction, stripes, [i, j], support_faces, stripe_faces)
+        {
+            apply_even_crossing(topo, &plan, registry)?;
+            closed.insert(junction.vertex);
+            continue;
+        }
+        // A round carried on to the other round's wall.
         let walked = carried
             .contains(&junction.vertex)
             .then_some([(i, j), (j, i)]);

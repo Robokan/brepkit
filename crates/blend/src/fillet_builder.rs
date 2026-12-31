@@ -1723,6 +1723,7 @@ impl<'a> FilletBuilder<'a> {
                 &stripe_support_faces,
                 &stripe_faces,
                 &carried_to_walls,
+                &miter_vertices,
                 &mut boundary_registry,
             )?;
             if carried_to_walls.iter().any(|vertex| !met.contains(vertex)) {

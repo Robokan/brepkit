@@ -1,9 +1,10 @@
-//! Two top edges of a lofted plate rounded together, a straight one on an
-//! upright plane wall and a B-spline one on a wall that leans.
+//! Top edges of a lofted plate rounded together: a straight one on an
+//! upright plane wall and two B-spline ones on walls that lean.
 //!
-//! The rounds reach the edge between the two walls at different depths. The
-//! one that reaches farther runs on to the other wall and notches it, and
-//! the other ends on it.
+//! Two rounds meeting reach the edge between their walls at different
+//! depths. The one that reaches farther runs on to the other wall and
+//! notches it, and the other ends on it. Where they reach it at one point
+//! they meet along a crease from there.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use brepkit_math::mat::Mat4;
@@ -38,9 +39,10 @@ fn side(lean: f64) -> [(f64, f64); 5] {
     ]
 }
 
-/// The outline at height `z`: a straight side and two B-splines to a tip.
-fn outline(topo: &mut Topology, z: f64, lean: f64) -> FaceId {
-    let half = |s: f64| side(lean).map(|(x, y)| Point3::new(s * x, y, z));
+/// The outline at height `z`, moved by `skew` along its straight side: that
+/// side and two B-splines to a tip.
+fn outline(topo: &mut Topology, z: f64, (lean, skew): (f64, f64)) -> FaceId {
+    let half = |s: f64| side(lean).map(|(x, y)| Point3::new(s * x + skew, y, z));
     let left = half(-1.0);
     let mut right = half(1.0);
     right.reverse();
@@ -56,15 +58,19 @@ fn outline(topo: &mut Topology, z: f64, lean: f64) -> FaceId {
     make_planar_face_from_wire(topo, wire).unwrap()
 }
 
-/// The plate, its foot set out by `lean` all round but on the straight side.
-fn plate(topo: &mut Topology, lean: f64) -> SolidId {
-    let faces = [outline(topo, 0.0, lean), outline(topo, HEIGHT, 0.0)];
+/// The plate, its foot set out by `lean` all round but on the straight
+/// side, and moved by `skew` along that.
+fn plate(topo: &mut Topology, (lean, skew): (f64, f64)) -> SolidId {
+    let faces = [
+        outline(topo, 0.0, (lean, skew)),
+        outline(topo, HEIGHT, (0.0, 0.0)),
+    ];
     loft(topo, &faces).unwrap()
 }
 
-/// Its top's straight edge, and the B-spline one on the side where `x` has
-/// the sign of `left`.
-fn picks(topo: &Topology, solid: SolidId, left: f64) -> [EdgeId; 2] {
+/// Its top's straight edge, then the B-splines where `x` has the sign of
+/// `left` and where it has not.
+fn picks(topo: &Topology, solid: SolidId, left: f64) -> [EdgeId; 3] {
     let ends = |e: EdgeId| {
         let e = topo.edge(e).unwrap();
         [e.start(), e.end()].map(|v| topo.vertex(v).unwrap().point())
@@ -78,65 +84,95 @@ fn picks(topo: &Topology, solid: SolidId, left: f64) -> [EdgeId; 2] {
     [
         *top.iter().find(|&&e| across(e).abs() < 1.0).unwrap(),
         *top.iter().find(|&&e| across(e) > 1.0).unwrap(),
+        *top.iter().find(|&&e| across(e) < -1.0).unwrap(),
     ]
 }
 
-/// The volume both rounds of radius `r` take: at each depth, the
-/// parallelogram where the strips they take along their walls cross.
-fn shared(lean: f64, r: f64) -> f64 {
-    // The B-spline's direction off the straight side at their corner.
+/// The left B-spline's unit direction at its tip, or at its other end.
+fn direction(tip: bool) -> (f64, f64) {
     let points = side(0.0).map(|(x, y)| Point3::new(-x, y, 0.0));
     let curve = interpolate(&points, 3).unwrap();
-    let along = curve.derivatives(curve.domain().1, 1)[1];
-    let turn = along.y().abs() / along.length();
-    // How far the leaning wall runs out for each unit down, square to it.
-    let slope = lean * turn / HEIGHT;
-    let square = slope.hypot(1.0);
-    let deep = r * (1.0 - slope / square).min(1.0);
+    let (t0, t1) = curve.domain();
+    let along = curve.derivatives(if tip { t0 } else { t1 }, 1)[1];
+    (along.x() / along.length(), along.y() / along.length())
+}
+
+/// The volume two rounds of radius `r` both take at a corner whose top edges
+/// cross at an angle of this sine: at each depth, the parallelogram where the
+/// strips they take along their walls cross. A wall's slope is how far it
+/// runs out for each unit down, square to its top edge.
+fn shared(slopes: [f64; 2], sine: f64, r: f64) -> f64 {
+    let deep = slopes
+        .map(|m| r * (1.0 - m / m.hypot(1.0)))
+        .into_iter()
+        .fold(f64::INFINITY, f64::min);
     let count = 20_000;
     let step = deep / f64::from(count);
     (0..count)
         .map(|k| {
             let z = (f64::from(k) + 0.5) * step;
             let ball = (r * r - (r - z) * (r - z)).sqrt();
-            (r - ball) * (r * (square - slope) - ball + slope * z) / turn * step
+            let strips = slopes.map(|m| r * (m.hypot(1.0) - m) - ball + m * z);
+            strips[0] * strips[1] / sine * step
         })
         .sum()
 }
 
-/// Rounds both edges, alone and together, at several leans and radii.
-fn check(pose: &str) {
+/// The plate leaning by `lean`, posed, and its picks.
+fn posed(topo: &mut Topology, pose: &str, lean: (f64, f64)) -> (SolidId, [EdgeId; 3]) {
     let turn = Mat4::translation(30.0, -20.0, 5.0) * Mat4::rotation_z(0.7) * Mat4::rotation_x(1.1);
-    for lean in [0.02, 0.13, 0.5, 2.0, -0.02, -0.13, -0.5] {
+    let solid = plate(topo, lean);
+    let picked = picks(topo, solid, -1.0);
+    match pose {
+        "turned" => {
+            transform_solid(topo, solid, &turn).unwrap();
+            (solid, picked)
+        }
+        "mirrored" => {
+            let (from, normal) = (Point3::new(0.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0));
+            let image = mirror(topo, solid, from, normal).unwrap();
+            let picked = picks(topo, image, 1.0);
+            (image, picked)
+        }
+        _ => (solid, picked),
+    }
+}
+
+/// The volume rounding `set` takes off, checked to leave a valid solid of
+/// `faces` faces.
+fn taken(topo: &Topology, solid: SolidId, set: &[EdgeId], r: f64, faces: usize, at: &str) -> f64 {
+    let whole = solid_volume(topo, solid, 1e-3).unwrap();
+    let mut topo = topo.clone();
+    let made = fillet_v2(&mut topo, solid, set, r)
+        .unwrap_or_else(|e| panic!("{at}, {} edges: {e}", set.len()));
+    assert!(made.failed.is_empty(), "{at}: {:?}", made.failed);
+    assert!(
+        validate_solid(&topo, made.solid).unwrap().is_valid(),
+        "{at}"
+    );
+    assert_eq!(
+        solid_faces(&topo, made.solid).unwrap().len(),
+        faces,
+        "{at}, {} edges",
+        set.len()
+    );
+    whole - solid_volume(&topo, made.solid, 1e-3).unwrap()
+}
+
+/// The straight edge and the left B-spline, at several leans and radii.
+fn check_line_and_spline(pose: &str) {
+    let sine = direction(false).1.abs();
+    // The least leans end a contact within a file's digits of the third edge.
+    let nearly_upright = [0.0005, 0.0015, 0.003, -0.0005, -0.001];
+    let leaning = [0.02, 0.13, 0.5, 2.0, -0.02, -0.13, -0.5];
+    for lean in nearly_upright.into_iter().chain(leaning) {
         for r in [0.4, 1.0] {
             let at = format!("{pose}, lean {lean}, r {r}");
             let mut topo = Topology::new();
-            let mut solid = plate(&mut topo, lean);
-            let mut picked = picks(&topo, solid, -1.0);
-            match pose {
-                "turned" => transform_solid(&mut topo, solid, &turn).unwrap(),
-                "mirrored" => {
-                    let (from, normal) = (Point3::new(0.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0));
-                    solid = mirror(&mut topo, solid, from, normal).unwrap();
-                    picked = picks(&topo, solid, 1.0);
-                }
-                _ => {}
-            }
-            let whole = solid_volume(&topo, solid, 1e-3).unwrap();
-            let taken = |set: &[EdgeId], faces: usize| {
-                let mut topo = topo.clone();
-                let made = fillet_v2(&mut topo, solid, set, r)
-                    .unwrap_or_else(|e| panic!("{at}, {} edges: {e}", set.len()));
-                assert!(made.failed.is_empty(), "{at}: {:?}", made.failed);
-                assert!(
-                    validate_solid(&topo, made.solid).unwrap().is_valid(),
-                    "{at}"
-                );
-                assert_eq!(solid_faces(&topo, made.solid).unwrap().len(), faces, "{at}");
-                whole - solid_volume(&topo, made.solid, 1e-3).unwrap()
-            };
-            let both = taken(&picked[..1], 6) + taken(&picked[1..], 6) - taken(&picked, 7);
-            let want = shared(lean, r);
+            let (solid, [line, spline, _]) = posed(&mut topo, pose, (lean, 0.0));
+            let off = |set: &[EdgeId], faces| taken(&topo, solid, set, r, faces, &at);
+            let both = off(&[line], 6) + off(&[spline], 6) - off(&[line, spline], 7);
+            let want = shared([0.0, lean * sine / HEIGHT], sine, r);
             assert!(
                 (both - want).abs() < 0.01 * want,
                 "{at}: the rounds share {both}, not {want}"
@@ -145,17 +181,75 @@ fn check(pose: &str) {
     }
 }
 
-#[test]
-fn as_built() {
-    check("as built");
+/// The two B-splines, meeting at the tip, and all three edges, the walls at
+/// the tip leaning alike and not.
+fn check_tip(pose: &str) {
+    let (x, y) = direction(true);
+    for lean in [
+        (0.13, 0.0),
+        (2.0, 0.0),
+        (-0.13, 0.0),
+        (0.13, 0.05),
+        (0.5, 0.5),
+        (-0.2, 0.3),
+        (0.0, -0.4),
+    ] {
+        for r in [0.4, 1.0] {
+            let at = format!("{pose}, lean {lean:?}, r {r}");
+            let mut topo = Topology::new();
+            let (solid, [line, left, right]) = posed(&mut topo, pose, lean);
+            let off = |set: &[EdgeId], faces| taken(&topo, solid, set, r, faces, &at);
+            let alone = off(&[left], 6) + off(&[right], 6);
+            let pair = off(&[left, right], 7);
+            let both = alone - pair;
+            // The walls' normals at the tip are (-|y|, |x|) and (|y|, |x|).
+            let slope = |s: f64| (lean.0 * x.abs() + s * lean.1 * y.abs()) / HEIGHT;
+            let want = shared([slope(-1.0), slope(1.0)], 2.0 * (x * y).abs(), r);
+            assert!(
+                (both - want).abs() < 0.02 * want,
+                "{at}: the rounds share {both}, not {want}"
+            );
+            // The straight edge meets each of them as it meets it alone.
+            let straight = off(&[line], 6);
+            let corners: f64 = [left, right]
+                .into_iter()
+                .map(|spline| straight + off(&[spline], 6) - off(&[line, spline], 7))
+                .sum();
+            let all = off(&[line, left, right], 8);
+            assert!(
+                (pair + straight - corners - all).abs() < 1e-3 * r.powi(3),
+                "{at}: all three take {all}"
+            );
+        }
+    }
 }
 
 #[test]
-fn turned() {
-    check("turned");
+fn line_and_spline_as_built() {
+    check_line_and_spline("as built");
 }
 
 #[test]
-fn mirrored() {
-    check("mirrored");
+fn line_and_spline_turned() {
+    check_line_and_spline("turned");
+}
+
+#[test]
+fn line_and_spline_mirrored() {
+    check_line_and_spline("mirrored");
+}
+
+#[test]
+fn tip_as_built() {
+    check_tip("as built");
+}
+
+#[test]
+fn tip_turned() {
+    check_tip("turned");
+}
+
+#[test]
+fn tip_mirrored() {
+    check_tip("mirrored");
 }
