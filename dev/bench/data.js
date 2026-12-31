@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798699344278,
+  "lastUpdate": 1798702983474,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -13769,6 +13769,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 22852949,
             "range": "± 121240",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "564841976637fa864ae4fcd5db4c4c885cb0bdcb",
+          "message": "fix(operations): let two rounds use up the strip between them\n\nRounds cut together were refused when nothing was left of a face beside two\nof them. That is right where they meet at the face's corners, but two edges\napart across a strip narrower than both rounds may use it up: the second\npivots on the first's contact. A fillet that was right before the check came\nin was refused by it.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-30T23:38:02-08:00",
+          "tree_id": "c1da0fd5c92c8c790c3642d0de63cb242a6bc7ce",
+          "url": "https://github.com/Robokan/brepkit/commit/564841976637fa864ae4fcd5db4c4c885cb0bdcb"
+        },
+        "date": 1798702982233,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1239760,
+            "range": "± 4550",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1312937,
+            "range": "± 9816",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19219,
+            "range": "± 27",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 782003,
+            "range": "± 4210",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 28620487,
+            "range": "± 65158",
             "unit": "ns/iter"
           }
         ]
