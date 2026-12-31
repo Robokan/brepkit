@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798724885857,
+  "lastUpdate": 1798729876855,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -14471,6 +14471,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 23471980,
             "range": "± 25563",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "6b2964824b10e579f5f850496080c31700741a91",
+          "message": "fix(algo): cut a tool's corner out at an edge a file holds loosely\n\nA file may hold an edge off its faces, with the distance recorded as the\nedge's tolerance. A tool's corner that met a B-spline wall at such an\nedge fell back to a mesh boolean: the section ended at the vertex the\nedge is split at, off its own curve, and the pieces did not close.\n\nThe section is now held to that vertex and the result's edges take the\ngap there as their tolerance. A tool edge running beside the loose edge\nwithin its tolerance no longer splits the face, and a section is not\nsplit at its own end.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T07:07:04-08:00",
+          "tree_id": "6b80f35c5d6c18af8c3efbdd03a557d3fb95b24b",
+          "url": "https://github.com/Robokan/brepkit/commit/6b2964824b10e579f5f850496080c31700741a91"
+        },
+        "date": 1798729875786,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 771716,
+            "range": "± 8987",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 827686,
+            "range": "± 50011",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 12218,
+            "range": "± 175",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 508619,
+            "range": "± 5928",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 18025183,
+            "range": "± 119426",
             "unit": "ns/iter"
           }
         ]
