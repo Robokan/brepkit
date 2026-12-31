@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798729876855,
+  "lastUpdate": 1798733464728,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -14525,6 +14525,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 18025183,
             "range": "± 119426",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "ecf89a63a30121f2e030618f73521ff040b01e42",
+          "message": "fix(algo): keep a tool edge that hugs a spline wall and runs off it\n\n6b296482 held every edge on a B-spline face to an absolute ceiling, which\ndropped one that lies on its wall and leaves it by an end; a cut that was\nexact before fell back to a mesh. The ceiling now holds between the\nedge's ends, where a tool's edge bulging past the wall stands off it.\n\nThe rule for tool edges beside a loose edge goes: nothing needs it once a\nsection is not split at its own end. A rod halved through the four\nvertices of its rims, exact since 6b296482, gets its test.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T08:07:23-08:00",
+          "tree_id": "4f46928dca87e61573e08867c58cb345ead05b3a",
+          "url": "https://github.com/Robokan/brepkit/commit/ecf89a63a30121f2e030618f73521ff040b01e42"
+        },
+        "date": 1798733463789,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 785025,
+            "range": "± 7578",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 824083,
+            "range": "± 4731",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 12461,
+            "range": "± 53",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 496333,
+            "range": "± 14366",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 17569627,
+            "range": "± 104907",
             "unit": "ns/iter"
           }
         ]
