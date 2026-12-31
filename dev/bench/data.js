@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798722539908,
+  "lastUpdate": 1798723126798,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -14363,6 +14363,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 23260637,
             "range": "± 87374",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "85c2ba62da1ae5c4501501ee9b7b15709b5dec51",
+          "message": "docs(buzzcad): record the ledge fillet, sync the corpus\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T05:14:17-08:00",
+          "tree_id": "9fd5e670239166c255d650af21547f33e1127cb5",
+          "url": "https://github.com/Robokan/brepkit/commit/85c2ba62da1ae5c4501501ee9b7b15709b5dec51"
+        },
+        "date": 1798723125534,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 956665,
+            "range": "± 21494",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1022546,
+            "range": "± 14629",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 14316,
+            "range": "± 445",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 599409,
+            "range": "± 3513",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 21137669,
+            "range": "± 78927",
             "unit": "ns/iter"
           }
         ]
