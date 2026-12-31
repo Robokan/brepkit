@@ -131,7 +131,8 @@ pub fn fillet_cutting_refused(
 /// Whether each face of `solid` beside two or more of `edges` still has a
 /// face of `result` on its surface. Rounds that each fit but together leave
 /// nothing of the face between them overrun each other, which the walking
-/// engine refuses.
+/// engine refuses. Just two that share no end may use up the strip between
+/// them: the second pivots on the first's contact, or they meet in a crease.
 fn shared_faces_stay(
     topo: &Topology,
     solid: SolidId,
@@ -140,16 +141,26 @@ fn shared_faces_stay(
 ) -> Result<bool, OperationsError> {
     use brepkit_topology::explorer::{edge_to_face_map, solid_faces};
     let uses = edge_to_face_map(topo, solid)?;
-    let mut beside: HashMap<FaceId, usize> = HashMap::new();
-    for edge in edges {
+    let mut beside: HashMap<FaceId, Vec<EdgeId>> = HashMap::new();
+    for &edge in edges {
         for &face in uses.get(&edge.index()).into_iter().flatten() {
-            *beside.entry(face).or_default() += 1;
+            beside.entry(face).or_default().push(edge);
         }
     }
     let kept = solid_faces(topo, result)?;
-    for (face, count) in beside {
-        if count < 2 {
-            continue;
+    for (face, picked) in beside {
+        match picked[..] {
+            [] | [_] => continue,
+            [a, b] => {
+                let (a, b) = (topo.edge(a)?, topo.edge(b)?);
+                if ![b.start(), b.end()]
+                    .iter()
+                    .any(|end| [a.start(), a.end()].contains(end))
+                {
+                    continue;
+                }
+            }
+            _ => {}
         }
         let surface = topo.face(face)?.surface();
         let mut stays = false;
@@ -319,5 +330,48 @@ fn cut_tool(
             Some(tool) => Ok(Some(tool)),
             None => crate::fillet_arc_sector::sector_tool(topo, solid, edge, radius),
         },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+
+    use brepkit_topology::Topology;
+
+    use super::*;
+    use crate::primitives::make_box;
+
+    /// A slab's top gone from the result: right where it is a strip used up
+    /// by the rounds of two edges apart, but not where the rounds' edges meet
+    /// at its corners.
+    #[test]
+    fn only_two_edges_apart_may_use_up_the_face_between_them() {
+        let mut topo = Topology::new();
+        let slab = make_box(&mut topo, 1.5, 10.0, 5.0).unwrap();
+        let less = make_box(&mut topo, 1.5, 10.0, 4.0).unwrap();
+        let top: Vec<EdgeId> = brepkit_topology::explorer::solid_edges(&topo, slab)
+            .unwrap()
+            .into_iter()
+            .filter(|&e| {
+                let edge = topo.edge(e).unwrap();
+                [edge.start(), edge.end()]
+                    .iter()
+                    .all(|&v| topo.vertex(v).unwrap().point().z() > 4.5)
+            })
+            .collect();
+        let meet = |a: EdgeId, b: EdgeId| {
+            let (a, b) = (topo.edge(a).unwrap(), topo.edge(b).unwrap());
+            [b.start(), b.end()]
+                .iter()
+                .any(|end| [a.start(), a.end()].contains(end))
+        };
+        let first = top[0];
+        let far = *top[1..].iter().find(|&&e| !meet(first, e)).unwrap();
+        let beside = *top[1..].iter().find(|&&e| meet(first, e)).unwrap();
+        assert!(shared_faces_stay(&topo, slab, &[first, far], less).unwrap());
+        assert!(!shared_faces_stay(&topo, slab, &[first, beside], less).unwrap());
+        assert!(!shared_faces_stay(&topo, slab, &top, less).unwrap());
+        assert!(shared_faces_stay(&topo, slab, &top, slab).unwrap());
     }
 }
