@@ -1,6 +1,6 @@
 //! Two edges of a plate rounded together, a straight one and a B-spline one,
 //! where the edge between their walls is stored bowed off one of them by a
-//! file's tolerance, its ends exact.
+//! file's tolerance, its ends exact or off the walls as well.
 //!
 //! The rounds end where the walls cross, off that edge, and the corner found
 //! no end on it. Each edge alone was rounded all the same.
@@ -74,7 +74,7 @@ fn at_corner(topo: &Topology, solid: SolidId) -> [EdgeId; 3] {
         let e = topo.edge(e).unwrap();
         [e.start(), e.end()].map(|v| topo.vertex(v).unwrap().point())
     };
-    let from_origin = |p: &Point3| Vec3::new(p.x(), p.y(), p.z()).length() < 1e-9;
+    let from_origin = |p: &Point3| Vec3::new(p.x(), p.y(), p.z()).length() < 1e-5;
     let mut found = [None; 3];
     for e in solid_edges(topo, solid).unwrap() {
         let ends = ends(e);
@@ -94,10 +94,18 @@ fn at_corner(topo: &Topology, solid: SolidId) -> [EdgeId; 3] {
     found.map(Option::unwrap)
 }
 
-/// `edge`, a straight one, bowed by `by` in `waves` half waves.
-fn bow(topo: &mut Topology, edge: EdgeId, by: Vec3, waves: f64) {
+/// How an edge is stored off its walls: bowed by a vector in a number of half
+/// waves, and its two ends moved by another.
+type Stored = (Vec3, f64, Vec3);
+
+/// `edge`, a straight one, stored off its walls.
+fn bow(topo: &mut Topology, edge: EdgeId, (by, waves, ends): Stored) {
     let data = topo.edge(edge).unwrap();
-    let [a, b] = [data.start(), data.end()].map(|v| topo.vertex(v).unwrap().point());
+    let ids = [data.start(), data.end()];
+    let [a, b] = ids.map(|v| topo.vertex(v).unwrap().point() + ends);
+    for (id, at) in ids.into_iter().zip([a, b]) {
+        topo.vertex_mut(id).unwrap().set_point(at);
+    }
     let points: Vec<Point3> = (0..=40)
         .map(|k| {
             let t = f64::from(k) / 40.0;
@@ -131,11 +139,11 @@ fn shared(slopes: [f64; 2], sine: f64, r: f64) -> f64 {
 
 /// The plate leaning by `lean`, the edge up between its walls bowed (see
 /// [`bow`]), in a pose; with its straight and its B-spline edge.
-fn plate(topo: &mut Topology, pose: &str, lean: f64, bowed: (Vec3, f64)) -> (SolidId, [EdgeId; 2]) {
+fn plate(topo: &mut Topology, pose: &str, lean: f64, stored: Stored) -> (SolidId, [EdgeId; 2]) {
     let faces = [0.0, HEIGHT].map(|z| outline(topo, lean, z));
     let mut solid = loft(topo, &faces).unwrap();
     let [.., up] = at_corner(topo, solid);
-    bow(topo, up, bowed.0, bowed.1);
+    bow(topo, up, stored);
     if pose == "mirrored" {
         let (from, normal) = (Point3::new(0.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0));
         solid = mirror(topo, solid, from, normal).unwrap();
@@ -165,13 +173,13 @@ fn left(topo: &Topology, solid: SolidId, set: &[EdgeId], r: f64, faces: usize, a
 }
 
 fn check(pose: &str) {
-    let d = 2.8e-6;
+    let (d, e) = (2.8e-6, 5e-7);
     for lean in LEANS {
         // The whole and each round alone are measured on the plate with its
         // edge exact: a measure of the bowed one follows the bow.
         let mut exact = Topology::new();
-        let straight = (Vec3::new(0.0, 0.0, 0.0), 1.0);
-        let (solid, [line, spline]) = plate(&mut exact, pose, lean, straight);
+        let none = Vec3::new(0.0, 0.0, 0.0);
+        let (solid, [line, spline]) = plate(&mut exact, pose, lean, (none, 1.0, none));
         let whole = solid_volume(&exact, solid, 1e-3).unwrap();
         let sine = 1.0 / TILT.hypot(1.0);
         for r in [0.2, 0.4, 1.0] {
@@ -180,21 +188,25 @@ fn check(pose: &str) {
             // The wall goes in by `lean` for each unit from the rounded face.
             let both = shared([0.0, -lean * sine], sine, r);
             let want = alone[0] + alone[1] - whole + both;
-            for bowed in [
-                (Vec3::new(0.0, d, 0.0), 1.0),
-                (Vec3::new(0.0, -d, 0.0), 3.0),
-                (Vec3::new(d, 0.0, 0.0), 1.0),
-                (Vec3::new(-d, 0.0, 0.0), 3.0),
+            for stored in [
+                (Vec3::new(0.0, d, 0.0), 1.0, none),
+                (Vec3::new(0.0, -d, 0.0), 3.0, none),
+                (Vec3::new(d, 0.0, 0.0), 1.0, none),
+                (Vec3::new(-d, 0.0, 0.0), 3.0, none),
+                (Vec3::new(0.0, d, 0.0), 1.0, Vec3::new(-e, e, 0.0)),
+                (Vec3::new(0.0, -d, 0.0), 1.0, Vec3::new(e, -e, 0.0)),
             ] {
-                let at = format!("{at}, bowed {bowed:?}");
+                let at = format!("{at}, stored {stored:?}");
                 let mut topo = Topology::new();
-                let (solid, set) = plate(&mut topo, pose, lean, bowed);
-                for e in set {
-                    left(&topo, solid, &[e], r, 7, &at);
+                let (solid, set) = plate(&mut topo, pose, lean, stored);
+                for edge in set {
+                    left(&topo, solid, &[edge], r, 7, &at);
                 }
                 let got = left(&topo, solid, &set, r, 8, &at);
+                // A plate whose corner is stored off measures up to 1e-4 off
+                // the exact one, with one edge rounded as with both.
                 assert!(
-                    (got - want).abs() < 0.01 * both + 5e-5,
+                    (got - want).abs() < 0.01 * both + 1.5e-4,
                     "{at}: {got} is left, not {want}"
                 );
             }

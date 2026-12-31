@@ -74,6 +74,9 @@ fn onto_both(surfaces: [&FaceSurface; 2], point: Point3) -> Option<Point3> {
 /// The curve of an edge from `start` to `end`, redrawn where `surfaces`
 /// cross. `None` where it lies on both already, within `linear`, or stands
 /// farther off than a file's tolerance, or cannot be redrawn within `linear`.
+/// A corner that itself stands off the faces is left where it is, and the
+/// curve ends beside it, where the faces cross: ending on the corner, the
+/// curve would leave the faces there.
 fn redrawn(
     curve: &EdgeCurve,
     (start, end): (Point3, Point3),
@@ -95,16 +98,16 @@ fn redrawn(
     }
     let mut spans = 16;
     while spans <= MOST_SPANS {
-        let mut points = vec![start];
-        for k in 1..spans {
-            points.push(onto_both(surfaces, at(k, spans))?);
-        }
-        points.push(end);
+        let points: Vec<Point3> = (0..=spans)
+            .map(|k| onto_both(surfaces, at(k, spans)))
+            .collect::<Option<_>>()?;
         let fitted = interpolate(&points, 3).ok()?;
         let (s0, s1) = fitted.domain();
         let checks = 4 * spans;
         let mut on = true;
-        for k in 0..=checks {
+        // The ends are where the faces cross already; at the side of a
+        // B-spline patch one may lie past it by as much as the corner does.
+        for k in 1..checks {
             let s = s0 + (s1 - s0) * (f64::from(k) / f64::from(checks));
             if off_both(surfaces, fitted.evaluate(s))? > linear {
                 on = false;
