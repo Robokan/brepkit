@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798686429059,
+  "lastUpdate": 1798688610823,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -13499,6 +13499,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 17069431,
             "range": "± 612100",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "2abaaacf6ef07d00c448c8e76af24379c17540e2",
+          "message": "fix(blend): bare a block's side where a round runs on over its top\n\nA wall that steps down under a block, the block's top higher than the\nround's contact, was refused: the foot crosses the contact once and ends\nover the round. The wall's outline crosses itself there, and what lies past\nthe crossing is the block's own side, bared by the round. It is now a face\nof its own, turned about.\n\nTwo rounds that meet smoothly over such a block ended on an edge shorter\nthan they reach down, and a patch of no area was left between them. It is\nfolded away.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-30T19:39:13-08:00",
+          "tree_id": "2bf52b128d2794f4229d8767fba9239c03e508f6",
+          "url": "https://github.com/Robokan/brepkit/commit/2abaaacf6ef07d00c448c8e76af24379c17540e2"
+        },
+        "date": 1798688609823,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1008543,
+            "range": "± 3483",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1072711,
+            "range": "± 1338",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16419,
+            "range": "± 916",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 630460,
+            "range": "± 1854",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 23207181,
+            "range": "± 82352",
             "unit": "ns/iter"
           }
         ]
