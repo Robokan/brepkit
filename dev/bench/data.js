@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798690531628,
+  "lastUpdate": 1798693270724,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -13607,6 +13607,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 23311207,
             "range": "± 130652",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "1c28c4674f181d3dc345e73b86570e19fc1f9886",
+          "message": "fix(topology): read only a short piece from vertices off its curve\n\nThe reading added for a piece 0.07 long, its vertices 2e-3 off the curve,\ntook any piece whose vertices stood within 1e-2 of it. A boolean's own\npieces, 2 to 50 long on a traced intersection, were read so too, and a fuse\nof two B-spline bodies that built exactly fell back to a mesh. The piece\nmust now be under 1 long.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-30T20:56:05-08:00",
+          "tree_id": "7d831b9b206097a9695e0e8c1d961863b718aef4",
+          "url": "https://github.com/Robokan/brepkit/commit/1c28c4674f181d3dc345e73b86570e19fc1f9886"
+        },
+        "date": 1798693269987,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1271902,
+            "range": "± 12862",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1341521,
+            "range": "± 3644",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19368,
+            "range": "± 40",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 793428,
+            "range": "± 4279",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 29391388,
+            "range": "± 1399478",
             "unit": "ns/iter"
           }
         ]
