@@ -293,6 +293,20 @@ fn fillet_some_way(
         Ok(None) => {}
         Err(e) => log::debug!("fillet rim by ring: {e}"),
     }
+    // The rim of a flat ring too narrow for the round: the ball rolls on the
+    // ring's other circle.
+    match crate::fillet_narrow_ring::fillet_past_narrow_ring(topo, solid, edges, radius) {
+        Ok(Some(rounded)) => {
+            return Ok(BlendResult {
+                solid: rounded,
+                succeeded: edges.to_vec(),
+                failed: Vec::new(),
+                is_partial: false,
+            });
+        }
+        Ok(None) => {}
+        Err(e) => log::debug!("fillet past a narrow ring: {e}"),
+    }
     // The edges the walking engine rounds, by it, and the few it cannot by
     // cutting each one's round from the result.
     match crate::fillet_cut_refused::fillet_cutting_refused(topo, solid, edges, radius) {

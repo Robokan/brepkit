@@ -745,6 +745,8 @@ pub(super) fn torus_patch_ranges(
     torus: &brepkit_math::surfaces::ToroidalSurface,
 ) -> Option<((f64, f64), (f64, f64))> {
     use brepkit_topology::edge::EdgeCurve;
+    // A file's circle leans off the axis by its digits.
+    const LEAN: f64 = 1e-5;
 
     if on_torus_axis(torus, torus.evaluate(0.0, std::f64::consts::PI))
         || torus.minor_radius() > torus.major_radius()
@@ -757,7 +759,7 @@ pub(super) fn torus_patch_ranges(
             return None;
         };
         let along = circle.normal().dot(torus.z_axis()).abs();
-        let on_grid = along < 1e-9 || circle.normal().cross(torus.z_axis()).length() < 1e-9;
+        let on_grid = along < LEAN || circle.normal().cross(torus.z_axis()).length() < LEAN;
         if edge.is_closed() || !on_grid {
             return None;
         }

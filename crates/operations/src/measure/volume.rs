@@ -5291,48 +5291,58 @@ mod tests {
         let up = Vec3::new(0.0, 0.0, 1.0);
         let torus = ToroidalSurface::new(centre, big, small).unwrap();
         let mut wrong = Vec::new();
-        for turn in [90.0_f64, 200.0, 270.0, 330.0] {
-            for middle in [0.0_f64, 100.0, 180.0] {
-                for arc in [90.0_f64, 200.0, 270.0, 330.0] {
-                    let label = format!("turn {turn}, middle {middle}, arc {arc}");
-                    let [turn, middle, arc] = [turn, middle, arc].map(f64::to_radians);
-                    let (v0, v1) = (middle - arc / 2.0, middle + arc / 2.0);
-                    let mut topo = Topology::new();
-                    let corners = [(0.3, v0), (0.3 + turn, v0), (0.3 + turn, v1), (0.3, v1)]
-                        .map(|(u, v)| topo.add_vertex(Vertex::new(torus.evaluate(u, v), 1e-7)));
-                    let parallel = |v: f64| {
-                        let level = centre + up * (small * v.sin());
-                        Circle3D::new(level, up, big + small * v.cos()).unwrap()
-                    };
-                    let meridian = |u: f64| {
-                        let out = Vec3::new(u.cos(), u.sin(), 0.0);
-                        Circle3D::new(centre + out * big, out.cross(up), small).unwrap()
-                    };
-                    let [a, b, c, d] = corners;
-                    let edges = [
-                        (a, b, parallel(v0), true),
-                        (b, c, meridian(0.3 + turn), true),
-                        (d, c, parallel(v1), false),
-                        (a, d, meridian(0.3), false),
-                    ]
-                    .map(|(from, to, circle, forward)| {
-                        let edge = Edge::new(from, to, EdgeCurve::Circle(circle));
-                        OrientedEdge::new(topo.add_edge(edge), forward)
-                    });
-                    let wire = topo.add_wire(Wire::new(edges.to_vec(), true).unwrap());
-                    let surface = FaceSurface::Torus(torus.clone());
-                    let patch = topo.add_face(Face::new(wire, vec![], surface));
+        // The first parallel as a file may write it, leaning by its digits.
+        for lean in [0.0_f64, 2e-6] {
+            for turn in [90.0_f64, 200.0, 270.0, 330.0] {
+                for middle in [0.0_f64, 100.0, 180.0] {
+                    for arc in [90.0_f64, 200.0, 270.0, 330.0] {
+                        let label = format!("lean {lean}, turn {turn}, middle {middle}, arc {arc}");
+                        let [turn, middle, arc] = [turn, middle, arc].map(f64::to_radians);
+                        let (v0, v1) = (middle - arc / 2.0, middle + arc / 2.0);
+                        let mut topo = Topology::new();
+                        let corners = [(0.3, v0), (0.3 + turn, v0), (0.3 + turn, v1), (0.3, v1)]
+                            .map(|(u, v)| topo.add_vertex(Vertex::new(torus.evaluate(u, v), 1e-7)));
+                        let parallel = |v: f64| {
+                            let level = centre + up * (small * v.sin());
+                            Circle3D::new(level, up, big + small * v.cos()).unwrap()
+                        };
+                        let mut leaning = parallel(v0);
+                        if lean > 0.0 {
+                            let normal = Vec3::new(lean, 0.0, 1.0);
+                            leaning =
+                                Circle3D::new(leaning.center(), normal, leaning.radius()).unwrap();
+                        }
+                        let meridian = |u: f64| {
+                            let out = Vec3::new(u.cos(), u.sin(), 0.0);
+                            Circle3D::new(centre + out * big, out.cross(up), small).unwrap()
+                        };
+                        let [a, b, c, d] = corners;
+                        let edges = [
+                            (a, b, leaning, true),
+                            (b, c, meridian(0.3 + turn), true),
+                            (d, c, parallel(v1), false),
+                            (a, d, meridian(0.3), false),
+                        ]
+                        .map(|(from, to, circle, forward)| {
+                            let edge = Edge::new(from, to, EdgeCurve::Circle(circle));
+                            OrientedEdge::new(topo.add_edge(edge), forward)
+                        });
+                        let wire = topo.add_wire(Wire::new(edges.to_vec(), true).unwrap());
+                        let surface = FaceSurface::Torus(torus.clone());
+                        let patch = topo.add_face(Face::new(wire, vec![], surface));
 
-                    let sines = v1.sin() - v0.sin();
-                    let double = (2.0 * v1).sin() - (2.0 * v0).sin();
-                    let expected = turn * small / 3.0
-                        * ((big * big + small * small) * sines
-                            + big * small * (1.5 * arc + 0.25 * double));
-                    let read = analytic_torus_signed_volume(&topo, patch, centre)
-                        .unwrap()
-                        .unwrap();
-                    if (read - expected).abs() > 1e-9 * expected.abs() {
-                        wrong.push(format!("{label}: {read}, not {expected}"));
+                        let sines = v1.sin() - v0.sin();
+                        let double = (2.0 * v1).sin() - (2.0 * v0).sin();
+                        let expected = turn * small / 3.0
+                            * ((big * big + small * small) * sines
+                                + big * small * (1.5 * arc + 0.25 * double));
+                        let read = analytic_torus_signed_volume(&topo, patch, centre)
+                            .unwrap()
+                            .unwrap();
+                        let slack = 1e-9 * expected.abs() + 20.0 * big * big * lean;
+                        if (read - expected).abs() > slack {
+                            wrong.push(format!("{label}: {read}, not {expected}"));
+                        }
                     }
                 }
             }
