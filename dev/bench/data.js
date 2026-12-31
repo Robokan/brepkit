@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798737545108,
+  "lastUpdate": 1798739775267,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -14687,6 +14687,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 17407199,
             "range": "± 103660",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "222cbc2f76d54e76c7f7261cdcf612b1214eed2c",
+          "message": "fix(blend): round edges at nearly upright and at two leaning walls\n\nA straight and a B-spline edge were refused where the B-spline wall\nleaned by a few hundredths of a degree. The crease between their rounds\nwas fitted to a vertex up to 1e-7 off both, and a straight round ending\na hair past the wall was refused by the trim. The crease now runs to the\nrounds' own crossing, and the straight round is run back to the wall.\n\nTwo B-spline edges meeting between leaning walls were refused at any\nlean. Each round is now carried on to the other's wall, and where both\nreach the edge between the walls at one point they meet along a crease\nfrom there.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T09:52:08-08:00",
+          "tree_id": "d24acd86900920758f30d2979af5ece1ec9bdfff",
+          "url": "https://github.com/Robokan/brepkit/commit/222cbc2f76d54e76c7f7261cdcf612b1214eed2c"
+        },
+        "date": 1798739774312,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1032009,
+            "range": "± 1335",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1094794,
+            "range": "± 3731",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16727,
+            "range": "± 395",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 632596,
+            "range": "± 2412",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 23479611,
+            "range": "± 62341",
             "unit": "ns/iter"
           }
         ]
