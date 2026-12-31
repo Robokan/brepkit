@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798706019440,
+  "lastUpdate": 1798707024866,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -13877,6 +13877,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 17979859,
             "range": "± 679885",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "ac83464d1a5642285a28c45ade6b2480e9c430aa",
+          "message": "fix(operations): round a rim whose flat ring is narrower than the round\n\n- operations (fillet_narrow_ring): a socket's mouth, a flat ring round it\n  in several edges and too narrow for the round's contact: the ball rolls on\n  the ring's other circle, and a torus patch on each of its edges takes the\n  ring's place. The wall may be any surface turned about the rim's axis.\n- operations (measure): a torus patch whose arcs lean off its axis by a\n  file's digits read as a whole turn.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T00:45:36-08:00",
+          "tree_id": "60e512995ce52485c512a78227bdab29e8b2e144",
+          "url": "https://github.com/Robokan/brepkit/commit/ac83464d1a5642285a28c45ade6b2480e9c430aa"
+        },
+        "date": 1798707023673,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1260109,
+            "range": "± 6494",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1331681,
+            "range": "± 3886",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19392,
+            "range": "± 37",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 807813,
+            "range": "± 17131",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 28931320,
+            "range": "± 108079",
             "unit": "ns/iter"
           }
         ]
