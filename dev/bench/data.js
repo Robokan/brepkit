@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798713001862,
+  "lastUpdate": 1798715999305,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -14147,6 +14147,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 16558397,
             "range": "± 478007",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "5b8c49618f7e7adb439987060d5e95d1c2e7296c",
+          "message": "fix(algo): keep every short stretch of a section, ended on its corners\n\nA section reaching both faces for less than a sample's step was rescued only\nwhen it was the curve's longest such stretch, and not beside a longer window.\nIts ends were bisected against the boundary margin, 2e-3 off the corner where\nthe section grazes the edge there. Every short stretch of an open section is\nnow rescued, and an end takes the crossing the edge and the other face share.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T03:15:31-08:00",
+          "tree_id": "f846731097bb7f44220f0cb920f4b48b42c72c6c",
+          "url": "https://github.com/Robokan/brepkit/commit/5b8c49618f7e7adb439987060d5e95d1c2e7296c"
+        },
+        "date": 1798715998108,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 950304,
+            "range": "± 13697",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1016137,
+            "range": "± 11863",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 14417,
+            "range": "± 16",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 600514,
+            "range": "± 26048",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 21127880,
+            "range": "± 37235",
             "unit": "ns/iter"
           }
         ]
