@@ -1249,7 +1249,7 @@ pub fn fillet_by_prisms(
         log::debug!("fillet by prisms: the result is not valid");
         return Ok(None);
     }
-    if !crate::fillet_cut_refused::shared_faces_stay(topo, solid, edges, result)? {
+    if !crate::fillet_cut_refused::shared_faces_stay(topo, solid, edges, radius, result)? {
         log::debug!("fillet by prisms: the rounds leave nothing of a face they share");
         return Ok(None);
     }

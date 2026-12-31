@@ -121,7 +121,7 @@ pub fn fillet_cutting_refused(
             let mut with = tools.clone();
             with.push((edge, tool));
             if let Some(result) = cut_away(topo, solid, rounded, &with, radius)?
-                && shared_faces_stay(topo, solid, &picked, result)?
+                && shared_faces_stay(topo, solid, &picked, radius, result)?
             {
                 return Ok(Some(result));
             }
@@ -159,7 +159,7 @@ pub fn fillet_cutting_refused(
     let Some(result) = cut_away(topo, solid, rounded, &tools, radius)? else {
         return Ok(None);
     };
-    if !shared_faces_stay(topo, solid, &picked, result)? {
+    if !shared_faces_stay(topo, solid, &picked, radius, result)? {
         log::debug!("fillet cutting refused edges: the rounds leave nothing of a face they share");
         return Ok(None);
     }
@@ -171,25 +171,72 @@ pub fn fillet_cutting_refused(
 /// nothing of the face between them overrun each other, which the walking
 /// engine refuses. Just two that share no end may use up the strip between
 /// them: the second pivots on the first's contact, or they meet in a crease.
+/// So may one that uses the face up on its own (a strip along its edge
+/// narrower than the round, whose far edge the ball rolls on), the others
+/// running across the strip.
 ///
 /// # Errors
 ///
 /// Returns an error on a failed topology lookup.
 pub fn shared_faces_stay(
+    topo: &mut Topology,
+    solid: SolidId,
+    edges: &[EdgeId],
+    radius: f64,
+    result: SolidId,
+) -> Result<bool, OperationsError> {
+    for (face, picked) in shared_faces_lost(topo, solid, edges, result)? {
+        let surface = topo.face(face)?.surface().clone();
+        let mut alone = 0;
+        for edge in picked {
+            let Some(rounded) = crate::blend_ops::rounded_directly(topo, solid, &[edge], radius)
+            else {
+                continue;
+            };
+            alone += usize::from(!on_a_face(topo, rounded, &surface)?);
+        }
+        if alone != 1 {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+/// Whether `solid` has a face on `surface`.
+fn on_a_face(
+    topo: &Topology,
+    solid: SolidId,
+    surface: &FaceSurface,
+) -> Result<bool, OperationsError> {
+    for face in brepkit_topology::explorer::solid_faces(topo, solid)? {
+        if crate::cavities::same_surface(topo.face(face)?.surface(), surface) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// The faces of `solid` beside two or more of `edges`, each with those edges,
+/// that `result` has no face on the surface of. A face between just two edges
+/// that share no end is passed over.
+///
+/// # Errors
+///
+/// Returns an error on a failed topology lookup.
+fn shared_faces_lost(
     topo: &Topology,
     solid: SolidId,
     edges: &[EdgeId],
     result: SolidId,
-) -> Result<bool, OperationsError> {
-    use brepkit_topology::explorer::{edge_to_face_map, solid_faces};
-    let uses = edge_to_face_map(topo, solid)?;
+) -> Result<Vec<(FaceId, Vec<EdgeId>)>, OperationsError> {
+    let uses = brepkit_topology::explorer::edge_to_face_map(topo, solid)?;
     let mut beside: HashMap<FaceId, Vec<EdgeId>> = HashMap::new();
     for &edge in edges {
         for &face in uses.get(&edge.index()).into_iter().flatten() {
             beside.entry(face).or_default().push(edge);
         }
     }
-    let kept = solid_faces(topo, result)?;
+    let mut lost = Vec::new();
     for (face, picked) in beside {
         match picked[..] {
             [] | [_] => continue,
@@ -204,16 +251,11 @@ pub fn shared_faces_stay(
             }
             _ => {}
         }
-        let surface = topo.face(face)?.surface();
-        let mut stays = false;
-        for &face in &kept {
-            stays |= crate::cavities::same_surface(topo.face(face)?.surface(), surface);
-        }
-        if !stays {
-            return Ok(false);
+        if !on_a_face(topo, result, topo.face(face)?.surface())? {
+            lost.push((face, picked));
         }
     }
-    Ok(true)
+    Ok(lost)
 }
 
 /// `rounded`, the part `solid` with some of its edges rounded, less each of
@@ -411,9 +453,25 @@ mod tests {
         let first = top[0];
         let far = *top[1..].iter().find(|&&e| !meet(first, e)).unwrap();
         let beside = *top[1..].iter().find(|&&e| meet(first, e)).unwrap();
-        assert!(shared_faces_stay(&topo, slab, &[first, far], less).unwrap());
-        assert!(!shared_faces_stay(&topo, slab, &[first, beside], less).unwrap());
-        assert!(!shared_faces_stay(&topo, slab, &top, less).unwrap());
-        assert!(shared_faces_stay(&topo, slab, &top, slab).unwrap());
+        assert!(
+            shared_faces_lost(&topo, slab, &[first, far], less)
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            !shared_faces_lost(&topo, slab, &[first, beside], less)
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            !shared_faces_lost(&topo, slab, &top, less)
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            shared_faces_lost(&topo, slab, &top, slab)
+                .unwrap()
+                .is_empty()
+        );
     }
 }
