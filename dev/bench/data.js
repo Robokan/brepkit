@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798743531635,
+  "lastUpdate": 1798744600406,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -14849,6 +14849,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 23463677,
             "range": "± 30516",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "b047834f49438ce3ca9f74355268a9bcadff43bb",
+          "message": "fix(blend): do not repeat the last section past a round's end\n\nThe steps the ball is rolled on by past an edge's end can add up to a\nhair less than their reach. A last step of that alone repeated the\nsection before it, no band could be fitted through the two, and the\nround was not carried on to its end face.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T11:12:17-08:00",
+          "tree_id": "8efe0e460b655c7c1aa84a14b5320895f6f5881c",
+          "url": "https://github.com/Robokan/brepkit/commit/b047834f49438ce3ca9f74355268a9bcadff43bb"
+        },
+        "date": 1798744599106,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1109306,
+            "range": "± 54154",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1151484,
+            "range": "± 18383",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 17389,
+            "range": "± 158",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 664109,
+            "range": "± 17746",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 24230883,
+            "range": "± 368792",
             "unit": "ns/iter"
           }
         ]
