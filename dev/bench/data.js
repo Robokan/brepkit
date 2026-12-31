@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798734712551,
+  "lastUpdate": 1798737545108,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -14633,6 +14633,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 23748378,
             "range": "± 121310",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "b0e0cfdc6354676734b022aae503161f8e44ee23",
+          "message": "fix(blend): round a straight and a B-spline edge at a leaning wall\n\nTwo rounds of one radius, one along a plane wall and one walked along a\nB-spline wall, meet at a corner whose third edge is left sharp. Where the\nB-spline wall leaned they were refused.\n\nThe walked round was carried on to the plane wall only if its other end\nhad not been carried past a cap, and never cut back where its contact ran\npast the wall. And where the wall leans out, the straight round reaches\nfarther down the third edge: it is that round which must run on, on to\nthe B-spline wall, and the walked one that ends on it.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T09:15:40-08:00",
+          "tree_id": "73778931d6cea8a5d66ded2ce73794e52937dc3a",
+          "url": "https://github.com/Robokan/brepkit/commit/b0e0cfdc6354676734b022aae503161f8e44ee23"
+        },
+        "date": 1798737544352,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 751721,
+            "range": "± 11952",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 782187,
+            "range": "± 8765",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 11970,
+            "range": "± 170",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 484125,
+            "range": "± 2945",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 17407199,
+            "range": "± 103660",
             "unit": "ns/iter"
           }
         ]
