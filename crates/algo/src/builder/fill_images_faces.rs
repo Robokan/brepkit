@@ -2772,6 +2772,8 @@ fn build_section_edges(
         .unwrap_or_default();
 
     let mut sections = Vec::new();
+    // Those of `sections` left of a curve partly along the face's own edges.
+    let mut leftover_runs: Vec<usize> = Vec::new();
     // The common blocks this face takes from its curve sections: a block two
     // sections share is one edge, taken once.
     let mut taken: std::collections::HashSet<crate::ds::CommonBlockId> =
@@ -2830,6 +2832,7 @@ fn build_section_edges(
                     SectionRuns::Pieces(runs) => {
                         taken.extend(blocks);
                         for (curve_3d, start, end) in runs {
+                            leftover_runs.push(sections.len());
                             let pcurve = super::pcurve_compute::compute_pcurve_on_surface(
                                 &curve_3d,
                                 start,
@@ -3333,6 +3336,8 @@ fn build_section_edges(
             }
         }
     }
+
+    let mut sections = drop_runs_dividing_nothing(topo, face_id, sections, &leftover_runs, tol);
 
     // Deduplicate: remove section edges that are subsets of longer
     // collinear edges. This happens when both the FF phase and the
@@ -10764,9 +10769,25 @@ fn drop_sections_dividing_nothing(
     sections: Vec<SectionEdge>,
     tol: f64,
 ) -> Vec<SectionEdge> {
+    let divides = sections_dividing(topo, face_id, &sections, tol);
+    sections
+        .into_iter()
+        .zip(divides)
+        .filter_map(|(section, divides)| divides.then_some(section))
+        .collect()
+}
+
+/// For each of `sections`, whether it lies on a cycle of the face's boundary
+/// and the sections taken together ([`drop_sections_dividing_nothing`]).
+fn sections_dividing(
+    topo: &Topology,
+    face_id: FaceId,
+    sections: &[SectionEdge],
+    tol: f64,
+) -> Vec<bool> {
     const CURVE_STEPS: u32 = 32;
     let Ok(face) = topo.face(face_id) else {
-        return sections;
+        return vec![true; sections.len()];
     };
     let band = tol * 1000.0;
     let wires: Vec<brepkit_topology::wire::WireId> = std::iter::once(face.outer_wire())
@@ -10841,18 +10862,55 @@ fn drop_sections_dividing_nothing(
         }
     }
     let bridge = super::face_splitter::bridge_edges(&pieces);
-    let divides: Vec<bool> = (0..sections.len())
+    (0..sections.len())
         .map(|i| {
             owner
                 .iter()
                 .zip(&bridge)
                 .any(|(&piece_of, &is_bridge)| piece_of == i && !is_bridge)
         })
-        .collect();
+        .collect()
+}
+
+/// `sections` without those of `runs` that divide nothing on a curved face:
+/// the pieces left of a section whose other pieces are the face's own
+/// boundary edges. A tool's flat end lying in a part's flat side meets the
+/// wall beside it all along the wall's own edge and on past it: one piece
+/// leaves the face where the edge ends, and another follows the next edge
+/// and stops along it. The first is on no cycle of the boundary and the
+/// sections, and the second lies on the boundary at every point read.
+fn drop_runs_dividing_nothing(
+    topo: &Topology,
+    face_id: FaceId,
+    sections: Vec<SectionEdge>,
+    runs: &[usize],
+    tol: f64,
+) -> Vec<SectionEdge> {
+    const SAMPLES: u32 = 9;
+    let Ok(face) = topo.face(face_id) else {
+        return sections;
+    };
+    if runs.is_empty() || matches!(face.surface(), FaceSurface::Plane { .. }) {
+        return sections;
+    }
+    let along = |s: &SectionEdge| {
+        let (t0, t1) = s.curve_3d.domain_with_endpoints(s.start, s.end);
+        (1..SAMPLES).all(|k| {
+            let t = (t1 - t0).madd(f64::from(k) / f64::from(SAMPLES), t0);
+            let p = s.curve_3d.evaluate_with_endpoints(t, s.start, s.end);
+            std::iter::once(face.outer_wire())
+                .chain(face.inner_wires().iter().copied())
+                .any(|wire| point_on_wire(topo, wire, p, tol * 100.0))
+        })
+    };
+    let divides = sections_dividing(topo, face_id, &sections, tol);
     sections
         .into_iter()
         .zip(divides)
-        .filter_map(|(section, divides)| divides.then_some(section))
+        .enumerate()
+        .filter_map(|(i, (section, divides))| {
+            (!runs.contains(&i) || (divides && !along(&section))).then_some(section)
+        })
         .collect()
 }
 

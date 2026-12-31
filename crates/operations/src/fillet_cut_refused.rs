@@ -4,7 +4,8 @@
 //! its edges end in ways it cannot trim (a round run over a wall beside its
 //! narrowing face, a rim's arc running into the part it stands on), those
 //! edges' rounds may still be exact cuts: a straight edge's prism
-//! (`fillet_prism`), or a rim's arc's sector of its ring (`fillet_rim_ring`).
+//! (`fillet_prism`), or an arc's sector of its ring (`fillet_rim_ring`,
+//! `fillet_arc_sector`).
 //! The walking engine then rounds the others together, and each of these is
 //! cut from its result, so rounds that meet do so along their intersection.
 
@@ -26,10 +27,10 @@ const MOST_LEFT_OUT: usize = 16;
 
 /// `edges` of `solid` rounded at `radius`, those the walking engine cannot
 /// round on their own by cutting. Where the others do not round together,
-/// one of them is cut too. `None` where an edge to be cut has no such cut or
-/// meets two other rounds at a corner (which close on a ball), the walked
-/// edges still do not round together, a cut breaks into a bore or a cavity,
-/// or the result is not whole.
+/// one of them is cut too, or every one that has a cut. `None` where an edge
+/// to be cut has no such cut or meets two other rounds at a corner (which
+/// close on a ball), the walked edges still do not round together, a cut
+/// breaks into a bore or a cavity, or the result is not whole.
 ///
 /// # Errors
 ///
@@ -67,39 +68,116 @@ pub fn fillet_cutting_refused(
         };
         tools.push((edge, tool));
     }
-    let mut result = if walked.is_empty() {
-        solid
-    } else {
-        let mut rounded = if tools.is_empty() {
-            None
-        } else {
-            crate::blend_ops::rounded_directly(topo, solid, &walked, radius)
-        };
-        // Edges that each round on their own but not together: one of them
-        // is cut too, where the rest then round.
+    if walked.is_empty() {
+        return cut_away(topo, solid, solid, &tools, radius);
+    }
+    if !tools.is_empty()
+        && let Some(rounded) = crate::blend_ops::rounded_directly(topo, solid, &walked, radius)
+    {
+        return cut_away(topo, solid, rounded, &tools, radius);
+    }
+    // Edges that each round on their own but not together: one of them is cut
+    // too, where the rest then round.
+    if (2..=MOST_LEFT_OUT).contains(&walked.len()) {
         for at in 0..walked.len() {
-            if rounded.is_some() || !(2..=MOST_LEFT_OUT).contains(&walked.len()) {
-                break;
-            }
             let mut rest = walked.clone();
             let edge = rest.remove(at);
             let Some(tool) = cut_tool(topo, solid, edge, radius, &picked, &meeting)? else {
                 continue;
             };
-            rounded = crate::blend_ops::rounded_directly(topo, solid, &rest, radius);
-            if rounded.is_some() {
-                tools.push((edge, tool));
+            let Some(rounded) = crate::blend_ops::rounded_directly(topo, solid, &rest, radius)
+            else {
+                continue;
+            };
+            let mut with = tools.clone();
+            with.push((edge, tool));
+            if let Some(result) = cut_away(topo, solid, rounded, &with, radius)?
+                && shared_faces_stay(topo, solid, &picked, result)?
+            {
+                return Ok(Some(result));
             }
         }
-        let Some(rounded) = rounded else {
-            log::debug!("fillet cutting refused edges: the others do not round together");
+    }
+    // Failing that, every edge that has a cut is cut.
+    let mut rest = Vec::new();
+    for &edge in &walked {
+        match cut_tool(topo, solid, edge, radius, &picked, &meeting)? {
+            Some(tool) => tools.push((edge, tool)),
+            None => rest.push(edge),
+        }
+    }
+    let rounded = if rest.is_empty() {
+        solid
+    } else if rest.len() == walked.len() {
+        log::debug!("fillet cutting refused edges: the others do not round together");
+        return Ok(None);
+    } else {
+        let Some(rounded) = crate::blend_ops::rounded_directly(topo, solid, &rest, radius) else {
+            log::debug!("fillet cutting refused edges: the edges with no cut do not round");
             return Ok(None);
         };
         rounded
     };
+    let Some(result) = cut_away(topo, solid, rounded, &tools, radius)? else {
+        return Ok(None);
+    };
+    if !shared_faces_stay(topo, solid, &picked, result)? {
+        log::debug!("fillet cutting refused edges: the rounds leave nothing of a face they share");
+        return Ok(None);
+    }
+    Ok(Some(result))
+}
+
+/// Whether each face of `solid` beside two or more of `edges` still has a
+/// face of `result` on its surface. Rounds that each fit but together leave
+/// nothing of the face between them overrun each other, which the walking
+/// engine refuses.
+fn shared_faces_stay(
+    topo: &Topology,
+    solid: SolidId,
+    edges: &[EdgeId],
+    result: SolidId,
+) -> Result<bool, OperationsError> {
+    use brepkit_topology::explorer::{edge_to_face_map, solid_faces};
+    let uses = edge_to_face_map(topo, solid)?;
+    let mut beside: HashMap<FaceId, usize> = HashMap::new();
+    for edge in edges {
+        for &face in uses.get(&edge.index()).into_iter().flatten() {
+            *beside.entry(face).or_default() += 1;
+        }
+    }
+    let kept = solid_faces(topo, result)?;
+    for (face, count) in beside {
+        if count < 2 {
+            continue;
+        }
+        let surface = topo.face(face)?.surface();
+        let mut stays = false;
+        for &face in &kept {
+            stays |= crate::cavities::same_surface(topo.face(face)?.surface(), surface);
+        }
+        if !stays {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+/// `rounded`, the part `solid` with some of its edges rounded, less each of
+/// `tools` (an edge and what its round takes off). `None` where a cut fails,
+/// takes nothing off, breaks into a bore or a cavity, or leaves a result that
+/// is not whole.
+fn cut_away(
+    topo: &mut Topology,
+    solid: SolidId,
+    rounded: SolidId,
+    tools: &[(EdgeId, SolidId)],
+    radius: f64,
+) -> Result<Option<SolidId>, OperationsError> {
+    let mut result = rounded;
     let deflection = 1e-3 * radius;
     let mut left = crate::measure::solid_volume(topo, result, deflection)?;
-    for &(edge, tool) in &tools {
+    for &(edge, tool) in tools {
         let held = crate::measure::solid_volume(topo, tool, deflection)?;
         match crate::boolean::boolean_with_options(
             topo,
@@ -129,7 +207,7 @@ pub fn fillet_cutting_refused(
         log::debug!("fillet cutting refused edges: the result is not valid");
         return Ok(None);
     }
-    for &(edge, tool) in &tools {
+    for &(edge, tool) in tools {
         if breaks_into(topo, solid, edge, tool, result)? {
             log::debug!("fillet cutting refused edges: {edge:?}'s cut breaks into another face");
             return Ok(None);
@@ -237,6 +315,9 @@ fn cut_tool(
     }
     match crate::fillet_prism::edge_tool(topo, solid, edge, radius)? {
         Some(tool) => Ok(Some(tool)),
-        None => crate::fillet_rim_ring::arc_tool(topo, solid, edge, radius, picked),
+        None => match crate::fillet_rim_ring::arc_tool(topo, solid, edge, radius, picked)? {
+            Some(tool) => Ok(Some(tool)),
+            None => crate::fillet_arc_sector::sector_tool(topo, solid, edge, radius),
+        },
     }
 }

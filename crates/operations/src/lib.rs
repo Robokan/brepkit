@@ -153,6 +153,7 @@ mod chamfer_arcs;
 pub mod chamfer_chain;
 mod chamfer_prism;
 pub mod fillet;
+mod fillet_arc_sector;
 mod fillet_between_rounds;
 mod fillet_cut_refused;
 mod fillet_mitred_rim;
