@@ -12,8 +12,9 @@
 # BuzzCAD's default ~/Library/Logs/BuzzCAD/brepkit-corpus. A machine without
 # one is not an error: the script says so and does nothing.
 #
-# Only adds and updates, never deletes: cases and shapes are named by content
-# hash, so recordings from several machines merge without clashing. For every
+# Only adds cases and shapes, never changes or deletes one that is there: a
+# case is named by its operation and inputs, not its reference answer, so a
+# machine's own older copy would put back an answer corrected since. For every
 # replay it copies report.md,
 # results.jsonl and worker.log. The failures/ export (STEP files for each
 # failing case) is kept for the newest replay only: older ones are
@@ -46,8 +47,8 @@ mkdir -p "$DEST/cases" "$DEST/shapes" "$DEST/replays"
 # back from a machine's own recordings.
 THINNED=()
 [ -f "$DEST/thinned.txt" ] && THINNED=(--exclude-from="$DEST/thinned.txt")
-rsync -a "${THINNED[@]}" "$SRC/cases/" "$DEST/cases/"
-rsync -a "${THINNED[@]}" "$SRC/shapes/" "$DEST/shapes/"
+rsync -a --ignore-existing "${THINNED[@]}" "$SRC/cases/" "$DEST/cases/"
+rsync -a --ignore-existing "${THINNED[@]}" "$SRC/shapes/" "$DEST/shapes/"
 
 newest=""
 for dir in "$SRC"/replays/*/; do
