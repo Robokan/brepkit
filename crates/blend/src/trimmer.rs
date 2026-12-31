@@ -68,6 +68,9 @@ pub struct SplitScope {
     wires: Vec<WireId>,
     first_new_face: usize,
     first_new_wire: usize,
+    /// The first vertex the blend can have made; none where the scope is the
+    /// whole topology.
+    first_new_vertex: Option<usize>,
 }
 
 impl SplitScope {
@@ -102,7 +105,14 @@ impl SplitScope {
             wires,
             first_new_face: topo.num_faces(),
             first_new_wire: topo.num_wires(),
+            first_new_vertex: Some(topo.num_vertices()),
         })
+    }
+
+    /// Whether `vertex` was made after the scope was taken.
+    fn made(&self, vertex: VertexId) -> bool {
+        self.first_new_vertex
+            .is_some_and(|first| vertex.index() >= first)
     }
 
     /// The wires in scope, in id order.
@@ -2048,16 +2058,21 @@ fn mapped_uv_allowance(
 
 fn mapped_vertex_for_point(
     topo: &mut Topology,
+    scope: &SplitScope,
     known: &mut Vec<(Point3, VertexId)>,
     new_vertices: &mut Vec<VertexId>,
     point: Point3,
 ) -> VertexId {
     // The face's own vertices match at `VERTEX_TOL` only: a round just short
     // of its limit ends its contacts that close to a corner it does not
-    // reach. Contact ends minted on this face match each other more loosely.
+    // reach. Contact ends minted on this face match each other more loosely,
+    // and so does one minted on the face beyond an edge the two share, which
+    // the split there brought into this face's wire: two rounds running on
+    // smoothly from one wall to the next end on that edge a hair apart.
     if let Some((_, vertex)) = known.iter().find(|(candidate, vertex)| {
         let distance = (*candidate - point).length();
-        distance <= VERTEX_TOL || distance <= CONTACT_END_TOL && new_vertices.contains(vertex)
+        distance <= VERTEX_TOL
+            || distance <= CONTACT_END_TOL && (new_vertices.contains(vertex) || scope.made(*vertex))
     }) {
         return *vertex;
     }
@@ -2823,12 +2838,12 @@ fn rebuild_mapped_parametric_face(
             return Err(BlendError::TrimmingFailure { face: face_id });
         }
         let start_vertex =
-            mapped_vertex_for_point(topo, &mut known_vertices, &mut new_vertices, start);
+            mapped_vertex_for_point(topo, scope, &mut known_vertices, &mut new_vertices, start);
         let end_vertex = if closed {
             closed_vertices.insert(start_vertex);
             start_vertex
         } else {
-            mapped_vertex_for_point(topo, &mut known_vertices, &mut new_vertices, end)
+            mapped_vertex_for_point(topo, scope, &mut known_vertices, &mut new_vertices, end)
         };
         let curve = restriction.curve.clone().unwrap_or(EdgeCurve::Line);
         contact_edges.push(topo.add_edge(Edge::new(start_vertex, end_vertex, curve)));
@@ -2858,7 +2873,7 @@ fn rebuild_mapped_parametric_face(
                 continue;
             };
             let seam_vertex =
-                mapped_vertex_for_point(topo, &mut known_vertices, &mut new_vertices, point);
+                mapped_vertex_for_point(topo, scope, &mut known_vertices, &mut new_vertices, point);
             let contact = topo.edge(contact_edge)?.clone();
             let (start_vertex, end_vertex) = (contact.start(), contact.end());
             let closed = start_vertex == end_vertex;
@@ -5739,6 +5754,7 @@ mod tests {
             wires: vec![topo.face(face_id).unwrap().outer_wire()],
             first_new_face: topo.num_faces(),
             first_new_wire: topo.num_wires(),
+            first_new_vertex: None,
         };
 
         let contact_3d = vec![Point3::new(0.5, 0.0, 0.0), Point3::new(0.5, 1.0, 0.0)];
