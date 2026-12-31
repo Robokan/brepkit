@@ -1,0 +1,25 @@
+## What was wrong
+
+Take a lofted plate and round two of its top edges together, leaving the edge between their walls sharp. If one of the walls is a B-spline that leans, even slightly, the fillet was refused with "trimming failure" or "wire crosses itself". Each edge rounded fine alone.
+
+On a leaning wall a round touches lower or higher than on an upright one, so the two rounds reach the sharp edge at different depths. The existing code only handled the walked round reaching farther, and only where the other wall was a plane.
+
+## The change
+
+- **The deeper round notches the other wall.** Whichever round reaches farther down the sharp edge runs on to the other's wall, and the other round ends on it. A straight round can now be the deeper one.
+- **Both walls may be curved.** Two walked rounds are each carried on to the other's wall.
+- **Rounds that reach the edge at one point** meet along a single crease from there, with no notch.
+- **Nearly upright walls.** The crease is fitted to the point where the rounds cross, not to the vertex beside it, which may be up to 1e-7 off. A straight round that ends just past the wall is run back to it.
+
+If a carried round does not meet the other one, the fillet is still built again without the carry, as before.
+
+## Tests
+
+`fillet_line_and_spline_on_leaning_walls.rs` rounds a lofted plate with one straight and two B-spline sides:
+
+- the straight edge and a B-spline one, at 12 leans from 0.0005 to 2 over a height of 5, both ways;
+- the two B-spline edges, with their walls leaning alike and differently, and then all three edges.
+
+Each runs at two radii, as built, turned and mirrored. The volume the two rounds share is compared with an integral over depth: within 1% for the straight edge's corner and 2% at the tip. All six tests fail without the change.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
