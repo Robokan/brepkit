@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798708825473,
+  "lastUpdate": 1798711750934,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -13985,6 +13985,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 21051235,
             "range": "± 47042",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "fb0d5301fc02a3f76ab7fe9c43f636ed9add2403",
+          "message": "fix(algo): take a grazing edge's corner by the edge, not only the face\n\nOf the vertices near a grazing crossing, one on the crossed surface but off\nthe edge made the choice ambiguous, and the crossing got a vertex of its own\nbeside the one it should have taken. A candidate now has to lie on the edge\nas well, as the comment there already said.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T02:04:45-08:00",
+          "tree_id": "913338e8676553d2f74d8e496c96a6f22d9e35f4",
+          "url": "https://github.com/Robokan/brepkit/commit/fb0d5301fc02a3f76ab7fe9c43f636ed9add2403"
+        },
+        "date": 1798711750148,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 974507,
+            "range": "± 36565",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1011598,
+            "range": "± 31795",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 14190,
+            "range": "± 43",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 606118,
+            "range": "± 12072",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 21244582,
+            "range": "± 100419",
             "unit": "ns/iter"
           }
         ]
