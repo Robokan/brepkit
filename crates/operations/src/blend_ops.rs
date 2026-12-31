@@ -13,7 +13,7 @@ use brepkit_math::vec::{Point3, Vec3};
 use brepkit_topology::Topology;
 use brepkit_topology::edge::{EdgeCurve, EdgeId};
 use brepkit_topology::explorer::solid_faces;
-use brepkit_topology::face::FaceId;
+use brepkit_topology::face::{FaceId, FaceSurface};
 use brepkit_topology::solid::SolidId;
 use brepkit_topology::vertex::VertexId;
 
@@ -150,7 +150,9 @@ fn pcurve_off_its_edge(
 /// faces over one area) is refused: the solid comes back with each edge
 /// named in `failed`. Where the fillet fails on a solid that keeps flat
 /// seams at the picked edges (faces of one plane left in pieces by a
-/// boolean), it is made again on a copy with those faces merged.
+/// boolean), it is made again on a copy with those faces merged; where a
+/// picked edge's side is a plane or a cylinder written as a B-spline, on a
+/// copy with that side read as what it is.
 ///
 /// An edge inside one surface ([`crate::query::edges_in_one_surface`]), such
 /// as a wall's seam, is passed over: picked with an edge that has an angle, it
@@ -176,8 +178,74 @@ pub fn fillet_v2(
             reason: "no edges specified".into(),
         });
     }
-    let result = fillet_some_way(topo, solid, edges, radius)?;
-    name_smooth_edges(topo, solid, edges, result)
+    let mut result = fillet_some_way(topo, solid, edges, radius);
+    if !result.as_ref().is_ok_and(|result| result.failed.is_empty()) {
+        match fillet_with_plain_sides(topo, solid, edges, radius) {
+            Ok(Some(rounded)) => result = Ok(rounded),
+            Ok(None) => {}
+            Err(e) => log::debug!("fillet with B-spline sides read as what they are: {e}"),
+        }
+    }
+    name_smooth_edges(topo, solid, edges, result?)
+}
+
+/// `edges` rounded on a copy of `solid` whose B-spline faces and edges are
+/// the planes, cylinders, lines and circles they lie on. Some files write a
+/// block's rounded wall as a B-spline, and the rounds made by cutting are
+/// known only against the plain surfaces. `None` where no side of a pick is
+/// such a B-spline, or where a pick is still not rounded.
+fn fillet_with_plain_sides(
+    topo: &mut Topology,
+    solid: SolidId,
+    edges: &[EdgeId],
+    radius: f64,
+) -> Result<Option<BlendResult>, OperationsError> {
+    let is_spline =
+        |topo: &Topology, face: FaceId| -> Result<bool, brepkit_topology::TopologyError> {
+            Ok(matches!(topo.face(face)?.surface(), FaceSurface::Nurbs(_)))
+        };
+    let adjacency = topo.build_adjacency(solid)?;
+    let mut sides: Vec<FaceId> = Vec::new();
+    for &edge in edges {
+        for &face in adjacency.faces_for_edge(edge) {
+            if is_spline(topo, face)? && !sides.contains(&face) {
+                sides.push(face);
+            }
+        }
+    }
+    if sides.is_empty() {
+        return Ok(None);
+    }
+    let copy = crate::copy::copy_solid(topo, solid)?;
+    let (faces, on_copy) = copy_maps(topo, solid, copy)?;
+    let linear = brepkit_math::tolerance::Tolerance::new().linear;
+    crate::heal::convert_to_elementary(topo, copy, linear)?;
+    let mut read = false;
+    for side in sides {
+        if let Some(&face) = faces.get(&side) {
+            read |= !is_spline(topo, face)?;
+        }
+    }
+    let targets: Option<Vec<EdgeId>> = edges.iter().map(|e| on_copy.get(e).copied()).collect();
+    let Some(targets) = targets.filter(|_| read) else {
+        return Ok(None);
+    };
+    let result = fillet_some_way(topo, copy, &targets, radius)?;
+    if result.solid == copy || !result.failed.is_empty() {
+        return Ok(None);
+    }
+    let rounded: HashSet<EdgeId> = result.succeeded.into_iter().collect();
+    Ok(Some(BlendResult {
+        solid: result.solid,
+        succeeded: edges
+            .iter()
+            .zip(&targets)
+            .filter(|(_, target)| rounded.contains(target))
+            .map(|(&edge, _)| edge)
+            .collect(),
+        failed: Vec::new(),
+        is_partial: false,
+    }))
 }
 
 /// `result`, a fillet of `edges` of `solid`, with each edge it names nowhere
@@ -475,7 +543,6 @@ fn merge_planes_the_fillet_left_apart(
     result: SolidId,
 ) -> Result<(), OperationsError> {
     use brepkit_heal::upgrade::unify_same_domain::{UnifyOptions, unify_face_groups};
-    use brepkit_topology::face::FaceSurface;
     let tol = Tolerance::new();
     let plane_of = |topo: &Topology, face: FaceId| -> Option<(Vec3, f64)> {
         let face = topo.face(face).ok()?;
@@ -951,7 +1018,6 @@ fn bores_opening_on(
     solid: SolidId,
     faces: &HashSet<FaceId>,
 ) -> Result<Vec<Bore>, OperationsError> {
-    use brepkit_topology::face::FaceSurface;
     // Each single-circle hole of a plane face, by its edge.
     let mut holes = HashMap::new();
     let all = solid_faces(topo, solid)?;
@@ -1180,7 +1246,6 @@ fn reach_over(
     exact: bool,
     radius: f64,
 ) -> Result<f64, OperationsError> {
-    use brepkit_topology::face::FaceSurface;
     let (Some(n_mouth), Some(n_other)) = (
         outward_normal_at(topo, mouth, at)?,
         outward_normal_at(topo, other, at)?,
