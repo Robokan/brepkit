@@ -357,6 +357,7 @@ Quick reference — find the right file for any task:
 | Round the edges the walking engine cannot (or cannot with the rest) by cutting each one's prism or ring sector from the others' result | `fillet_cut_refused.rs` |
 | Round edges a straight-walled hole's mouth reaches under: fill the hole just under its mouth, round, and cut the slice out again | `fillet_over_mouth.rs` |
 | Round edges a recess's mouth reaches under: fill the recess, round the filled part, and cut the recess out again | `fillet_over_recess.rs` |
+| Round a rim that ends on two tighter rounds, with the edges at its ends: a torus, and a tangent patch at each end | `fillet_between_rounds.rs` |
 | Round the mitred corners of a rim rounded tighter before, its round run on round each corner as a torus | `fillet_mitred_rim.rs` |
 | Offset v2 (delegates to brepkit-offset) | `offset_v2.rs` |
 | Cavities that an offset closes up, and walls that it moves past each other | `offset_walls.rs` |
