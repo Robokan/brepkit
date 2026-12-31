@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798675012797,
+  "lastUpdate": 1798677621978,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -13013,6 +13013,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 17290703,
             "range": "± 89526",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "e9372b7554fc37edaf1384b4fe29849f2cbb8f5d",
+          "message": "docs: record the foot pad on BuzzCAD's own body\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-30T16:36:09-08:00",
+          "tree_id": "154c0fb8caabef698aff9f42f52f703ce1b952b2",
+          "url": "https://github.com/Robokan/brepkit/commit/e9372b7554fc37edaf1384b4fe29849f2cbb8f5d"
+        },
+        "date": 1798677621129,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 948829,
+            "range": "± 18253",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1008038,
+            "range": "± 19796",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 14738,
+            "range": "± 21",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 604291,
+            "range": "± 33873",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 21372324,
+            "range": "± 86910",
             "unit": "ns/iter"
           }
         ]
