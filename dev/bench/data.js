@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798715999305,
+  "lastUpdate": 1798718405870,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -14201,6 +14201,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 21127880,
             "range": "± 37235",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "8880be9698dc4d2cc05f4b82387d37eaf187fb6a",
+          "message": "fix(operations): round edges beside a cylinder written as a B-spline\n\nThe rounds made by cutting know only plain surfaces. Where a fillet fails and\na picked edge's side is a B-spline, it is tried again on a copy whose\nB-splines are read as the planes and cylinders they lie on.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T03:56:06-08:00",
+          "tree_id": "6151a78e45756b57dd34c8fed578c55c5e0b4107",
+          "url": "https://github.com/Robokan/brepkit/commit/8880be9698dc4d2cc05f4b82387d37eaf187fb6a"
+        },
+        "date": 1798718404625,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1022088,
+            "range": "± 2977",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1085591,
+            "range": "± 14970",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16260,
+            "range": "± 385",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 642769,
+            "range": "± 2463",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 23305512,
+            "range": "± 128558",
             "unit": "ns/iter"
           }
         ]
