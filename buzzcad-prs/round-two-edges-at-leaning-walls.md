@@ -9,7 +9,9 @@ On a leaning wall a round touches lower or higher than on an upright one, so the
 - **The deeper round notches the other wall.** Whichever round reaches farther down the sharp edge runs on to the other's wall, and the other round ends on it. A straight round can now be the deeper one.
 - **Both walls may be curved.** Two walked rounds are each carried on to the other's wall.
 - **Rounds that reach the edge at one point** meet along a single crease from there, with no notch.
-- **Nearly upright walls.** The crease is fitted to the point where the rounds cross, not to the vertex beside it, which may be up to 1e-7 off. A straight round that ends just past the wall is run back to it.
+- **Nearly upright walls.** The crease is fitted to the point where the rounds cross, not to the vertex beside it, which may be up to 1e-7 off.
+- **Bulging walls.** A wall can lean out at the top edge and in below it. The straight round is always ended on the wall, run on or back to it.
+- **The trim** no longer refuses a contact that ends beside an edge which is itself being rounded.
 
 If a carried round does not meet the other one, the fillet is still built again without the carry, as before.
 
@@ -18,8 +20,9 @@ If a carried round does not meet the other one, the fillet is still built again 
 `fillet_line_and_spline_on_leaning_walls.rs` rounds a lofted plate with one straight and two B-spline sides:
 
 - the straight edge and a B-spline one, at 12 leans from 0.0005 to 2 over a height of 5, both ways;
-- the two B-spline edges, with their walls leaning alike and differently, and then all three edges.
+- the two B-spline edges, with their walls leaning alike and differently, and then all three edges;
+- the straight edge and a B-spline one whose wall bulges, at nine shapes.
 
-Each runs at two radii, as built, turned and mirrored. The volume the two rounds share is compared with an integral over depth: within 1% for the straight edge's corner and 2% at the tip. All six tests fail without the change.
+Each runs at two to four radii, as built, turned and mirrored. The volume the two rounds share is compared with an integral over depth: within 1% for the straight edge's corner and 2% at the tip. The bulging walls stay close to upright and are compared with an upright wall's, with room for their slope. All nine tests fail without the change.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
