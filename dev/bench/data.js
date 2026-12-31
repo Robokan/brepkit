@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798747060284,
+  "lastUpdate": 1798748756257,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -15011,6 +15011,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 23506895,
             "range": "± 55977",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "e092e158e3144580d3ea54b054ac5423a2651ee1",
+          "message": "fix(blend): round a straight edge whose corner is stored off its faces\n\nA file's corner can stand a few 1e-6 off the planes its edge lies\nbetween. The round now follows the line the planes meet in, and ends on\nthe corner edge of a curved wall within as far as that edge stands off\nthe faces it bounds. Both were refused.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T12:21:39-08:00",
+          "tree_id": "8323d33bdce5ac7ff4c283c6f660b30f8afa4758",
+          "url": "https://github.com/Robokan/brepkit/commit/e092e158e3144580d3ea54b054ac5423a2651ee1"
+        },
+        "date": 1798748755296,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1032437,
+            "range": "± 2281",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1097544,
+            "range": "± 36700",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16475,
+            "range": "± 31",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 639474,
+            "range": "± 2594",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 23784817,
+            "range": "± 259866",
             "unit": "ns/iter"
           }
         ]
