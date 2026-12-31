@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798755208801,
+  "lastUpdate": 1798755728121,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -15281,6 +15281,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 28131569,
             "range": "± 419769",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "a1a7be1e0ee202e6db91ef06046fa3f3f8073b24",
+          "message": "docs: record PR 3182 and the redraw follow-up that waits\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T14:18:20-08:00",
+          "tree_id": "f71a30acbc2d8afecdd053dd7567431923cb5705",
+          "url": "https://github.com/Robokan/brepkit/commit/a1a7be1e0ee202e6db91ef06046fa3f3f8073b24"
+        },
+        "date": 1798755726601,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 746285,
+            "range": "± 5829",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 808569,
+            "range": "± 13650",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 11584,
+            "range": "± 100",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 475367,
+            "range": "± 5814",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 16697742,
+            "range": "± 101835",
             "unit": "ns/iter"
           }
         ]
