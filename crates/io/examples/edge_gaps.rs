@@ -41,11 +41,18 @@ fn main() {
                     })
                     .max_by(|a, b| a.0.total_cmp(&b.0))
                     .unwrap();
-                gaps.push((gap, id, edge.curve().type_tag(), face, surface.type_tag(), at));
+                gaps.push((
+                    gap,
+                    id,
+                    edge.curve().type_tag(),
+                    face,
+                    surface.type_tag(),
+                    at,
+                ));
             }
         }
         gaps.sort_by(|a, b| b.0.total_cmp(&a.0));
-        println!("{} edges", gaps.len());
+        println!("{} edges on their faces", gaps.len());
         for (gap, id, curve, face, surface, at) in gaps.iter().take_while(|g| g.0 >= least) {
             println!(
                 "{gap:.2e} {id:?} {curve} off {face:?} {surface} at ({:.6}, {:.6}, {:.6})",
