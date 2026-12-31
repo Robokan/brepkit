@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798723126798,
+  "lastUpdate": 1798724885857,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -14417,6 +14417,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 21137669,
             "range": "± 78927",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "a9926b690a94aeb5d30d4bc94451d1058508c944",
+          "message": "fix(blend): run a ledge's round out to leaning end faces\n\nThe round of a ledge narrower than it became a cylinder wherever the\nledge's far edge ended level with the round. Where the end faces lean it\nthen stopped short of them, and the fillet was refused. It is a cylinder\nonly between end faces square to it now; between others the walked band\nis carried on and cut back to them, as before.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T05:43:32-08:00",
+          "tree_id": "a7c69246340959a42718d4526eafd47528db6809",
+          "url": "https://github.com/Robokan/brepkit/commit/a9926b690a94aeb5d30d4bc94451d1058508c944"
+        },
+        "date": 1798724885034,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1115164,
+            "range": "± 8797",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1169823,
+            "range": "± 8236",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16030,
+            "range": "± 16",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 719607,
+            "range": "± 4373",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 23471980,
+            "range": "± 25563",
             "unit": "ns/iter"
           }
         ]
