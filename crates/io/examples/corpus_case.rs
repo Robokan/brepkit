@@ -420,6 +420,14 @@ fn main() {
     let mut topo = Topology::new();
     let a = read(&dir, "input0.step", &mut topo);
     let b = read(&dir, "input1.step", &mut topo);
+    // SHIFT=x,y,z moves the second operand first.
+    if let Ok(shift) = std::env::var("SHIFT") {
+        let by: Vec<f64> = shift.split(',').map(|v| v.parse().unwrap()).collect();
+        let place = brepkit_math::mat::Mat4::translation(by[0], by[1], by[2]);
+        for &solid in &b {
+            brepkit_operations::transform::transform_solid(&mut topo, solid, &place).unwrap();
+        }
+    }
     if std::env::var("NORMALIZE").is_ok() {
         let which = std::env::var("NORMALIZE").unwrap();
         let mut n = 0;
