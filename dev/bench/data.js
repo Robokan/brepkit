@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798750745953,
+  "lastUpdate": 1798751493977,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -15119,6 +15119,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 29717627,
             "range": "± 214375",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "803cfa225dcac40993ec4283931790d42a6f4c02",
+          "message": "docs: fold the bowed corner edge into the leaning wall PR text\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T13:06:38-08:00",
+          "tree_id": "34e7d7be40e25a49bd890808581a8be657d498ae",
+          "url": "https://github.com/Robokan/brepkit/commit/803cfa225dcac40993ec4283931790d42a6f4c02"
+        },
+        "date": 1798751492441,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1326922,
+            "range": "± 66176",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1405379,
+            "range": "± 42585",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 20913,
+            "range": "± 58",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 831902,
+            "range": "± 23370",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 30154098,
+            "range": "± 138367",
             "unit": "ns/iter"
           }
         ]
