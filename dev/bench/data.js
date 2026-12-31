@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798707024866,
+  "lastUpdate": 1798708825473,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -13931,6 +13931,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 28931320,
             "range": "± 108079",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "b29d9ddeaa009c85d4bb626b3b37c1e574bb52ff",
+          "message": "fix(algo): take a grazing edge's crossing for the corner already there\n\nAn edge that grazes a round's cylinder at a corner crosses it, by the\nrounding of the pose, 2e-7 to 3e-7 from the vertex the edge crossings had\njust put there. The crossing got a vertex of its own, the piece between the\ntwo had no length to speak of, and the face beside it was split into\nnothing: a mold rounded as recorded on one machine, and failed moved by 1e-9\nor on another.\n\nA grazing crossing was taken for the junction beside it only on a line, and\nonly where a pave block ended. It now is on any curve, at the vertex's foot\non it, and the crossings found so far in the same pass count too.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T01:16:05-08:00",
+          "tree_id": "f99826d2ccebbc096eac8e41ace8a9df4f6045d6",
+          "url": "https://github.com/Robokan/brepkit/commit/b29d9ddeaa009c85d4bb626b3b37c1e574bb52ff"
+        },
+        "date": 1798708824444,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 909152,
+            "range": "± 23890",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 997380,
+            "range": "± 23412",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 14451,
+            "range": "± 296",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 599527,
+            "range": "± 853",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 21051235,
+            "range": "± 47042",
             "unit": "ns/iter"
           }
         ]
