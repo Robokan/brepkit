@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798763890546,
+  "lastUpdate": 1798765030070,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -15605,6 +15605,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 16963304,
             "range": "± 290277",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "e7983a66c95e06dd410c82755b777cde2b5e2c13",
+          "message": "docs: record how a round wider than its face should end\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T16:52:10-08:00",
+          "tree_id": "1d196bf6d889434bcda04866351b6fe5e44ab6d6",
+          "url": "https://github.com/Robokan/brepkit/commit/e7983a66c95e06dd410c82755b777cde2b5e2c13"
+        },
+        "date": 1798765028980,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1084603,
+            "range": "± 7576",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1144553,
+            "range": "± 15693",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16199,
+            "range": "± 265",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 684355,
+            "range": "± 6098",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 23478555,
+            "range": "± 106680",
             "unit": "ns/iter"
           }
         ]
