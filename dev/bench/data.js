@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798829458433,
+  "lastUpdate": 1798840829934,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -17549,6 +17549,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 21496433,
             "range": "± 59514",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "6970dff881c39252616063b60ecc43c5984e4fbf",
+          "message": "fix(algo,operations): round a rim over a lug across an older round, and cut a flush spline hole\n\nA lug or pocket standing across the edge between the wall and an older round\nwas refused. The fill now redraws that edge whole as the round's own side\ncurve, and the boolean cuts a closed B-spline wall from rim to rim. A hole with\na closed B-spline outline whose cutter is flush with the part is now made, and\ntwo closed B-spline walls flush all round keep their shared seam.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T13:55:33-08:00",
+          "tree_id": "e19a8140a02f868bbc175cda448b9bb3829782a5",
+          "url": "https://github.com/Robokan/brepkit/commit/6970dff881c39252616063b60ecc43c5984e4fbf"
+        },
+        "date": 1798840828767,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1104858,
+            "range": "± 22321",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1193411,
+            "range": "± 18130",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 17188,
+            "range": "± 191",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 677391,
+            "range": "± 4366",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 26770038,
+            "range": "± 1047735",
             "unit": "ns/iter"
           }
         ]
