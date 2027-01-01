@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798777743580,
+  "lastUpdate": 1798779188786,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -16307,6 +16307,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 27746773,
             "range": "± 382255",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "4c14e308cc3158f29a5dd3b75a8d263ca3826ab2",
+          "message": "fix(blend): follow the ridge of two rounds into the plate's nose\n\nThe ridge runs down to the nose's corner as a root does, and points spread\nevenly along it came no closer than 1e-4: some plates were refused. They are\ntaken closer together there. Rounds after the first are only cut off at the\nones before, where the walking engine closed them off square and left a top\nwhose outline crossed itself.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T20:48:03-08:00",
+          "tree_id": "7eab47d4a2937fe73d7459386758a915d859cd5d",
+          "url": "https://github.com/Robokan/brepkit/commit/4c14e308cc3158f29a5dd3b75a8d263ca3826ab2"
+        },
+        "date": 1798779187272,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1252802,
+            "range": "± 7400",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1330179,
+            "range": "± 6582",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19686,
+            "range": "± 190",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 787734,
+            "range": "± 30847",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 29264023,
+            "range": "± 273756",
             "unit": "ns/iter"
           }
         ]
