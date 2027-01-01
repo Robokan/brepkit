@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798787322653,
+  "lastUpdate": 1798787780907,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -16685,6 +16685,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 19800184,
             "range": "± 36427",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "13f238d870b06e795a2f80e96185ba852a213b8e",
+          "message": "fix(math): cast rays at a surface whose knots are not clamped patch by patch\n\nThe Bezier decomposition has read such knots right since the patches were cut\non the domain's spans, but the ray cast still declined them and sampled the\nsurface on a grid, which steps over crossings. A point inside a part with a\nturned end held on periodic knots read as outside it, and a round 20 away\nfrom a cavity was refused as reaching it.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T23:12:11-08:00",
+          "tree_id": "31b9ef7fc5a18a9d88f5c57f343ffe8854dd320b",
+          "url": "https://github.com/Robokan/brepkit/commit/13f238d870b06e795a2f80e96185ba852a213b8e"
+        },
+        "date": 1798787780181,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1074354,
+            "range": "± 7761",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 971949,
+            "range": "± 85912",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 13866,
+            "range": "± 407",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 585463,
+            "range": "± 3580",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 19968311,
+            "range": "± 68778",
             "unit": "ns/iter"
           }
         ]
