@@ -12,7 +12,7 @@ A plate 800 long ending in a half circle of radius 32 can have its whole outline
 
 ## How
 
-- A plane face with a B-spline edge is read by its exact region when a circle is split into arcs. The test for whether a point lies on a plane face now also accepts a point its exact region holds.
+- A plane face with a B-spline edge is read by its exact region when a circle is split into arcs. The test for whether a point lies on a plane face now also accepts a point its exact region holds. The exception is a circle that is the wall's own rim: its cap lies on the plane face, and the coplanar phase already draws that arc whole.
 - Between two samples on one side of a surface, the edge's speed bound says whether it can have reached the surface and come back. Where it can, the stretch is halved until it cannot, or until a sample on the other side turns up. The search is capped at 4096 looks for an edge.
 - Two boundary pieces cut from one B-spline run straight on through their cut. That does not apply at a knot where the curve may kink.
 
