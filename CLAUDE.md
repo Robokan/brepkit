@@ -368,7 +368,7 @@ Quick reference — find the right file for any task:
 | Round a straight hollow edge over a wall lower than the round (a gear tooth's root): a cylinder from the root on to the flank, the wall gone | `fillet_swallowed_wall.rs` |
 | A round cut off past a narrow face, checked to run through the part's material and clear of its cavities | `fillet_cut_off.rs` |
 | Round edges a recess's mouth reaches under: fill the recess, round the filled part, and cut the recess out again | `fillet_over_recess.rs` |
-| Round a rim over a lug on the wall, its top nearer the rim than the round reaches: take the lug off, round the bare wall, and fuse it back with its sides run inward | `fillet_over_lug.rs` |
+| Round a rim over a lug on the wall (or a pocket in it), its top nearer the rim than the round reaches: take the lug off (fill the pocket), round the bare wall, and fuse it back (cut it out) with its sides run on | `fillet_over_lug.rs` |
 | Round a rim that ends on two tighter rounds, with the edges at its ends: a torus, and a tangent patch at each end | `fillet_between_rounds.rs` |
 | Round the mitred corners of a rim rounded tighter before, its round run on round each corner as a torus | `fillet_mitred_rim.rs` |
 | Round edges past corner arcs tighter than the round: the straight rounds meet in a crease over each, a band turned about the arc's axis below it | `fillet_tight_corner.rs` |
