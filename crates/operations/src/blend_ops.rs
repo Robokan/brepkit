@@ -211,6 +211,22 @@ pub fn fillet_v2(
             Err(e) => log::debug!("fillet by turns: {e}"),
         }
     }
+    // Rounds wider than a wall beside them is tall, rolled on to the face
+    // past the wall.
+    if !result.as_ref().is_ok_and(|result| result.failed.is_empty()) {
+        match crate::fillet_swallowed_wall::fillet_swallowed_wall(topo, solid, edges, radius) {
+            Ok(Some(rounded)) => {
+                result = Ok(BlendResult {
+                    solid: rounded,
+                    succeeded: edges.to_vec(),
+                    failed: Vec::new(),
+                    is_partial: false,
+                });
+            }
+            Ok(None) => {}
+            Err(e) => log::debug!("fillet over a swallowed wall: {e}"),
+        }
+    }
     name_smooth_edges(topo, solid, edges, result?)
 }
 
