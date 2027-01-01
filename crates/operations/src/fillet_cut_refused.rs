@@ -203,7 +203,11 @@ pub fn shared_faces_stay(
 }
 
 /// Whether `solid` has a face on `surface`.
-fn on_a_face(
+///
+/// # Errors
+///
+/// Returns an error on a failed topology lookup.
+pub fn on_a_face(
     topo: &Topology,
     solid: SolidId,
     surface: &FaceSurface,

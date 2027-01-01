@@ -195,6 +195,22 @@ pub fn fillet_v2(
             Err(e) => log::debug!("fillet with B-spline sides read as what they are: {e}"),
         }
     }
+    // Rounds that leave nothing of the face between them in places: one after
+    // another, each cut off at the ones before.
+    if !result.as_ref().is_ok_and(|result| result.failed.is_empty()) {
+        match crate::fillet_by_turns::fillet_by_turns(topo, solid, edges, radius) {
+            Ok(Some(rounded)) => {
+                result = Ok(BlendResult {
+                    solid: rounded,
+                    succeeded: edges.to_vec(),
+                    failed: Vec::new(),
+                    is_partial: false,
+                });
+            }
+            Ok(None) => {}
+            Err(e) => log::debug!("fillet by turns: {e}"),
+        }
+    }
     name_smooth_edges(topo, solid, edges, result?)
 }
 

@@ -70,6 +70,10 @@ const LOOSE: f64 = 2e-3;
 /// a face is looked for.
 const PAST: f64 = 1e-2;
 
+/// How far, for each unit of the radius, a corner of the part may lie off the
+/// held contact to be on it.
+const CORNER: f64 = 1e-4;
+
 /// How far back, for each run of the chain, the free side may step from one
 /// edge it crosses to the next: two that meet near it can cross it a little
 /// out of order.
@@ -309,16 +313,27 @@ enum Side {
     Band,
 }
 
-/// Where an edge of the part crosses the band's outline.
+/// Where an edge of the part crosses the band's outline, or a corner of the
+/// part lies on the held contact.
+#[derive(Clone)]
 struct Node {
     place: Place,
-    edge: EdgeId,
-    along: f64,
+    /// The edge, and how far along it; `None` at a corner.
+    edge: Option<(EdgeId, f64)>,
+    /// The faces that meet there.
+    faces: Vec<FaceId>,
     side: Side,
     vertex: VertexId,
 }
 
+impl Node {
+    fn on(&self, edge: EdgeId) -> bool {
+        self.edge.is_some_and(|(e, _)| e == edge)
+    }
+}
+
 /// One piece of a side of the band on one face.
+#[derive(Clone)]
 struct Piece {
     face: FaceId,
     edge: EdgeId,
@@ -559,12 +574,64 @@ fn exit(topo: &Topology, face: FaceId, run: &Run, s: f64) -> Result<Option<f64>,
     Ok(None)
 }
 
-/// Where `edge` crosses the band's outline.
+/// The corners of the part on the held contact: a round that ended on the
+/// round's own wall before, as wide, ends at such a one.
+fn corners(
+    topo: &Topology,
+    chain: &Chain,
+    order: &[EdgeId],
+    beside: &HashMap<EdgeId, Vec<FaceId>>,
+    picked: &HashSet<EdgeId>,
+) -> Result<Vec<Node>, BlendError> {
+    let held: HashSet<FaceId> = chain.runs.iter().map(|r| r.held).collect();
+    let mut at: Vec<(VertexId, Vec<FaceId>)> = Vec::new();
+    let mut ends: HashSet<VertexId> = HashSet::new();
+    for &edge in order {
+        let data = topo.edge(edge)?;
+        for v in [data.start(), data.end()] {
+            if picked.contains(&edge) {
+                ends.insert(v);
+            }
+            let k = at.iter().position(|(u, _)| *u == v).unwrap_or_else(|| {
+                at.push((v, Vec::new()));
+                at.len() - 1
+            });
+            for &face in &beside[&edge] {
+                if !at[k].1.contains(&face) {
+                    at[k].1.push(face);
+                }
+            }
+        }
+    }
+    let mut found = Vec::new();
+    for (vertex, faces) in at {
+        let q = topo.vertex(vertex)?.point();
+        if ends.contains(&vertex) || !faces.iter().any(|f| held.contains(f)) || !chain.near(q) {
+            continue;
+        }
+        let (place, section) = chain.place(q);
+        let gap = (q - section.held).length();
+        if gap < CORNER * section.radius() {
+            log::debug!("cut off: corner {vertex:?} by {place:?}, gap {gap:e}");
+            found.push(Node {
+                place,
+                edge: None,
+                faces,
+                side: Side::Held,
+                vertex,
+            });
+        }
+    }
+    Ok(found)
+}
+
+/// Where `edge` crosses the band's outline, but at the `corners`.
 fn crossings(
     topo: &mut Topology,
     chain: &Chain,
-    edge: EdgeId,
+    (edge, faces): (EdgeId, &[FaceId]),
     side: Side,
+    corners: &[Node],
 ) -> Result<Vec<Node>, BlendError> {
     let curve = Curve::read(topo, edge)?;
     let at = |s: f64| curve.at(curve.param(s));
@@ -621,15 +688,20 @@ fn crossings(
                 "cut off: {edge:?} at {s:.6} by {place:?} on {side:?}, gap {gap:e}: {}",
                 if on { "crosses" } else { "passes" }
             );
-            if on {
+            let mut at_corner = false;
+            for corner in corners {
+                let p = topo.vertex(corner.vertex)?.point();
+                at_corner |= (p - q).length() < 2.0 * CORNER * section.radius();
+            }
+            if on && !at_corner {
                 if !(1e-9..=1.0 - 1e-9).contains(&s) {
                     return Err(failure("a corner of the part on the round's side"));
                 }
                 let vertex = topo.add_vertex(Vertex::new(q, 1e-7_f64.max(2.0 * gap)));
                 found.push(Node {
                     place,
-                    edge,
-                    along: s,
+                    edge: Some((edge, s)),
+                    faces: faces.to_vec(),
                     side,
                     vertex,
                 });
@@ -767,7 +839,6 @@ struct Crossed<'a> {
     /// Each crossing of the free side: where along the chain, the node, and
     /// the faces that may lie ahead of it, the likelier first.
     side: Vec<(f64, &'a Node, Vec<FaceId>)>,
-    beside: &'a HashMap<EdgeId, Vec<FaceId>>,
     round: f64,
 }
 
@@ -785,7 +856,7 @@ impl Crossed<'_> {
         let at = self.side[here].0;
         let back = STEP_BACK * self.round;
         let mut next: Vec<(f64, usize)> = (0..self.side.len())
-            .filter(|&k| self.beside[&self.side[k].1.edge].contains(&face))
+            .filter(|&k| self.side[k].1.faces.contains(&face))
             .filter(|&k| k == start || path.iter().all(|s| s.from != k) && k != here)
             .map(|k| {
                 let gap = (self.side[k].0 - at).rem_euclid(self.round);
@@ -826,7 +897,9 @@ impl Crossed<'_> {
 
     /// The face past the edge crossed at `k`, come to over `face`.
     fn leaves(&self, k: usize, face: FaceId) -> FaceId {
-        self.beside[&self.side[k].1.edge]
+        self.side[k]
+            .1
+            .faces
             .iter()
             .copied()
             .find(|&f| f != face)
@@ -841,7 +914,6 @@ fn route<'a>(
     topo: &Topology,
     chain: &Chain,
     nodes: &'a [Node],
-    beside: &'a HashMap<EdgeId, Vec<FaceId>>,
 ) -> Result<(Vec<&'a Node>, Vec<Stretch>), BlendError> {
     let n = chain.runs.len();
     let mut side = Vec::new();
@@ -849,8 +921,11 @@ fn route<'a>(
         let run = &chain.runs[node.place.0];
         let ahead = ahead(run, node.place.1, false).normalize()?;
         let mut faces = Vec::new();
-        for &face in &beside[&node.edge] {
-            let on = into(topo, face, node.edge, node.along)?.map_or(0.0, |d| d.dot(ahead));
+        let Some((edge, along)) = node.edge else {
+            continue;
+        };
+        for &face in &node.faces {
+            let on = into(topo, face, edge, along)?.map_or(0.0, |d| d.dot(ahead));
             faces.push((on, face));
         }
         // Which way the contact crosses the edge of its own face is certain.
@@ -872,7 +947,6 @@ fn route<'a>(
     #[allow(clippy::cast_precision_loss)]
     let crossed = Crossed {
         side,
-        beside,
         round: n as f64,
     };
     let mut starts: Vec<usize> = (0..crossed.side.len()).collect();
@@ -897,7 +971,7 @@ fn route<'a>(
         log::debug!(
             "cut off: {at:.6} {:?} between {:?}, ahead {ahead:?}",
             node.edge,
-            beside[&node.edge]
+            node.faces
         );
     }
     Err(failure(
@@ -1014,7 +1088,7 @@ fn closed_sides(
             .map(|node| (measure(node.place, n), node.vertex))
             .collect();
         if !held && !stops.is_empty() {
-            let (side, path) = route(topo, chain, nodes, beside)?;
+            let (side, path) = route(topo, chain, nodes)?;
             for stretch in path {
                 let (from, to) = (side[stretch.from], side[stretch.to]);
                 let (a0, _) = spot(topo, chain, from)?;
@@ -1198,7 +1272,14 @@ fn near(
     let mut step = 1.0 / 512.0;
     let mut bracket = None;
     while bracket.is_none() && step <= 1.0 {
-        for x in [x0 - step, x0 + step] {
+        // The band's own ends first where a step goes past one: another round
+        // can rise to this one's contact and fall away again past it.
+        for x in [
+            (x0 - step).max(0.0),
+            (x0 + step).min(1.0),
+            x0 - step,
+            x0 + step,
+        ] {
             // At an end, an edge that lies off its faces crosses the
             // band a little short of where they do.
             if (-PAST..=1.0 + PAST).contains(&x) {
@@ -1296,7 +1377,6 @@ fn open_sides(
     topo: &mut Topology,
     chain: &Chain,
     nodes: &[Node],
-    beside: &HashMap<EdgeId, Vec<FaceId>>,
 ) -> Result<(Vec<Piece>, Joins), BlendError> {
     let n = chain.runs.len();
     let held: HashSet<FaceId> = chain.runs.iter().map(|r| r.held).collect();
@@ -1307,9 +1387,7 @@ fn open_sides(
     // Where the held contact leaves its faces, out from the middle.
     let leaves: Vec<&Node> = nodes
         .iter()
-        .filter(|node| {
-            node.side == Side::Held && beside[&node.edge].iter().any(|f| !held.contains(f))
-        })
+        .filter(|node| node.side == Side::Held && node.faces.iter().any(|f| !held.contains(f)))
         .collect();
     let none = || failure("an open round whose contact does not leave its face");
     let first = leaves
@@ -1369,19 +1447,47 @@ fn open_sides(
         });
     }
 
-    // The rest, from the start: across an edge on to the next face, and over
-    // that face to the next edge the band crosses.
+    // From a corner of the part the side may go on over any of its faces.
+    let mut off = none();
+    for &face in first.faces.iter().filter(|f| !held.contains(f)) {
+        let (mut joins, mut pieces) = (joins.clone(), pieces.clone());
+        match rest(
+            topo,
+            chain,
+            nodes,
+            (first, last, face),
+            &mut joins,
+            &mut pieces,
+        ) {
+            Ok(()) => return Ok((pieces, joins)),
+            Err(e) => {
+                log::debug!("cut off: not over {face:?}: {e}");
+                off = e;
+            }
+        }
+    }
+    Err(off)
+}
+
+/// The rest of an open chain's outline, from its held side's `first` end to
+/// its `last`: across an edge on to the next face, and over that face to the
+/// next edge the band crosses.
+fn rest(
+    topo: &mut Topology,
+    chain: &Chain,
+    nodes: &[Node],
+    (first, last, mut face): (&Node, &Node, FaceId),
+    joins: &mut Joins,
+    pieces: &mut Vec<Piece>,
+) -> Result<(), BlendError> {
+    #[allow(clippy::cast_precision_loss)]
+    let at = |node: &Node| node.place.0 as f64 + node.place.1;
     let mut used: HashSet<VertexId> = std::iter::once(first.vertex).collect();
     let mut here: &Node = first;
-    let mut face = beside[&first.edge]
-        .iter()
-        .copied()
-        .find(|f| !held.contains(f))
-        .ok_or_else(none)?;
     loop {
         let next = nodes
             .iter()
-            .filter(|node| !used.contains(&node.vertex) && beside[&node.edge].contains(&face))
+            .filter(|node| !used.contains(&node.vertex) && node.faces.contains(&face))
             .filter(|node| node.side != Side::Held || node.vertex == last.vertex)
             .min_by(|a, b| {
                 (at(a) - at(here))
@@ -1398,18 +1504,18 @@ fn open_sides(
         let (a0, _) = spot(topo, chain, here)?;
         let (a1, _) = spot(topo, chain, next)?;
         let ends = ((at(here), a0, here.vertex), (at(next), a1, next.vertex));
-        over(topo, chain, face, ends, &mut joins, &mut pieces)?;
+        over(topo, chain, face, ends, joins, pieces)?;
         if next.vertex == last.vertex {
-            break;
+            return Ok(());
         }
         here = next;
-        face = beside[&next.edge]
+        face = next
+            .faces
             .iter()
             .copied()
             .find(|&f| f != face)
             .ok_or_else(|| failure("a seam the round's side crosses"))?;
     }
-    Ok((pieces, joins))
 }
 
 #[allow(clippy::too_many_lines)]
@@ -1442,7 +1548,8 @@ fn make(
             }
         }
     }
-    let mut nodes: Vec<Node> = Vec::new();
+    let corners = corners(topo, chain, &order, &beside, &picked)?;
+    let mut nodes: Vec<Node> = corners.clone();
     for &edge in &order {
         if picked.contains(&edge) {
             continue;
@@ -1457,13 +1564,13 @@ fn make(
             (false, true) => Side::Free,
             (false, false) => Side::Band,
         };
-        nodes.extend(crossings(topo, chain, edge, side)?);
+        nodes.extend(crossings(topo, chain, (edge, on), side, &corners)?);
     }
     log::debug!("cut off: {} crossings", nodes.len());
     let (pieces, joins) = if chain.closed {
         closed_sides(topo, chain, &nodes, &beside)?
     } else {
-        open_sides(topo, chain, &nodes, &beside)?
+        open_sides(topo, chain, &nodes)?
     };
     // Edges the band crosses past where the round ends are left whole.
     let (nodes, passed): (Vec<Node>, Vec<Node>) = nodes.into_iter().partition(|node| {
@@ -1570,8 +1677,11 @@ fn make(
         let data = topo.edge(edge)?.clone();
         let mut stops: Vec<(f64, VertexId)> = nodes
             .iter()
-            .filter(|node| node.edge == edge)
-            .map(|node| (node.along, node.vertex))
+            .filter_map(|node| {
+                node.edge
+                    .filter(|n| n.0 == edge)
+                    .map(|n| (n.1, node.vertex))
+            })
             .collect();
         stops.sort_by(|a, b| a.0.total_cmp(&b.0));
         let whole = stops.is_empty();
@@ -1588,7 +1698,7 @@ fn make(
             }
             // Taken off though it runs on past the band: a bore whose mouth
             // alone lies under the round.
-            if middle && passed.iter().any(|node| node.edge == edge) {
+            if middle && passed.iter().any(|node| node.on(edge)) {
                 return Err(failure("an edge that runs out through the round"));
             }
             made.push(if middle {
