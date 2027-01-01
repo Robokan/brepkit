@@ -37,6 +37,8 @@ Each result is also probed inside and out, and its mesh must be closed.
 
 `fillet_two_sides_of_a_tapered_plate.rs` rounds both sides of plates with a blunt and a sharper nose, at radii from 1 to 3.5, and compares the volume taken off with an integral over the plate's outline.
 
+`fillet_rim_rings_refused.rs` has a drum's rim rounded beside a shaft that stands off the drum's axis. That was refused, and is now built with the shaft left whole. The volume taken off is compared with a numeric integral to 1e-4.
+
 `fillet_low_boss_on_a_rod.rs` rounds bosses on straight and tapered rods, as built, turned and mirrored, and compares the volume taken off with a numeric integral to 1e-3.
 
 Some existing tests change, because parts they expected to be refused are now built:
