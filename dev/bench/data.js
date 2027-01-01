@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798780196703,
+  "lastUpdate": 1798780615240,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -16469,6 +16469,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 21600567,
             "range": "± 62961",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "7879cfa815804483486fac45c5ed3597bdd82d9c",
+          "message": "test(operations): fine bores a wide round breaks into\n\nTheir seams lie clear of the round, so no edge tells of them. Without the\nmesh check these were built, the bore running out through the round.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T21:12:24-08:00",
+          "tree_id": "fb72516b7ee5c592a07863183a6fd471d4b3395c",
+          "url": "https://github.com/Robokan/brepkit/commit/7879cfa815804483486fac45c5ed3597bdd82d9c"
+        },
+        "date": 1798780614511,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 961214,
+            "range": "± 20679",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1006456,
+            "range": "± 19486",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 14630,
+            "range": "± 20",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 596978,
+            "range": "± 15369",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 21394384,
+            "range": "± 68747",
             "unit": "ns/iter"
           }
         ]
