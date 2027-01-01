@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798802956818,
+  "lastUpdate": 1798806921599,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -17063,6 +17063,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 21779543,
             "range": "± 93089",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "d6fc10518a3ce9f7b90476acf3b9dcaddae34224",
+          "message": "feat(fillet): round edges past corners tighter than the radius\n\nWhere two straight edges are joined by an arc tighter than the round, the\nball cannot roll round the arc, and the fillet was refused. The straight\nrounds are now carried on until they meet in a crease over the arc's\ncentre, and the wall of the arc is met by a band turned about its axis.\nA corner with anything else in it is still refused.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T04:30:51-08:00",
+          "tree_id": "9f05e20019eda4a89cebb925383f0db994a38886",
+          "url": "https://github.com/Robokan/brepkit/commit/d6fc10518a3ce9f7b90476acf3b9dcaddae34224"
+        },
+        "date": 1798806920560,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1038697,
+            "range": "± 2924",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1101859,
+            "range": "± 3152",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16478,
+            "range": "± 24",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 639491,
+            "range": "± 1762",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 23630372,
+            "range": "± 62117",
             "unit": "ns/iter"
           }
         ]
