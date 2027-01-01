@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798772430544,
+  "lastUpdate": 1798773952598,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -16091,6 +16091,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 27783821,
             "range": "± 150526",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "3d479381065b3ddb53fa1d39a6c97a6da3ff93be",
+          "message": "fix(blend): a round wider than a thin wedge was built wrong\n\nWhere a round runs off a thin face and the wall beyond cuts it off, the\npiece of the face left past it was turned into the part: the trim reads its\noutline backward, and the repair turned its side, not its outline. Both are\nturned now, and the part measures right.\n\nA round whose contact lies all off its face had nothing to be trimmed by\nand was built with a strip of the face's plane beside the part. It is\nrefused, for the ways that cut it off at the faces beyond.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T19:20:42-08:00",
+          "tree_id": "ea9afb75515eea9e370f81b555c1242977e3dd33",
+          "url": "https://github.com/Robokan/brepkit/commit/3d479381065b3ddb53fa1d39a6c97a6da3ff93be"
+        },
+        "date": 1798773951678,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1305952,
+            "range": "± 60863",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1381279,
+            "range": "± 28508",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19726,
+            "range": "± 89",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 808088,
+            "range": "± 1953",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 30026210,
+            "range": "± 167012",
             "unit": "ns/iter"
           }
         ]
