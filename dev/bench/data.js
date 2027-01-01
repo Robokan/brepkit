@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798821807729,
+  "lastUpdate": 1798822693492,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -17441,6 +17441,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 23874716,
             "range": "± 80383",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "903123f9b099efd754fea471090eb2f78add7121",
+          "message": "fix(heal): add no seam to a cone slice with its corner at the apex\n\nA face of a pointed cone whose outline runs through the apex could read as\ngoing round the axis, since the angle has no value there. Reading such a face\nfrom STEP then gave it a seam to a second vertex at the apex, run both ways,\nand the face was invalid to other readers once written again. Whether it\nhappened was down to rounding.\n\nAn outline through the apex now counts as no rim.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T08:53:18-08:00",
+          "tree_id": "5ed7699b51a7559f190a9289b2d7d4021e799735",
+          "url": "https://github.com/Robokan/brepkit/commit/903123f9b099efd754fea471090eb2f78add7121"
+        },
+        "date": 1798822692510,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1300384,
+            "range": "± 2821",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1370077,
+            "range": "± 41132",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19845,
+            "range": "± 51",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 802518,
+            "range": "± 34114",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 29626483,
+            "range": "± 48205",
             "unit": "ns/iter"
           }
         ]
