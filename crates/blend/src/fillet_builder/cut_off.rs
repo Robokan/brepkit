@@ -74,6 +74,9 @@ const PAST: f64 = 1e-2;
 /// held contact to be on it.
 const CORNER: f64 = 1e-4;
 
+/// Less far across the band than this is at the held contact.
+const CONTACT: f64 = 1e-3;
+
 /// How far back, for each run of the chain, the free side may step from one
 /// edge it crosses to the next: two that meet near it can cross it a little
 /// out of order.
@@ -1340,7 +1343,19 @@ fn cross_by(
     (p0, p1): (Point3, Point3),
     along: bool,
 ) -> Result<Crossing, BlendError> {
+    // From the held contact, where the band is tangent to its own wall, a
+    // crossing that runs on along the chain rises as a root does: the points
+    // are taken closer there.
+    let starts = along && from.0 < CONTACT && to.0 > CONTACT;
+    let ends = along && to.0 < CONTACT && from.0 > CONTACT;
     let point = |t: f64| -> Result<Spot, BlendError> {
+        let t = if starts {
+            t * t
+        } else if ends {
+            (1.0 - t).madd(t - 1.0, 1.0)
+        } else {
+            t
+        };
         let base = (
             (to.0 - from.0).madd(t, from.0),
             (to.1 - from.1).madd(t, from.1),

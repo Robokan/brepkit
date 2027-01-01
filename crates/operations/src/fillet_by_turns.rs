@@ -71,7 +71,8 @@ pub fn fillet_by_turns(
     Ok(None)
 }
 
-/// Each of `runs` rounded on what the ones before it leave.
+/// Each of `runs` rounded on what the ones before it leave, cut off at their
+/// rounds.
 fn in_order(
     topo: &mut Topology,
     solid: SolidId,
@@ -85,7 +86,14 @@ fn in_order(
             log::debug!("fillet by turns: nothing is left of {run:?}");
             return Ok(None);
         }
-        let next = match rounded_directly(topo, rounded, &left, radius) {
+        // The walking engine closes a round off square where it comes to one
+        // made before: only the first is left to it.
+        let first = if rounded == solid {
+            rounded_directly(topo, rounded, &left, radius)
+        } else {
+            None
+        };
+        let next = match first {
             Some(next) => Some(next),
             None => fillet_cut_off(topo, rounded, &left, radius)?,
         };

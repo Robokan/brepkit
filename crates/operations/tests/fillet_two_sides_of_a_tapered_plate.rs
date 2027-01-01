@@ -28,8 +28,11 @@ use brepkit_topology::wire::{OrientedEdge, Wire};
 
 const DEEP: f64 = 30.0;
 
-/// Half the plate's width along it, from its nose to its thin end.
-const HALF: [(f64, f64); 8] = [
+/// Half a plate's width along it, from its nose to its thin end.
+type Halves = &'static [(f64, f64)];
+
+/// A nose of a right angle.
+const BLUNT: Halves = &[
     (0.0, 0.0),
     (3.0, 3.0),
     (8.0, 5.2),
@@ -40,18 +43,36 @@ const HALF: [(f64, f64); 8] = [
     (100.0, 1.275),
 ];
 
-fn side(sign: f64) -> NurbsCurve {
-    let points = HALF.map(|(x, y)| Point3::new(x, sign * y, 0.0));
+/// A nose that starts narrower, the sides bulging after it.
+const SHARP: Halves = &[
+    (0.0, 0.0),
+    (2.0, 1.045),
+    (5.0, 2.415),
+    (10.0, 3.78),
+    (20.0, 5.94),
+    (50.0, 7.6),
+    (80.0, 4.3),
+    (90.0, 2.8),
+    (95.0, 2.0),
+    (100.0, 1.3),
+];
+
+fn side(halves: Halves, sign: f64) -> NurbsCurve {
+    let points: Vec<Point3> = halves
+        .iter()
+        .map(|&(x, y)| Point3::new(x, sign * y, 0.0))
+        .collect();
     interpolate(&points, 3).unwrap()
 }
 
-fn plate(topo: &mut Topology) -> SolidId {
-    let corners = [(0.0, 0.0), (100.0, -1.275), (100.0, 1.275)]
+fn plate(topo: &mut Topology, halves: Halves) -> SolidId {
+    let &(long, thin) = halves.last().unwrap();
+    let corners = [(0.0, 0.0), (long, -thin), (long, thin)]
         .map(|(x, y)| topo.add_vertex(Vertex::new(Point3::new(x, y, 0.0), 1e-7)));
     let edges = [
-        (0, 1, EdgeCurve::NurbsCurve(side(-1.0)), true),
+        (0, 1, EdgeCurve::NurbsCurve(side(halves, -1.0)), true),
         (1, 2, EdgeCurve::Line, true),
-        (0, 2, EdgeCurve::NurbsCurve(side(1.0)), false),
+        (0, 2, EdgeCurve::NurbsCurve(side(halves, 1.0)), false),
     ]
     .map(|(a, b, curve, forward)| {
         let edge = topo.add_edge(Edge::new(corners[a], corners[b], curve));
@@ -78,10 +99,10 @@ fn sides(topo: &Topology, solid: SolidId) -> Vec<usize> {
 
 /// What the two rounds take off: twice the lower half's, closer places taken
 /// near the side, where the round is steep.
-fn taken(radius: f64) -> f64 {
+fn taken(halves: Halves, radius: f64) -> f64 {
     const ALONG: u32 = 3_000;
     const ACROSS: u32 = 300;
-    let lower = side(-1.0);
+    let lower = side(halves, -1.0);
     let (t0, t1) = lower.domain();
     // The side at `t`, and which way it runs; straight on past its ends.
     let at = |t: f64| {
@@ -114,10 +135,10 @@ fn taken(radius: f64) -> f64 {
 }
 
 /// Rounds both sides, `radii` each, and checks what that takes off.
-fn check(radii: &[f64], pose: impl Fn(&mut Topology, SolidId) -> SolidId) {
+fn check(halves: Halves, radii: &[f64], pose: impl Fn(&mut Topology, SolidId) -> SolidId) {
     for &radius in radii {
         let topo = &mut Topology::new();
-        let solid = plate(topo);
+        let solid = plate(topo, halves);
         let places = sides(topo, solid);
         assert_eq!(places.len(), 2);
         let solid = pose(topo, solid);
@@ -134,7 +155,7 @@ fn check(radii: &[f64], pose: impl Fn(&mut Topology, SolidId) -> SolidId) {
         let faces = solid_faces(topo, result.solid).unwrap().len();
         assert_eq!(faces, 7, "r {radius}");
         let took = whole - solid_volume(topo, result.solid, 1e-4).unwrap();
-        let want = taken(radius);
+        let want = taken(halves, radius);
         assert!(
             (took - want).abs() < 0.01,
             "r {radius}: took {took}, not {want}"
@@ -144,12 +165,17 @@ fn check(radii: &[f64], pose: impl Fn(&mut Topology, SolidId) -> SolidId) {
 
 #[test]
 fn as_built() {
-    check(&[1.0, 1.5, 2.0, 3.0], |_, solid| solid);
+    check(BLUNT, &[1.0, 1.5, 2.0, 3.0], |_, solid| solid);
+}
+
+#[test]
+fn from_a_sharp_nose() {
+    check(SHARP, &[1.5, 2.0, 3.0, 3.5], |_, solid| solid);
 }
 
 #[test]
 fn turned() {
-    check(&[2.0, 3.0], |topo, solid| {
+    check(BLUNT, &[2.0, 3.0], |topo, solid| {
         let turn =
             Mat4::translation(3.0, -7.0, 2.0) * Mat4::rotation_z(0.7) * Mat4::rotation_x(-1.1);
         transform_solid(topo, solid, &turn).unwrap();
@@ -159,7 +185,7 @@ fn turned() {
 
 #[test]
 fn mirrored() {
-    check(&[2.0, 3.0], |topo, solid| {
+    check(BLUNT, &[2.0, 3.0], |topo, solid| {
         let (at, normal) = (Point3::new(0.3, -0.2, 0.1), Vec3::new(1.0, 0.4, -0.3));
         mirror(topo, solid, at, normal).unwrap()
     });
