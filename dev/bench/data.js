@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798822693492,
+  "lastUpdate": 1798829458433,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -17495,6 +17495,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 29626483,
             "range": "± 48205",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "8a452e3dc8f6addb033a42b4bf6b0262fd1c834a",
+          "message": "docs: record the cone seam and lug pull requests\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T10:46:16-08:00",
+          "tree_id": "d869e03cde22604f98eea890b3d616e43ca4241c",
+          "url": "https://github.com/Robokan/brepkit/commit/8a452e3dc8f6addb033a42b4bf6b0262fd1c834a"
+        },
+        "date": 1798829457316,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 964994,
+            "range": "± 23359",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1027835,
+            "range": "± 1747",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 14370,
+            "range": "± 22",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 600462,
+            "range": "± 7480",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 21496433,
+            "range": "± 59514",
             "unit": "ns/iter"
           }
         ]
