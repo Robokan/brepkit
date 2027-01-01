@@ -12,7 +12,7 @@
 use std::collections::{HashMap, HashSet};
 
 use brepkit_topology::Topology;
-use brepkit_topology::edge::{EdgeCurve, EdgeId};
+use brepkit_topology::edge::{Edge, EdgeCurve, EdgeId};
 use brepkit_topology::face::{FaceId, FaceSurface};
 use brepkit_topology::solid::SolidId;
 use brepkit_topology::vertex::VertexId;
@@ -221,8 +221,8 @@ pub fn on_a_face(
 }
 
 /// The faces of `solid` beside two or more of `edges`, each with those edges,
-/// that `result` has no face on the surface of. A face between just two edges
-/// that share no end is passed over.
+/// that `result` has no face on the surface of. A face between just two
+/// parallel edges that share no end is passed over.
 ///
 /// # Errors
 ///
@@ -246,10 +246,10 @@ fn shared_faces_lost(
             [] | [_] => continue,
             [a, b] => {
                 let (a, b) = (topo.edge(a)?, topo.edge(b)?);
-                if ![b.start(), b.end()]
+                let apart = ![b.start(), b.end()]
                     .iter()
-                    .any(|end| [a.start(), a.end()].contains(end))
-                {
+                    .any(|end| [a.start(), a.end()].contains(end));
+                if apart && parallel(topo, a, b)? {
                     continue;
                 }
             }
@@ -260,6 +260,19 @@ fn shared_faces_lost(
         }
     }
     Ok(lost)
+}
+
+/// Whether `a` and `b` are lines of one direction.
+fn parallel(topo: &Topology, a: &Edge, b: &Edge) -> Result<bool, OperationsError> {
+    let mut ways = Vec::new();
+    for edge in [a, b] {
+        if !matches!(edge.curve(), EdgeCurve::Line) {
+            return Ok(false);
+        }
+        let (p, q) = (topo.vertex(edge.start())?, topo.vertex(edge.end())?);
+        ways.push((q.point() - p.point()).normalize()?);
+    }
+    Ok(ways[0].cross(ways[1]).length() < 1e-6)
 }
 
 /// `rounded`, the part `solid` with some of its edges rounded, less each of
