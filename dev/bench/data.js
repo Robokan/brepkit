@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798771359338,
+  "lastUpdate": 1798772430544,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -16037,6 +16037,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 29503971,
             "range": "± 71126",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "a34b13e143e1e21f5ec40a440108a516fae10bca",
+          "message": "docs: note the wide rounds' results and the shared-corner fix\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T18:55:14-08:00",
+          "tree_id": "58b04953ecaa8f1313b86cbf792622b637164fa5",
+          "url": "https://github.com/Robokan/brepkit/commit/a34b13e143e1e21f5ec40a440108a516fae10bca"
+        },
+        "date": 1798772429428,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1293840,
+            "range": "± 12139",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1367016,
+            "range": "± 28407",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 18463,
+            "range": "± 124",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 832237,
+            "range": "± 8688",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 27783821,
+            "range": "± 150526",
             "unit": "ns/iter"
           }
         ]
