@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798806921599,
+  "lastUpdate": 1798808209954,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -17117,6 +17117,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 23630372,
             "range": "± 62117",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "af290d13b8f449aa87d5f563b385f0ffdb9d7d2e",
+          "message": "fix(blend): cut a band into faces where its side stands still\n\nWhere a round passes a tip tighter than its radius, its contact on the\nflat face stands still across the cut crossing. As one face, part of the\nband's side was a point, and another kernel reading the STEP file moved\nthe edge's corner and read the solid as invalid. The band is now three\nfaces there, the middle one with three sides.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T04:30:51-08:00",
+          "tree_id": "716f161c34b848121b073e2f401a2d30128409ca",
+          "url": "https://github.com/Robokan/brepkit/commit/af290d13b8f449aa87d5f563b385f0ffdb9d7d2e"
+        },
+        "date": 1798808208461,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1233482,
+            "range": "± 8804",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1305589,
+            "range": "± 5083",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 18335,
+            "range": "± 77",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 783799,
+            "range": "± 5182",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 26562054,
+            "range": "± 267908",
             "unit": "ns/iter"
           }
         ]
