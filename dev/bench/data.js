@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798767154145,
+  "lastUpdate": 1798768091385,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -15767,6 +15767,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 29867722,
             "range": "± 147979",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "b41c0560e675804dfe7c6cd0162b4f02163a4593",
+          "message": "fix(blend): cut open rounds off past a narrow face, and loose edges\n\nAn open round wider than a face beside it is cut off at the faces beyond\nas a closed one is: its band is carried on past both ends and its outline\nfollowed over the end faces too. The free side is followed from face to\nface, so an edge the band meets past where its sections leave the part no\nlonger stops it, and an edge stored a little off its faces, as files hold\nthem, counts as crossed, its gap kept as the new edge's tolerance. A round\nover a bore's mouth is cut off at the bore's wall; one that would drop a\nbore it only covers the mouth of is still refused.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T17:43:17-08:00",
+          "tree_id": "b33417a5ba74e599e5eb7f7d6425bc993cde20ad",
+          "url": "https://github.com/Robokan/brepkit/commit/b41c0560e675804dfe7c6cd0162b4f02163a4593"
+        },
+        "date": 1798768090785,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1359459,
+            "range": "± 42859",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1449090,
+            "range": "± 32456",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19657,
+            "range": "± 52",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 811211,
+            "range": "± 24626",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 29925252,
+            "range": "± 455165",
             "unit": "ns/iter"
           }
         ]
