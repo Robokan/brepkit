@@ -1355,8 +1355,8 @@ fn count_3d_polygon_crossings(
 /// For sphere faces, uses 3D polygon containment (avoids UV pole singularity).
 /// For NURBS faces, uses line-surface intersection, patch by patch. `cache`
 /// keeps what a sphere or NURBS face builds from one ray to the next, and
-/// `unsure` is set when the ray grazes a NURBS face, so that its count of
-/// crossings there may be wrong.
+/// `unsure` is set when the ray grazes a NURBS face or meets a plane face
+/// too near a curved edge, so that its count of crossings there may be wrong.
 ///
 /// # Errors
 ///
@@ -1373,7 +1373,7 @@ pub fn count_face_ray_crossings(
     let face = topo.face(face_id)?;
     match face.surface() {
         FaceSurface::Plane { normal, d } => {
-            ray_plane_crossings(topo, face_id, origin, direction, *normal, *d)
+            ray_plane_crossings(topo, face_id, origin, direction, (*normal, *d), unsure)
         }
         FaceSurface::Cylinder(cyl) => {
             let cyl = cyl.clone();
@@ -1429,14 +1429,46 @@ pub fn count_face_ray_crossings(
     }
 }
 
+/// Whether `hit` may lie between a chord of `polygon` and the curve the
+/// chord was sampled from, where the polygon reads it on the wrong side.
+///
+/// A curve that turns by `a` from one chord to the next stands an eighth of
+/// `a` off the chord, for each unit of the chord's length; twice that is
+/// allowed here. A chord between two sharp turns is a straight edge.
+fn between_chord_and_curve(hit: Point3, polygon: &[Point3]) -> bool {
+    const SHARP: f64 = 0.8;
+    let n = polygon.len();
+    let chord = |k: usize| polygon[(k + 1) % n] - polygon[k % n];
+    (0..n).any(|k| {
+        let along = chord(k);
+        let length = along.length();
+        let to = hit - polygon[k];
+        // No curve between stands farther off than this.
+        if length <= 0.0 || to.length() > 2.0 * length {
+            return false;
+        }
+        let share = (to.dot(along) / (length * length)).clamp(0.0, 1.0);
+        let off = (to - along * share).length();
+        if off > 0.25 * SHARP * length {
+            return false;
+        }
+        let turn = |other: Vec3| along.cross(other).length().atan2(along.dot(other));
+        let turn = turn(chord(k + n - 1)).min(turn(chord(k + 1)));
+        turn < SHARP && off <= 0.25 * turn * length
+    })
+}
+
 /// Ray-plane intersection with point-in-polygon boundary test.
+///
+/// Sets `unsure` where the hit is so near a curved edge that the polygon
+/// does not tell which side of it the hit lies on.
 fn ray_plane_crossings(
     topo: &Topology,
     face_id: FaceId,
     origin: Point3,
     direction: Vec3,
-    normal: Vec3,
-    d: f64,
+    (normal, d): (Vec3, f64),
+    unsure: &mut bool,
 ) -> Result<u32, CheckError> {
     let t = match ray_surface::ray_plane(origin, direction, normal, d) {
         Some(t) => t,
@@ -1450,6 +1482,12 @@ fn ray_plane_crossings(
     let verts = face_polygon(topo, face_id)?;
     if verts.len() < 3 {
         return Ok(0);
+    }
+    if !*unsure {
+        *unsure = between_chord_and_curve(hit, &verts);
+        for &wire in topo.face(face_id)?.inner_wires() {
+            *unsure |= between_chord_and_curve(hit, &crate::util::wire_polygon(topo, wire)?);
+        }
     }
 
     if point_in_polygon_3d(&hit, &verts, &normal)
