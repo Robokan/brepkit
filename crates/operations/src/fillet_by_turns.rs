@@ -95,7 +95,7 @@ fn in_order(
         };
         let next = match first {
             Some(next) => Some(next),
-            None => fillet_cut_off(topo, rounded, &left, radius)?,
+            None => fillet_cut_off(topo, rounded, &left, radius)?.map(|(solid, _)| solid),
         };
         let Some(next) = next else {
             log::debug!("fillet by turns: {run:?} does not round after the others");

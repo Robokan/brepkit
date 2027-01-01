@@ -20,6 +20,7 @@
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 
+use brepkit_math::aabb::Aabb3;
 use brepkit_math::madd::Madd;
 use brepkit_math::nurbs::curve::NurbsCurve;
 use brepkit_math::nurbs::fitting::interpolate;
@@ -65,6 +66,9 @@ const LOOSE_FIT: f64 = 5e-5;
 /// How far, for each unit of the radius, an edge of the part may pass from a
 /// contact it crosses: an edge read from a file can lie off its faces.
 const LOOSE: f64 = 2e-3;
+
+/// How many radii from a band's centre line more is asked of a point.
+const NEAR: f64 = 25.0;
 
 /// How far past a band's end, for its whole width or length, a crossing with
 /// a face is looked for.
@@ -173,6 +177,8 @@ struct Run {
     across: bool,
     back: bool,
     sections: Vec<Section>,
+    /// A box round all that is near the band.
+    reach: Aabb3,
 }
 
 impl Run {
@@ -289,9 +295,11 @@ impl Chain {
     /// Whether `q` is near enough to a band to ask more of it.
     fn near(&self, q: Point3) -> bool {
         self.runs.iter().any(|run| {
-            run.sections
-                .iter()
-                .any(|s| (q - s.centre).length() < 25.0 * s.radius())
+            run.reach.contains_point(q)
+                && run
+                    .sections
+                    .iter()
+                    .any(|s| (q - s.centre).length() < NEAR * s.radius())
         })
     }
 
@@ -351,38 +359,74 @@ struct Piece {
     ahead: Vec3,
 }
 
+/// A part rounded by [`round`].
+pub struct Rounded {
+    /// The part, its round made.
+    pub solid: SolidId,
+    /// The round's faces.
+    pub bands: Vec<FaceId>,
+    /// The edges rounded: a picked one with no angle is left alone.
+    pub edges: Vec<EdgeId>,
+}
+
+/// Why one way of building the round came to nothing.
+enum Refused<E> {
+    Built(BlendError),
+    Checked(E),
+    NotSound,
+}
+
 /// Rounds `edges`, one smooth chain of convex edges, at `radius`.
 ///
 /// One of each edge's faces is narrower than the round and ends in a convex
-/// crease, in places or all along. Gives the solid and the round's faces, or
-/// `None` where the edges are not that.
+/// crease, in places or all along. Either may be the one, so both are tried:
+/// `sound` says whether what is built is a sound round of the part. `None`
+/// where the edges are not that, and nothing is left of what was built.
 ///
 /// # Errors
 ///
-/// Topology lookups.
-pub fn round(
+/// Topology lookups, and the errors of `sound`.
+pub fn round<E: From<BlendError>>(
     topo: &mut Topology,
     solid: SolidId,
     edges: &[EdgeId],
     radius: f64,
-) -> Result<Option<(SolidId, Vec<FaceId>)>, BlendError> {
+    sound: impl Fn(&Topology, &Rounded) -> Result<bool, E>,
+) -> Result<Option<Rounded>, E> {
     let stripes = match letting_past(|| stripes(topo, solid, edges, radius)) {
         Ok(stripes) => stripes,
-        Err(BlendError::Topology(error)) => return Err(BlendError::Topology(error)),
+        Err(error @ BlendError::Topology(_)) => return Err(error.into()),
         Err(error) => {
             log::debug!("{error}");
             return Ok(None);
         }
     };
+    let edges: Vec<EdgeId> = stripes
+        .iter()
+        .flat_map(|sr| sr.stripe.spine_edges().iter().copied())
+        .collect();
     for held in 0..2 {
         let made = topo.transaction(|topo| {
-            let chain = chain(&stripes, held)?;
-            make(topo, solid, edges, &chain)
+            let (solid, bands) = chain(&stripes, held)
+                .and_then(|chain| make(topo, solid, &edges, &chain))
+                .map_err(Refused::Built)?;
+            let rounded = Rounded {
+                solid,
+                bands,
+                edges: edges.clone(),
+            };
+            match sound(topo, &rounded) {
+                Ok(true) => Ok(rounded),
+                Ok(false) => Err(Refused::NotSound),
+                Err(error) => Err(Refused::Checked(error)),
+            }
         });
         match made {
-            Ok(made) => return Ok(Some(made)),
-            Err(BlendError::Topology(error)) => return Err(BlendError::Topology(error)),
-            Err(error) => log::debug!("{error}"),
+            Ok(rounded) => return Ok(Some(rounded)),
+            Err(Refused::Built(error @ BlendError::Topology(_))) => return Err(error.into()),
+            Err(Refused::Checked(error)) => return Err(error),
+            Err(Refused::Built(error)) => log::debug!("{error}"),
+            Err(Refused::NotSound) => {}
         }
     }
     Ok(None)
@@ -464,10 +508,14 @@ fn chain(stripes: &[StripeResult], held: usize) -> Result<Chain, BlendError> {
                 across,
                 back,
                 sections: Vec::new(),
+                reach: Aabb3::from_points([]),
             };
             run.sections = (0..=ALONG)
                 .map(|k| run.section(f64::from(k) / f64::from(ALONG)))
                 .collect();
+            let widest = run.sections.iter().map(Section::radius).fold(0.0, f64::max);
+            run.reach =
+                Aabb3::from_points(run.sections.iter().map(|s| s.centre)).expanded(NEAR * widest);
             Ok(run)
         };
     let meet = |a: &Section, b: &Section| {
@@ -648,16 +696,44 @@ fn crossings(
         };
         (place, h)
     };
-    let mut found = Vec::new();
-    let mut last: Option<(f64, f64)> = None;
-    for k in 0..=ON_EDGE {
-        let s = f64::from(k) / f64::from(ON_EDGE);
-        let q = at(s);
-        if !chain.near(q) {
-            last = None;
+    let mut read: Vec<(f64, Option<f64>)> = (0..=ON_EDGE)
+        .map(|k| {
+            let s = f64::from(k) / f64::from(ON_EDGE);
+            let q = at(s);
+            (s, chain.near(q).then(|| off(q).1))
+        })
+        .collect();
+    // Two crossings between two places read show as a place nearer the side
+    // than both beside it.
+    let mut between = Vec::new();
+    for k in 0..read.len() {
+        let (before, after) = (read[k.saturating_sub(1)], read[(k + 1).min(read.len() - 1)]);
+        let (Some(h0), Some(h), Some(h1)) = (before.1, read[k].1, after.1) else {
+            continue;
+        };
+        let inside = h > 0.0;
+        if (h0 > 0.0) != inside || (h1 > 0.0) != inside {
             continue;
         }
-        let (_, h) = off(q);
+        if h.abs() > h0.abs() || h.abs() > h1.abs() {
+            continue;
+        }
+        if let Some(found) = dips((before.0, after.0), |s| {
+            let h = off(at(s)).1;
+            if inside { h } else { -h }
+        }) {
+            between.push((found, Some(off(at(found)).1)));
+        }
+    }
+    read.extend(between);
+    read.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut found = Vec::new();
+    let mut last: Option<(f64, f64)> = None;
+    for (s, h) in read {
+        let Some(h) = h else {
+            last = None;
+            continue;
+        };
         if let Some((s0, h0)) = last
             && (h0 > 0.0) != (h > 0.0)
         {
@@ -713,6 +789,33 @@ fn crossings(
         last = Some((s, h));
     }
     Ok(found)
+}
+
+/// A place between `lo` and `hi` where `h`, above zero at both and lowest
+/// between them, is below zero.
+fn dips((mut lo, mut hi): (f64, f64), h: impl Fn(f64) -> f64) -> Option<f64> {
+    const GOLDEN: f64 = 0.618_033_988_749_894_9;
+    let inner = |lo: f64, hi: f64| ((lo - hi).madd(GOLDEN, hi), (hi - lo).madd(GOLDEN, lo));
+    let (mut a, mut b) = inner(lo, hi);
+    let (mut at_a, mut at_b) = (h(a), h(b));
+    for _ in 0..40 {
+        if at_a < 0.0 {
+            return Some(a);
+        }
+        if at_b < 0.0 {
+            return Some(b);
+        }
+        if at_a < at_b {
+            (hi, b, at_b) = (b, a, at_a);
+            a = inner(lo, hi).0;
+            at_a = h(a);
+        } else {
+            (lo, a, at_a) = (a, b, at_b);
+            b = inner(lo, hi).1;
+            at_b = h(b);
+        }
+    }
+    None
 }
 
 /// The place as one number along the closed chain of `n` runs, one at a join

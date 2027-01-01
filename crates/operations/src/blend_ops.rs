@@ -477,10 +477,10 @@ fn fillet_some_way(
     }
     // A round wider than a face beside it, cut off at the faces beyond.
     match crate::fillet_cut_off::fillet_cut_off(topo, solid, edges, radius) {
-        Ok(Some(rounded)) => {
+        Ok(Some((rounded, succeeded))) => {
             return Ok(BlendResult {
                 solid: rounded,
-                succeeded: edges.to_vec(),
+                succeeded,
                 failed: Vec::new(),
                 is_partial: false,
             });
