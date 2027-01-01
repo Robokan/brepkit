@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798765030070,
+  "lastUpdate": 1798765281641,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -15659,6 +15659,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 23478555,
             "range": "± 106680",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "4f1a94e50a357638277b022736a8d370c83fbd99",
+          "message": "docs: record the fillet replay after the hole fix\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T16:55:16-08:00",
+          "tree_id": "e29b6815a08caec5b05c74dc1fc39f361fcecf80",
+          "url": "https://github.com/Robokan/brepkit/commit/4f1a94e50a357638277b022736a8d370c83fbd99"
+        },
+        "date": 1798765280557,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1033070,
+            "range": "± 13580",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1092915,
+            "range": "± 10351",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16622,
+            "range": "± 22",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 640840,
+            "range": "± 1276",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 23444166,
+            "range": "± 21026",
             "unit": "ns/iter"
           }
         ]
