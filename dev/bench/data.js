@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798840829934,
+  "lastUpdate": 1798846371525,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -17603,6 +17603,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 26770038,
             "range": "± 1047735",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "3bb60e730b39c736cc17895310fdcf4a4621c79e",
+          "message": "fix(algo,operations): read a spline wall closed to a tip at both ends\n\nA wall of one B-spline surface that closes round on itself and shrinks to a\npoint at each end, with an opening cut across its seam, was read as part of\nitself: its mesh and volume came out short, points inside were classed as\noutside, and a boolean kept the wrong pieces of the other solid.\n\nThe mesher, the point classifier, the boolean's ray cast and both spur\ncleanups now read the seam's run out to each tip and back. A line meeting a\nsurface exactly on its side (a closed surface's seam) is no longer missed.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T15:24:58-08:00",
+          "tree_id": "b8b557e22367358f99e70d9f720b43aef4c1e571",
+          "url": "https://github.com/Robokan/brepkit/commit/3bb60e730b39c736cc17895310fdcf4a4621c79e"
+        },
+        "date": 1798846370326,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1026653,
+            "range": "± 6505",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1090212,
+            "range": "± 4147",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16170,
+            "range": "± 31",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 643764,
+            "range": "± 1585",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 23467054,
+            "range": "± 41126",
             "unit": "ns/iter"
           }
         ]
