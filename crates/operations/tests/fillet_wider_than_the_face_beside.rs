@@ -393,16 +393,37 @@ fn check_refused(tool: impl Fn(&mut Topology) -> SolidId) {
     }
 }
 
-/// A bore a hundredth of the round wide, its mouths clear of the round and
-/// its middle where the front bends in toward it.
+/// A bore along the open plate, its mouths clear of a round at three and its
+/// middle where the front bulges out furthest: there its axis lies `under`
+/// the round's top.
+fn bore(topo: &mut Topology, size: f64, under: f64) -> SolidId {
+    let bulge = 4.0 / 12.0f64.sqrt();
+    let to = (3.0 - under) * 0.5f64.sqrt();
+    let rod = make_cylinder(topo, size, 40.0).unwrap();
+    let lay = Mat4::translation(-5.0, bulge + 3.0 - to, 7.0 + to) * Mat4::rotation_y(TAU / 4.0);
+    transform_solid(topo, rod, &lay).unwrap();
+    rod
+}
+
+/// No edge of the part tells that the round breaks into the bore.
 #[test]
-fn a_fine_bore_through_the_round_is_refused() {
-    check_refused(|topo| {
-        let rod = make_cylinder(topo, 0.03, 40.0).unwrap();
-        let lay = Mat4::translation(-5.0, 1.2, 8.8) * Mat4::rotation_y(TAU / 4.0);
-        transform_solid(topo, rod, &lay).unwrap();
-        rod
-    });
+fn a_fine_bore_the_round_breaks_into_is_refused() {
+    for size in [0.01, 0.03, 0.1] {
+        check_refused(|topo| bore(topo, size, 0.6 * size));
+    }
+}
+
+#[test]
+fn a_fine_bore_just_under_the_round_stays() {
+    let build = |topo: &mut Topology| {
+        let plate = open_plate(topo, 3.0, 60.0);
+        let rod = bore(topo, 0.03, 0.06);
+        boolean(topo, BooleanOp::Cut, plate, rod).unwrap()
+    };
+    for (before, after) in rounded(build, front_edge, 3.0, 10) {
+        let gone = before - after;
+        assert!((gone - 58.333_90).abs() < 1e-4, "took off {gone}");
+    }
 }
 
 /// A cavity the round runs into, wide or hardly at all.
