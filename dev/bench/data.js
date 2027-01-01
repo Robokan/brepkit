@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798820936371,
+  "lastUpdate": 1798821807729,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -17387,6 +17387,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 30050863,
             "range": "± 808659",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "f9d34398c57ad2315e38634d1a58c37ed07e8e93",
+          "message": "docs: the lug fix\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T08:39:00-08:00",
+          "tree_id": "a0ec057ff762d6cdea9964eebed8c06f89d11992",
+          "url": "https://github.com/Robokan/brepkit/commit/f9d34398c57ad2315e38634d1a58c37ed07e8e93"
+        },
+        "date": 1798821806322,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1037796,
+            "range": "± 2131",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1101163,
+            "range": "± 5361",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16353,
+            "range": "± 121",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 640453,
+            "range": "± 6261",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 23874716,
+            "range": "± 80383",
             "unit": "ns/iter"
           }
         ]
