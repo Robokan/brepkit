@@ -7,7 +7,7 @@ A straight edge between two planes could not be rounded where its corner on a B-
 
 ## Change
 
-- The round between two planes follows the line the planes meet in, where the edge's stored ends are within 1e-4 of it.
+- The round between two planes follows the line the planes meet in, where the edge's stored ends are within 1e-4 of it. Only a round with no other ending at either of its corners is moved: rounds that share a corner go on meeting at the stored one, so `corner_beside_its_planes.rs` passes as before.
 - A contact may end off the corner edge by as much as that edge stands off the faces it bounds, up to 1e-4, the allowance the trim already has.
 - Where the corner edge stands off the curved wall, the contact ends where it crosses the edge, as a torus round's contact does, since the trim splits that edge.
 

@@ -13,6 +13,8 @@ A walked round meeting another round at a corner is carried on to the other's wa
 
 `fillet_corner_far_from_a_hole.rs` rounds two and three edges of a plate with walls that lean in at three radii, with a blind hole, a through hole and a hole in the wall under the straight edge, as built, turned and mirrored. What each fillet takes off must match what it takes off the same plate without the hole, within 0.01%. All three tests fail without the change.
 
+In `fillet_walked_round_meets_a_round.rs`, a part with a hole in its end face was expected to be refused. It is built now, and the test checks it as it checks the part without the hole: valid, and taking off the volume the rolling balls do.
+
 Not covered: plates whose walls lean out. There the straight edge and a spline are refused at their corner with no hole as well, so it is a separate fault.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
