@@ -203,6 +203,7 @@ Quick reference — find the right file for any task:
 | A boss's foot reaching over a round's contact: its walls run down to the band | `fillet_builder/foot_run_down.rs` |
 | A leg's foot on a curved wall crossing a round's contact: the leg runs on to the band | `fillet_builder/foot_across_outline.rs` |
 | A walked round whose end runs past the far end of its cap's corner edge | `fillet_builder/end_past_corner.rs` |
+| A round whose contact lies all off its face refused; the piece of a face left past a round turned right side out | `fillet_builder/off_face.rs` |
 | Corner set back along its rounds (patches and surgery) | `setback_corner.rs` |
 | Walked rounds set back to their common ball at a convex corner | `walked_setback.rs` |
 | Face trimming along contact curves | `trimmer.rs` |
