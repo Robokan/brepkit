@@ -168,7 +168,7 @@ Quick reference — find the right file for any task:
 | Builder (face splitting + assembly) | `builder/mod.rs`, `builder/assemble.rs` |
 | Face splitting (UV-space) | `builder/face_splitter/` (mod, containment, conversion, edge_splitting, sampling, special_cases), `builder/classify_2d.rs` |
 | A ball face with a pole of every chart on it, split about the pole it holds | `builder/face_splitter/pole_round.rs` |
-| A closed B-spline wall cut from one of its rims and back to it (a bar standing across the rim): the notch and the piece with the seam | `builder/face_splitter/rim_notch.rs` |
+| A closed B-spline wall cut from one of its rims and back to it (a bar standing across the rim), or through to its other rim: the notch or strip and the piece with the seam | `builder/face_splitter/rim_notch.rs` |
 | PCurve computation | `builder/pcurve_compute.rs` |
 | Pcurves of edges on a B-spline face, each proved within a tolerance of its edge (proved in each GFA store, so phase EF boxes a face by its own part of its surface) | `builder/nurbs_pcurve.rs`, `ds/shape_store.rs` |
 | Plane frame (3D↔UV projection) | `builder/plane_frame.rs` |
@@ -368,7 +368,7 @@ Quick reference — find the right file for any task:
 | Round a straight hollow edge over a wall lower than the round (a gear tooth's root): a cylinder from the root on to the flank, the wall gone | `fillet_swallowed_wall.rs` |
 | A round cut off past a narrow face, checked to run through the part's material and clear of its cavities | `fillet_cut_off.rs` |
 | Round edges a recess's mouth reaches under: fill the recess, round the filled part, and cut the recess out again | `fillet_over_recess.rs` |
-| Round a rim over a lug on the wall (or a pocket in it), its top nearer the rim than the round reaches: take the lug off (fill the pocket), round the bare wall, and fuse it back (cut it out) with its sides run on | `fillet_over_lug.rs` |
+| Round a rim over a lug on the wall (or a pocket in it), its top nearer the rim than the round reaches, also standing across the edge where an older round meets the wall: take the lug off (fill the pocket), round the bare wall, and fuse it back (cut it out) with its sides run on | `fillet_over_lug.rs` |
 | Round a rim that ends on two tighter rounds, with the edges at its ends: a torus, and a tangent patch at each end | `fillet_between_rounds.rs` |
 | Round the mitred corners of a rim rounded tighter before, its round run on round each corner as a torus | `fillet_mitred_rim.rs` |
 | Round edges past corner arcs tighter than the round: the straight rounds meet in a crease over each, a band turned about the arc's axis below it | `fillet_tight_corner.rs` |
