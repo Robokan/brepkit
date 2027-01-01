@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798761767278,
+  "lastUpdate": 1798763283775,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -15497,6 +15497,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 29716788,
             "range": "± 47321",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "234831157bd19a4743f2a35f50397c01eb16b5a6",
+          "message": "fix(blend): join two rounds at a corner far from a hole\n\nThe join of a round carried on to another's wall stopped at any hole in\nthe faces it changes, however far off, and the fillet was refused. Stop\nonly at a hole that is not clear of the corner by a radius.\n\nLog the first attempt's error before the fillet is made again.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T16:23:29-08:00",
+          "tree_id": "93cfd292341b8fb5f754442b18686ed439e89bca",
+          "url": "https://github.com/Robokan/brepkit/commit/234831157bd19a4743f2a35f50397c01eb16b5a6"
+        },
+        "date": 1798763282831,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1097732,
+            "range": "± 22007",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1182245,
+            "range": "± 45030",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 17881,
+            "range": "± 173",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 682540,
+            "range": "± 14466",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 24404074,
+            "range": "± 357242",
             "unit": "ns/iter"
           }
         ]
