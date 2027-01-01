@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798770670000,
+  "lastUpdate": 1798771359338,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -15983,6 +15983,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 21799803,
             "range": "± 123495",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "45382d3e459819194dbd32fbb9b2fa26903bcfec",
+          "message": "test(io): a walked round runs on to an end face with a hole\n\nThe corner was refused when the test was written. It is built now, and\ntakes off the volume the rolling balls do.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T18:37:50-08:00",
+          "tree_id": "35845d0b86151e507d24bddfefe90cde3d89bd06",
+          "url": "https://github.com/Robokan/brepkit/commit/45382d3e459819194dbd32fbb9b2fa26903bcfec"
+        },
+        "date": 1798771358347,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1294965,
+            "range": "± 19446",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1365065,
+            "range": "± 3320",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19654,
+            "range": "± 29",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 799007,
+            "range": "± 3510",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 29503971,
+            "range": "± 71126",
             "unit": "ns/iter"
           }
         ]
