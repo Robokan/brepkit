@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798787780907,
+  "lastUpdate": 1798791182583,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -16739,6 +16739,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 19968311,
             "range": "± 68778",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "2f5e5b4b24cd5df7c63cde000ca6c952e824320c",
+          "message": "fix(check): count a ray's hits on a NURBS face by the face's exact region\n\nEach hit was held against a polygon of 32 or so chords to an edge, and one\nbetween a chord and its edge was miscounted with no doubt raised. Two rays\nof three went wrong that way for a point inside a wing, and its round was\nrefused as outside the part. The region the on-boundary test already keeps\nfollows each edge as close as it bends. It now reads the hits too, and a hit\ntoo near an edge to tell leaves the ray unsure.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T00:08:56-08:00",
+          "tree_id": "6b59377006220dc7d30c2021dd0d8242fde331d2",
+          "url": "https://github.com/Robokan/brepkit/commit/2f5e5b4b24cd5df7c63cde000ca6c952e824320c"
+        },
+        "date": 1798791181407,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1032777,
+            "range": "± 7165",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1097168,
+            "range": "± 2832",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16599,
+            "range": "± 8",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 639755,
+            "range": "± 1381",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 23681314,
+            "range": "± 264038",
             "unit": "ns/iter"
           }
         ]
