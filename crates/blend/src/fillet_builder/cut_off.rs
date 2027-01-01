@@ -1,6 +1,6 @@
 //! Rounds wider than a face beside them, cut off at the faces beyond.
 //!
-//! Where a closed round is wider than one of its two faces, its contact
+//! Where a round is wider than one of its two faces, its contact
 //! leaves that face over a convex crease. The round stays tangent to the
 //! face's surface carried on past the crease, and ends sharply where it
 //! meets the faces beyond, the narrow face going there. In places the face
@@ -13,6 +13,9 @@
 //! a face beyond. It passes from face to face where an edge of the part
 //! crosses the band. Each face is then left with the parts of its outline
 //! that the round does not take off, joined by the pieces of that side.
+//!
+//! An open round's band is carried on past both ends of its edge, and its
+//! outline followed over the end faces as well.
 
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
@@ -54,6 +57,14 @@ const ON_EDGE: u32 = 128;
 
 /// How far a followed side may lie off the one it is fitted to.
 const FIT: f64 = 2e-7;
+
+/// How far off it may lie where the part's own faces and edges lie that far
+/// off one another: the edge then has that as its tolerance.
+const LOOSE_FIT: f64 = 5e-5;
+
+/// How far, for each unit of the radius, an edge of the part may pass from a
+/// contact it crosses: an edge read from a file can lie off its faces.
+const LOOSE: f64 = 5e-4;
 
 thread_local! {
     /// Whether contacts may run past their faces, on the faces' surfaces.
@@ -133,6 +144,7 @@ impl Section {
 }
 
 /// One picked edge's band, run the way the chain does.
+#[derive(Clone)]
 struct Run {
     /// The face that holds the round, and the narrow one.
     held: FaceId,
@@ -201,6 +213,9 @@ type Place = (usize, f64);
 /// The chain of bands.
 struct Chain {
     runs: Vec<Run>,
+    closed: bool,
+    /// The stretch of an open chain that the part's round takes up.
+    span: (f64, f64),
 }
 
 impl Chain {
@@ -222,10 +237,10 @@ impl Chain {
         let s = k as f64 * step;
         // At an end of its run the nearest section may be the next run's.
         let mut spans = vec![(i, (s - step).max(0.0), (s + step).min(1.0))];
-        if k == 0 {
+        if k == 0 && (self.closed || i > 0) {
             spans.push(((i + n - 1) % n, 1.0 - step, 1.0));
         }
-        if s >= 1.0 {
+        if s >= 1.0 && (self.closed || i + 1 < n) {
             spans.push(((i + 1) % n, 0.0, step));
         }
         // Where the plane of the section holds `q`: how far off it `q` lies
@@ -265,12 +280,20 @@ impl Chain {
     }
 
     fn takes(&self, q: Point3) -> bool {
-        self.near(q) && self.place(q).1.takes(q)
+        if !self.near(q) {
+            return false;
+        }
+        let ((run, s), section) = self.place(q);
+        #[allow(clippy::cast_precision_loss)]
+        let at = run as f64 + s;
+        section.takes(q)
+            && (self.closed
+                || (at >= self.span.0 && at <= self.span.1 && section.off_plane(q).abs() < 1e-6))
     }
 }
 
 /// What an edge crosses: a contact (the held one, or the free) or the band.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Side {
     Held,
     Free,
@@ -301,7 +324,7 @@ struct Piece {
     ahead: Vec3,
 }
 
-/// Rounds `edges`, one smooth closed chain of convex edges, at `radius`.
+/// Rounds `edges`, one smooth chain of convex edges, at `radius`.
 ///
 /// One of each edge's faces is narrower than the round and ends in a convex
 /// crease, in places or all along. `None` where the edges are not that.
@@ -371,57 +394,105 @@ fn stripes(
 /// The stripes end to end, the first one's `held` side the one that holds
 /// the round.
 fn chain(stripes: &[StripeResult], held: usize) -> Result<Chain, BlendError> {
-    let run = |stripe: &Stripe, across: bool, back: bool| -> Result<Run, BlendError> {
-        let band = match &stripe.surface {
-            FaceSurface::Nurbs(band) => band.clone(),
-            FaceSurface::Cylinder(_) => interpolate_blend_surface(&stripe.sections)?,
-            _ => return Err(failure("a round that is neither walked nor straight")),
+    let run =
+        |stripe: &Stripe, across: bool, back: bool, past: [bool; 2]| -> Result<Run, BlendError> {
+            if !matches!(
+                stripe.surface,
+                FaceSurface::Nurbs(_) | FaceSurface::Cylinder(_)
+            ) {
+                return Err(failure("a round that is neither walked nor straight"));
+            }
+            // Carried on past an end of the chain, the way the chain runs.
+            let past = if back { [past[1], past[0]] } else { past };
+            let (band, surface) = if past == [false; 2] {
+                let band = match &stripe.surface {
+                    FaceSurface::Nurbs(band) => band.clone(),
+                    _ => interpolate_blend_surface(&stripe.sections)?,
+                };
+                (band, stripe.surface.clone())
+            } else {
+                let mut sections = Vec::new();
+                if past[0] {
+                    sections.extend(stripe.beyond[0].iter().rev().cloned());
+                }
+                sections.extend(stripe.sections.iter().cloned());
+                if past[1] {
+                    sections.extend(stripe.beyond[1].iter().cloned());
+                }
+                let band = interpolate_blend_surface(&sections)?;
+                let surface = match &stripe.surface {
+                    FaceSurface::Nurbs(_) => FaceSurface::Nurbs(band.clone()),
+                    other => other.clone(),
+                };
+                (band, surface)
+            };
+            let faces = if across {
+                [stripe.face2, stripe.face1]
+            } else {
+                [stripe.face1, stripe.face2]
+            };
+            let mut run = Run {
+                held: faces[0],
+                free: faces[1],
+                band,
+                surface,
+                across,
+                back,
+                sections: Vec::new(),
+            };
+            run.sections = (0..=ALONG)
+                .map(|k| run.section(f64::from(k) / f64::from(ALONG)))
+                .collect();
+            Ok(run)
         };
-        let faces = if across {
-            [stripe.face2, stripe.face1]
-        } else {
-            [stripe.face1, stripe.face2]
-        };
-        let mut run = Run {
-            held: faces[0],
-            free: faces[1],
-            band,
-            surface: stripe.surface.clone(),
-            across,
-            back,
-            sections: Vec::new(),
-        };
-        run.sections = (0..=ALONG)
-            .map(|k| run.section(f64::from(k) / f64::from(ALONG)))
-            .collect();
-        Ok(run)
-    };
     let meet = |a: &Section, b: &Section| {
         (a.held - b.held).length() < SAME && (a.free - b.free).length() < SAME
     };
     let first = stripes.first().ok_or_else(|| failure("no round"))?;
-    let mut runs = vec![run(&first.stripe, held == 1, false)?];
-    let mut left: Vec<&StripeResult> = stripes.iter().skip(1).collect();
+    // Each stripe's place in the chain, and the way it is run.
+    let whole = [false; 2];
+    let mut runs = vec![run(&first.stripe, held == 1, false, whole)?];
+    let mut order = vec![(0, held == 1, false)];
+    let mut left: Vec<usize> = (1..stripes.len()).collect();
     while !left.is_empty() {
-        let end = runs[runs.len() - 1].section(1.0);
+        let (start, end) = (runs[0].section(0.0), runs[runs.len() - 1].section(1.0));
         let mut next = None;
-        'left: for (k, sr) in left.iter().enumerate() {
+        'left: for (k, &at) in left.iter().enumerate() {
             for (across, back) in [(false, false), (false, true), (true, false), (true, true)] {
-                let run = run(&sr.stripe, across, back)?;
+                let run = run(&stripes[at].stripe, across, back, whole)?;
                 if meet(&end, &run.section(0.0)) {
-                    next = Some((k, run));
+                    next = Some((k, false, run, (at, across, back)));
+                    break 'left;
+                }
+                if meet(&run.section(1.0), &start) {
+                    next = Some((k, true, run, (at, across, back)));
                     break 'left;
                 }
             }
         }
-        let (k, run) = next.ok_or_else(|| failure("rounds that do not run on smoothly"))?;
+        let (k, before, run, how) =
+            next.ok_or_else(|| failure("rounds that do not run on smoothly"))?;
         left.remove(k);
-        runs.push(run);
+        let place = if before { 0 } else { runs.len() };
+        runs.insert(place, run);
+        order.insert(place, how);
     }
-    if !meet(&runs[runs.len() - 1].section(1.0), &runs[0].section(0.0)) {
-        return Err(failure("a chain that does not close"));
+    let closed = meet(&runs[runs.len() - 1].section(1.0), &runs[0].section(0.0));
+    if !closed {
+        let last = runs.len() - 1;
+        for place in [0, last] {
+            let (at, across, back) = order[place];
+            runs[place] = run(
+                &stripes[at].stripe,
+                across,
+                back,
+                [place == 0, place == last],
+            )?;
+        }
     }
-    Ok(Chain { runs })
+    #[allow(clippy::cast_precision_loss)]
+    let span = (0.0, runs.len() as f64);
+    Ok(Chain { runs, closed, span })
 }
 
 /// How far `p` stands out of the part through `face`'s surface.
@@ -526,19 +597,28 @@ fn crossings(
             let q = at(s);
             let (place, _) = off(q);
             let section = chain.runs[place.0].section(place.1);
+            let gap = match side {
+                Side::Held => (q - section.held).length(),
+                Side::Free => (q - section.free).length(),
+                Side::Band => ((q - section.centre).length() - section.radius()).abs(),
+            };
             let on = match side {
-                Side::Held => (q - section.held).length() < 10.0 * SAME,
-                Side::Free => (q - section.free).length() < 10.0 * SAME,
+                Side::Held | Side::Free => gap < LOOSE * section.radius(),
                 Side::Band => {
-                    ((q - section.centre).length() - section.radius()).abs() < 10.0 * SAME
+                    gap < 10.0 * SAME
                         && section.inside(q).iter().all(|&x| x > 0.0)
+                        && section.off_plane(q).abs() < SAME
                 }
             };
+            log::debug!(
+                "cut off: {edge:?} at {s:.6} by {place:?} on {side:?}, gap {gap:e}: {}",
+                if on { "crosses" } else { "passes" }
+            );
             if on {
                 if !(1e-9..=1.0 - 1e-9).contains(&s) {
                     return Err(failure("a corner of the part on the round's side"));
                 }
-                let vertex = topo.add_vertex(Vertex::new(q, 1e-7));
+                let vertex = topo.add_vertex(Vertex::new(q, 1e-7_f64.max(2.0 * gap)));
                 found.push(Node {
                     place,
                     edge,
@@ -563,6 +643,42 @@ fn measure((run, s): Place, n: usize) -> f64 {
     if at >= n { at - n } else { at }
 }
 
+/// The curve through the points `on` gives from nought to one, `p0` and `p1`
+/// for its ends, and how far off it they lie where that is more than `FIT`.
+fn fit(
+    on: impl Fn(f64) -> Result<Point3, BlendError>,
+    (p0, p1): (Point3, Point3),
+) -> Result<(EdgeCurve, Option<f64>), BlendError> {
+    let mut tried: Vec<(f64, NurbsCurve)> = Vec::new();
+    let mut count = 16_u32;
+    while count <= 512 {
+        let mut points = vec![p0];
+        for k in 1..count {
+            points.push(on(f64::from(k) / f64::from(count))?);
+        }
+        points.push(p1);
+        let curve = interpolate(&points, 3)?;
+        let mut worst = 0.0_f64;
+        for k in 0..count {
+            let p = on((f64::from(k) + 0.5) / f64::from(count))?;
+            worst = worst.max(project_point_to_curve(&curve, p, 1e-10)?.distance);
+        }
+        if worst <= FIT {
+            return Ok((EdgeCurve::NurbsCurve(curve), None));
+        }
+        tried.push((worst, curve));
+        count *= 2;
+    }
+    // The part itself is no closer: as few points as come near the best.
+    let best = tried.iter().map(|t| t.0).fold(f64::INFINITY, f64::min);
+    log::debug!("cut off: a side stays {best:e} off its fit");
+    tried
+        .into_iter()
+        .find(|t| t.0 <= 1.5 * best && t.0 <= LOOSE_FIT)
+        .map(|(worst, curve)| (EdgeCurve::NurbsCurve(curve), Some(worst)))
+        .ok_or_else(|| failure("a side that cannot be followed closely"))
+}
+
 /// The side of the band on `face`, from `s0` to `s1` of `run`, through the
 /// points where the sections leave the part by it.
 fn follow(
@@ -571,34 +687,542 @@ fn follow(
     run: &Run,
     (s0, s1): (f64, f64),
     (p0, p1): (Point3, Point3),
-) -> Result<EdgeCurve, BlendError> {
+) -> Result<(EdgeCurve, Option<f64>), BlendError> {
     let point = |s: f64| -> Result<Point3, BlendError> {
         let a = exit(topo, face, run, s)?
             .ok_or_else(|| failure("a section that does not leave through its face"))?;
         Ok(run.at(a, s))
     };
-    let mut count = 16_u32;
-    loop {
-        let mut points = vec![p0];
-        for k in 1..count {
-            points.push(point((s1 - s0).madd(f64::from(k) / f64::from(count), s0))?);
-        }
-        points.push(p1);
-        let curve: NurbsCurve = interpolate(&points, 3)?;
-        let mut worst = 0.0_f64;
-        for k in 0..count {
-            let p = point((s1 - s0).madd((f64::from(k) + 0.5) / f64::from(count), s0))?;
-            worst = worst.max(project_point_to_curve(&curve, p, 1e-10)?.distance);
-        }
-        if worst <= FIT {
-            return Ok(EdgeCurve::NurbsCurve(curve));
-        }
-        if count >= 512 {
-            log::debug!("cut off: a side stays {worst:e} off its fit");
-            return Err(failure("a side that cannot be followed closely"));
-        }
-        count *= 2;
+    fit(|t| point((s1 - s0).madd(t, s0)), (p0, p1))
+}
+
+/// The vertex and point where each join of two runs ends, on the held side
+/// and on the free one.
+type Joins = Vec<[Option<(VertexId, Point3)>; 2]>;
+
+/// The way a side runs at `s`.
+fn ahead(run: &Run, s: f64, held: bool) -> Vec3 {
+    let (a, b) = ((s - 1e-4).max(0.0), (s + 1e-4).min(1.0));
+    let (a, b) = (run.section(a), run.section(b));
+    if held {
+        b.held - a.held
+    } else {
+        b.centre - a.centre
     }
+}
+
+/// The stretches of a closed chain's free side, by where each starts along
+/// the chain: that place, the vertex there and the face the stretch lies on.
+///
+/// Followed from one edge the band crosses, over the face beyond it, to the
+/// next edge of that face it crosses, all the way round. Edges it crosses
+/// past where its sections leave the part are never come to.
+fn stretches(
+    topo: &Topology,
+    chain: &Chain,
+    nodes: &[Node],
+    beside: &HashMap<EdgeId, Vec<FaceId>>,
+) -> Result<Vec<(f64, VertexId, FaceId)>, BlendError> {
+    let n = chain.runs.len();
+    #[allow(clippy::cast_precision_loss)]
+    let round = n as f64;
+    let side: Vec<(f64, &Node)> = nodes
+        .iter()
+        .filter(|node| node.side != Side::Held)
+        .map(|node| (measure(node.place, n), node))
+        .collect();
+    // How far across its arc the section at `at` leaves through `face`.
+    let leaves = |face: FaceId, at: f64| -> Result<f64, BlendError> {
+        let at = at.rem_euclid(round);
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let i = (at.floor() as usize).min(n - 1);
+        let run = &chain.runs[i];
+        #[allow(clippy::cast_precision_loss)]
+        let s = at - i as f64;
+        Ok(if run.held == face {
+            3.0
+        } else if run.free == face {
+            1.0
+        } else {
+            exit(topo, face, run, s)?.unwrap_or(2.0)
+        })
+    };
+    // A crossing of the free contact is on the free side for certain.
+    let mut starts: Vec<&(f64, &Node)> = side.iter().collect();
+    starts.sort_by_key(|(_, node)| node.side != Side::Free);
+    for &&(begin, start) in &starts {
+        let mut made = Vec::new();
+        let (mut at, mut here) = (begin, start);
+        let mut gone = 0.0;
+        while made.len() <= side.len() {
+            let mut best: Option<(bool, f64, &Node, FaceId)> = None;
+            let faces = &beside[&here.edge];
+            for &face in faces {
+                let Some((gap, next)) = side
+                    .iter()
+                    .filter(|(_, node)| beside[&node.edge].contains(&face))
+                    .map(|&(to, node)| {
+                        let gap = (to - at).rem_euclid(round);
+                        let same = node.vertex == here.vertex;
+                        (if same { round } else { gap }, node)
+                    })
+                    .min_by(|a, b| a.0.total_cmp(&b.0))
+                else {
+                    continue;
+                };
+                let middle = 0.5_f64.madd(gap, at);
+                let across = leaves(face, middle)?;
+                let mut behind = across > 1.0;
+                for &other in faces {
+                    behind |= other != face && leaves(other, middle)? < across;
+                }
+                if best.is_none_or(|b| (behind, gap) < (b.0, b.1)) {
+                    best = Some((behind, gap, next, face));
+                }
+            }
+            let Some((_, gap, next, face)) = best else {
+                break;
+            };
+            made.push((at, here.vertex, face));
+            gone += gap;
+            at = (at + gap).rem_euclid(round);
+            here = next;
+            if here.vertex == start.vertex || gone > round + 1e-9 {
+                break;
+            }
+        }
+        log::debug!("cut off: from {begin} round {gone}: {made:?}");
+        if here.vertex == start.vertex && (gone - round).abs() < 1e-6 {
+            made.sort_by(|a, b| a.0.total_cmp(&b.0));
+            return Ok(made);
+        }
+    }
+    Err(failure(
+        "a free side that does not run on from face to face",
+    ))
+}
+
+/// The two sides of a closed chain's band, a piece for each face and run.
+#[allow(clippy::too_many_lines)]
+fn closed_sides(
+    topo: &mut Topology,
+    chain: &Chain,
+    nodes: &[Node],
+    beside: &HashMap<EdgeId, Vec<FaceId>>,
+) -> Result<(Vec<Piece>, Joins), BlendError> {
+    let n = chain.runs.len();
+    let free: HashSet<FaceId> = chain.runs.iter().map(|r| r.free).collect();
+    let mut pieces: Vec<Piece> = Vec::new();
+    // The held side, a piece for each run, cut where the face's edges cross.
+    let mut joins: Vec<[Option<(VertexId, Point3)>; 2]> = vec![[None; 2]; n];
+    for held in [true, false] {
+        let mut stops: Vec<(f64, VertexId)> = nodes
+            .iter()
+            .filter(|node| (node.side == Side::Held) == held)
+            .map(|node| (measure(node.place, n), node.vertex))
+            .collect();
+        // The face each stretch of the free side lies on, from where.
+        let stretches = if held || stops.is_empty() {
+            Vec::new()
+        } else {
+            let stretches = stretches(topo, chain, nodes, beside)?;
+            stops.retain(|stop| stretches.iter().any(|s| s.1 == stop.1));
+            stretches
+        };
+        let face_at = |topo: &Topology, at: f64| -> Result<FaceId, BlendError> {
+            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            let i = (at.floor() as usize).min(n - 1);
+            #[allow(clippy::cast_precision_loss)]
+            let s = at - i as f64;
+            let run = &chain.runs[i];
+            if held {
+                return Ok(run.held);
+            }
+            if let Some(last) = stretches.last() {
+                let on = stretches.iter().rev().find(|s| s.0 <= at);
+                return Ok(on.unwrap_or(last).2);
+            }
+            let mut may: Vec<FaceId> = Vec::new();
+            {
+                for &face in &free {
+                    for oe in outward_wires(topo, face, false)?.into_iter().flatten() {
+                        may.extend(beside[&oe.edge()].iter().copied());
+                    }
+                }
+                may.push(run.free);
+            }
+            may.retain(|f| !chain.runs.iter().any(|r| r.held == *f));
+            may.sort_unstable_by_key(|f| f.index());
+            may.dedup();
+            let mut first: Option<(f64, FaceId)> = None;
+            for &face in &may {
+                if free.contains(&face) {
+                    continue;
+                }
+                if let Some(a) = exit(topo, face, run, s)?
+                    && first.is_none_or(|(b, _)| a < b)
+                {
+                    first = Some((a, face));
+                }
+            }
+            match first {
+                Some((_, face)) => Ok(face),
+                None if may.contains(&run.free) => Ok(run.free),
+                None => Err(failure("a stretch of the round on no one face")),
+            }
+        };
+        // The joins are stops too.
+        #[allow(clippy::cast_precision_loss)]
+        for i in 0..n {
+            let at = i as f64;
+            if let Some(stop) = stops.iter().find(|s| (s.0 - at).abs() < 1e-9) {
+                let p = topo.vertex(stop.1)?.point();
+                joins[i][usize::from(!held)] = Some((stop.1, p));
+                continue;
+            }
+            let p = if held {
+                chain.runs[i].section(0.0).held
+            } else {
+                // The stretch the join lies in.
+                let face = face_at(topo, at)?;
+                if free.contains(&face) {
+                    chain.runs[i].section(0.0).free
+                } else {
+                    let a = exit(topo, face, &chain.runs[i], 0.0)?
+                        .ok_or_else(|| failure("a join that does not leave the part"))?;
+                    chain.runs[i].at(a, 0.0)
+                }
+            };
+            let v = topo.add_vertex(Vertex::new(p, 1e-7));
+            joins[i][usize::from(!held)] = Some((v, p));
+            stops.push((at, v));
+        }
+        stops.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for pair in stops.windows(2) {
+            if (pair[0].0 - pair[1].0).abs() < 1e-9 {
+                return Err(failure("two edges that cross the round at one place"));
+            }
+        }
+        for k in 0..stops.len() {
+            let (at0, from) = stops[k];
+            let (at1, to) = stops.get(k + 1).map_or_else(
+                #[allow(clippy::cast_precision_loss)]
+                || (n as f64, stops[0].1),
+                |next| (next.0, next.1),
+            );
+            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            let i = (at0.floor() as usize).min(n - 1);
+            #[allow(clippy::cast_precision_loss)]
+            let (s0, s1) = (at0 - i as f64, at1 - i as f64);
+            let run = &chain.runs[i];
+            let middle_s = f64::midpoint(s0, s1);
+            let face = face_at(topo, f64::midpoint(at0, at1))?;
+            let (curve, off, middle) = if held || free.contains(&face) {
+                let p = run.section(middle_s);
+                (
+                    run.contact(!held, s0, s1)?,
+                    None,
+                    if held { p.held } else { p.free },
+                )
+            } else {
+                let ends = (topo.vertex(from)?.point(), topo.vertex(to)?.point());
+                let a = exit(topo, face, run, middle_s)?
+                    .ok_or_else(|| failure("a section that does not leave through its face"))?;
+                let (curve, off) = follow(topo, face, run, (s0, s1), ends)?;
+                (curve, off, run.at(a, middle_s))
+            };
+            let edge = topo.add_edge(Edge::with_tolerance(from, to, curve, off));
+            pieces.push(Piece {
+                face,
+                edge,
+                from,
+                to,
+                run: i,
+                held,
+                middle,
+                section: run.section(middle_s),
+                ahead: ahead(run, middle_s, held),
+            });
+        }
+    }
+    Ok((pieces, joins))
+}
+
+/// A place on a run's band: across from the held contact, and along.
+type Spot = (f64, f64);
+
+/// Where a node lies on its run's band.
+fn spot(topo: &Topology, chain: &Chain, node: &Node) -> Result<Spot, BlendError> {
+    let (i, s) = node.place;
+    let a = match node.side {
+        Side::Held => 0.0,
+        Side::Free => 1.0,
+        Side::Band => {
+            let q = topo.vertex(node.vertex)?.point();
+            let run = &chain.runs[i];
+            let (mut lo, mut hi) = (0.0, 1.0);
+            let held = run.at(0.0, s);
+            let reach = (q - held).length();
+            for _ in 0..50 {
+                let mid = f64::midpoint(lo, hi);
+                if (run.at(mid, s) - held).length() < reach {
+                    lo = mid;
+                } else {
+                    hi = mid;
+                }
+            }
+            f64::midpoint(lo, hi)
+        }
+    };
+    Ok((a, s))
+}
+
+/// A piece of the band's outline: its curve and that one's tolerance, two points on from one another
+/// at its middle, and how far along the run that is.
+type Crossing = (EdgeCurve, Option<f64>, [Point3; 2], f64);
+
+/// The band's crossing with `face`'s surface from `from` to `to`, followed
+/// along whichever of the two ways it runs further.
+fn cross(
+    topo: &Topology,
+    face: FaceId,
+    run: &Run,
+    (from, to): (Spot, Spot),
+    (p0, p1): (Point3, Point3),
+) -> Result<Crossing, BlendError> {
+    let length = (run.at(0.5, from.1) - run.at(0.5, to.1)).length();
+    let width = (run.at(from.0, from.1) - run.at(to.0, from.1)).length();
+    let first = length > width;
+    cross_by(topo, face, run, (from, to), (p0, p1), first)
+        .or_else(|_| cross_by(topo, face, run, (from, to), (p0, p1), !first))
+}
+
+/// [`cross`], followed along the chain, or across the band.
+fn cross_by(
+    topo: &Topology,
+    face: FaceId,
+    run: &Run,
+    (from, to): (Spot, Spot),
+    (p0, p1): (Point3, Point3),
+    along: bool,
+) -> Result<Crossing, BlendError> {
+    // The place at `t` of the way, the other coordinate moved on to the face.
+    let point = |t: f64| -> Result<Spot, BlendError> {
+        let base = (
+            (to.0 - from.0).madd(t, from.0),
+            (to.1 - from.1).madd(t, from.1),
+        );
+        let at = |x: f64| if along { (x, base.1) } else { (base.0, x) };
+        let f = |x: f64| -> Result<f64, BlendError> {
+            let (a, s) = at(x);
+            out_of(topo, face, run.at(a, s))
+        };
+        let x0 = if along { base.0 } else { base.1 };
+        let f0 = f(x0)?;
+        if f0 == 0.0 {
+            return Ok(at(x0));
+        }
+        let mut step = 1.0 / 512.0;
+        let mut bracket = None;
+        while bracket.is_none() && step <= 1.0 {
+            for x in [x0 - step, x0 + step] {
+                if (0.0..=1.0).contains(&x) && (f(x)? > 0.0) != (f0 > 0.0) {
+                    bracket = Some(x);
+                    break;
+                }
+            }
+            step *= 1.3;
+        }
+        let far = bracket.ok_or_else(|| failure("a band that does not meet an end face"))?;
+        let (mut lo, mut hi) = (x0, far);
+        for _ in 0..55 {
+            let mid = f64::midpoint(lo, hi);
+            if (f(mid)? > 0.0) == (f0 > 0.0) {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        Ok(at(f64::midpoint(lo, hi)))
+    };
+    let on = |t: f64| point(t).map(|(a, s)| run.at(a, s));
+    let (curve, off) = fit(on, (p0, p1))?;
+    Ok((curve, off, [on(0.5)?, on(0.501)?], point(0.5)?.1))
+}
+
+/// The sides of an open chain's band: the held one, and the rest of its
+/// outline from that one's end back to its start, over the end faces and
+/// the faces beyond the narrow one. Every piece runs the way the held side
+/// does, and the pieces come in that order.
+#[allow(clippy::too_many_lines)]
+fn open_sides(
+    topo: &mut Topology,
+    chain: &Chain,
+    nodes: &[Node],
+    beside: &HashMap<EdgeId, Vec<FaceId>>,
+) -> Result<(Vec<Piece>, Joins), BlendError> {
+    let n = chain.runs.len();
+    let held: HashSet<FaceId> = chain.runs.iter().map(|r| r.held).collect();
+    #[allow(clippy::cast_precision_loss)]
+    let at = |node: &Node| node.place.0 as f64 + node.place.1;
+    #[allow(clippy::cast_precision_loss)]
+    let middle = 0.5 * n as f64;
+    // Where the held contact leaves its faces, out from the middle.
+    let leaves: Vec<&Node> = nodes
+        .iter()
+        .filter(|node| {
+            node.side == Side::Held && beside[&node.edge].iter().any(|f| !held.contains(f))
+        })
+        .collect();
+    let none = || failure("an open round whose contact does not leave its face");
+    let first = leaves
+        .iter()
+        .filter(|node| at(node) < middle)
+        .max_by(|a, b| at(a).total_cmp(&at(b)))
+        .ok_or_else(none)?;
+    let last = leaves
+        .iter()
+        .filter(|node| at(node) > middle)
+        .min_by(|a, b| at(a).total_cmp(&at(b)))
+        .ok_or_else(none)?;
+    let mut joins: Joins = vec![[None; 2]; n];
+    let mut pieces = Vec::new();
+
+    // The held side.
+    let mut stops: Vec<(f64, VertexId)> = nodes
+        .iter()
+        .filter(|node| node.side == Side::Held)
+        .map(|node| (at(node), node.vertex))
+        .filter(|stop| (at(first)..=at(last)).contains(&stop.0))
+        .collect();
+    for (i, join) in joins.iter_mut().enumerate().skip(1) {
+        let p = chain.runs[i].section(0.0).held;
+        #[allow(clippy::cast_precision_loss)]
+        let place = i as f64;
+        if let Some(stop) = stops.iter_mut().find(|s| (s.0 - place).abs() < 1e-5) {
+            stop.0 = place;
+            join[0] = Some((stop.1, topo.vertex(stop.1)?.point()));
+        } else {
+            let v = topo.add_vertex(Vertex::new(p, 1e-7));
+            stops.push((place, v));
+            join[0] = Some((v, p));
+        }
+    }
+    stops.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for pair in stops.windows(2) {
+        let ((at0, from), (at1, to)) = (pair[0], pair[1]);
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let i = (f64::midpoint(at0, at1).floor() as usize).min(n - 1);
+        #[allow(clippy::cast_precision_loss)]
+        let (s0, s1) = (at0 - i as f64, at1 - i as f64);
+        let run = &chain.runs[i];
+        let s = f64::midpoint(s0, s1);
+        let edge = topo.add_edge(Edge::new(from, to, run.contact(false, s0, s1)?));
+        let section = run.section(s);
+        pieces.push(Piece {
+            face: run.held,
+            edge,
+            from,
+            to,
+            run: i,
+            held: true,
+            middle: section.held,
+            section,
+            ahead: ahead(run, s, true),
+        });
+    }
+
+    // The rest, from the start: across an edge on to the next face, and over
+    // that face to the next edge the band crosses.
+    let mut used: HashSet<VertexId> = std::iter::once(first.vertex).collect();
+    let mut here: &Node = first;
+    let mut face = beside[&first.edge]
+        .iter()
+        .copied()
+        .find(|f| !held.contains(f))
+        .ok_or_else(none)?;
+    loop {
+        let next = nodes
+            .iter()
+            .filter(|node| !used.contains(&node.vertex) && beside[&node.edge].contains(&face))
+            .filter(|node| node.side != Side::Held || node.vertex == last.vertex)
+            .min_by(|a, b| {
+                (at(a) - at(here))
+                    .abs()
+                    .total_cmp(&(at(b) - at(here)).abs())
+            })
+            .ok_or_else(|| failure("a face the round's side does not leave"))?;
+        used.insert(next.vertex);
+        log::debug!(
+            "cut off: over {face:?} from {:?} to {:?}",
+            here.place,
+            next.place
+        );
+        let (mut i, mut from) = (here.place.0, (spot(topo, chain, here)?, here.vertex));
+        let far = spot(topo, chain, next)?;
+        loop {
+            let run = &chain.runs[i];
+            let ends_here = next.place.0 <= i;
+            let to = if ends_here {
+                (far, next.vertex)
+            } else {
+                let a = if run.free == face {
+                    1.0
+                } else {
+                    exit(topo, face, run, 1.0)?
+                        .ok_or_else(|| failure("a join that does not leave the part"))?
+                };
+                let p = run.at(a, 1.0);
+                let v = topo.add_vertex(Vertex::new(p, 1e-7));
+                joins[i + 1][1] = Some((v, p));
+                ((a, 1.0), v)
+            };
+            let ends = (topo.vertex(from.1)?.point(), topo.vertex(to.1)?.point());
+            let (curve, off, [middle, on], s) = if run.free == face {
+                let (s0, s1) = (from.0.1, to.0.1);
+                if s1 <= s0 {
+                    return Err(failure("a contact that runs back"));
+                }
+                let s = f64::midpoint(s0, s1);
+                (
+                    run.contact(true, s0, s1)?,
+                    None,
+                    [run.at(1.0, s), run.at(1.0, (s1 - s0).madd(1e-3, s))],
+                    s,
+                )
+            } else {
+                cross(topo, face, run, (from.0, to.0), ends)?
+            };
+            let edge = topo.add_edge(Edge::with_tolerance(from.1, to.1, curve, off));
+            pieces.push(Piece {
+                face,
+                edge,
+                from: from.1,
+                to: to.1,
+                run: i,
+                held: false,
+                middle,
+                section: run.section(s),
+                ahead: on - middle,
+            });
+            if ends_here {
+                break;
+            }
+            let a = to.0.0;
+            i += 1;
+            from = ((a, 0.0), to.1);
+        }
+        if next.vertex == last.vertex {
+            break;
+        }
+        here = next;
+        face = beside[&next.edge]
+            .iter()
+            .copied()
+            .find(|&f| f != face)
+            .ok_or_else(|| failure("a seam the round's side crosses"))?;
+    }
+    Ok((pieces, joins))
 }
 
 #[allow(clippy::too_many_lines)]
@@ -649,149 +1273,42 @@ fn make(
         nodes.extend(crossings(topo, chain, edge, side)?);
     }
     log::debug!("cut off: {} crossings", nodes.len());
-    let mut pieces: Vec<Piece> = Vec::new();
-    // The held side, a piece for each run, cut where the face's edges cross.
-    let mut joins: Vec<[Option<(VertexId, Point3)>; 2]> = vec![[None; 2]; n];
-    let ahead = |run: &Run, s: f64, held: bool| {
-        let (a, b) = ((s - 1e-4).max(0.0), (s + 1e-4).min(1.0));
-        let (a, b) = (run.section(a), run.section(b));
-        if held {
-            b.held - a.held
-        } else {
-            b.centre - a.centre
-        }
+    let (pieces, joins) = if chain.closed {
+        closed_sides(topo, chain, &nodes, &beside)?
+    } else {
+        open_sides(topo, chain, &nodes, &beside)?
     };
-    for held in [true, false] {
-        let mut stops: Vec<(f64, VertexId, Option<EdgeId>)> = nodes
+    // Edges the band crosses past where the round ends are left whole.
+    let (nodes, passed): (Vec<Node>, Vec<Node>) = nodes.into_iter().partition(|node| {
+        pieces
             .iter()
-            .filter(|node| (node.side == Side::Held) == held)
-            .map(|node| (measure(node.place, n), node.vertex, Some(node.edge)))
-            .collect();
-        stops.sort_by(|a, b| a.0.total_cmp(&b.0));
-        // A seam crossed at a join is one vertex.
-        // The face each stretch from one crossing to the next lies on.
-        let crossed: Vec<(f64, EdgeId)> = stops
-            .iter()
-            .filter_map(|&(at, _, e)| Some((at, e?)))
-            .collect();
-        let face_at = |topo: &Topology, at: f64| -> Result<FaceId, BlendError> {
-            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-            let i = (at.floor() as usize).min(n - 1);
+            .any(|p| p.from == node.vertex || p.to == node.vertex)
+    });
+    // The round takes no more of an open edge than to its ends.
+    let ended;
+    let chain = if chain.closed {
+        chain
+    } else {
+        let mut span = (f64::INFINITY, f64::NEG_INFINITY);
+        let mut ends: Vec<Place> = nodes.iter().map(|node| node.place).collect();
+        for &edge in &picked {
+            let data = topo.edge(edge)?;
+            for v in [data.start(), data.end()] {
+                ends.push(chain.place(topo.vertex(v)?.point()).0);
+            }
+        }
+        for (run, s) in ends {
             #[allow(clippy::cast_precision_loss)]
-            let s = at - i as f64;
-            let run = &chain.runs[i];
-            if held {
-                return Ok(run.held);
-            }
-            let mut may: Vec<FaceId> = Vec::new();
-            if crossed.is_empty() {
-                for &face in &free {
-                    for oe in outward_wires(topo, face, false)?.into_iter().flatten() {
-                        may.extend(beside[&oe.edge()].iter().copied());
-                    }
-                }
-                may.push(run.free);
-            } else {
-                let after = crossed.iter().position(|c| c.0 > at).unwrap_or(0);
-                let before = (after + crossed.len() - 1) % crossed.len();
-                let (a, b) = (&beside[&crossed[before].1], &beside[&crossed[after].1]);
-                may.extend(a.iter().filter(|f| b.contains(f)));
-            }
-            may.retain(|f| !chain.runs.iter().any(|r| r.held == *f));
-            may.sort_unstable_by_key(|f| f.index());
-            may.dedup();
-            let mut first: Option<(f64, FaceId)> = None;
-            for &face in &may {
-                if free.contains(&face) {
-                    continue;
-                }
-                if let Some(a) = exit(topo, face, run, s)?
-                    && first.is_none_or(|(b, _)| a < b)
-                {
-                    first = Some((a, face));
-                }
-            }
-            match first {
-                Some((_, face)) => Ok(face),
-                None if may.contains(&run.free) => Ok(run.free),
-                None => Err(failure("a stretch of the round on no one face")),
-            }
+            let at = run as f64 + s;
+            span = (span.0.min(at - 1e-6), span.1.max(at + 1e-6));
+        }
+        ended = Chain {
+            runs: chain.runs.clone(),
+            closed: false,
+            span,
         };
-        // The joins are stops too.
-        #[allow(clippy::cast_precision_loss)]
-        for i in 0..n {
-            let at = i as f64;
-            if let Some(stop) = stops.iter().find(|s| (s.0 - at).abs() < 1e-9) {
-                let p = topo.vertex(stop.1)?.point();
-                joins[i][usize::from(!held)] = Some((stop.1, p));
-                continue;
-            }
-            let p = if held {
-                chain.runs[i].section(0.0).held
-            } else {
-                // The stretch the join lies in.
-                let face = face_at(topo, at)?;
-                if free.contains(&face) {
-                    chain.runs[i].section(0.0).free
-                } else {
-                    let a = exit(topo, face, &chain.runs[i], 0.0)?
-                        .ok_or_else(|| failure("a join that does not leave the part"))?;
-                    chain.runs[i].at(a, 0.0)
-                }
-            };
-            let v = topo.add_vertex(Vertex::new(p, 1e-7));
-            joins[i][usize::from(!held)] = Some((v, p));
-            stops.push((at, v, None));
-        }
-        stops.sort_by(|a, b| a.0.total_cmp(&b.0));
-        for pair in stops.windows(2) {
-            if (pair[0].0 - pair[1].0).abs() < 1e-9 {
-                return Err(failure("two edges that cross the round at one place"));
-            }
-        }
-        for k in 0..stops.len() {
-            let (at0, from, _) = stops[k];
-            let (at1, to) = stops.get(k + 1).map_or_else(
-                #[allow(clippy::cast_precision_loss)]
-                || (n as f64, stops[0].1),
-                |next| (next.0, next.1),
-            );
-            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-            let i = (at0.floor() as usize).min(n - 1);
-            #[allow(clippy::cast_precision_loss)]
-            let (s0, s1) = (at0 - i as f64, at1 - i as f64);
-            let run = &chain.runs[i];
-            let middle_s = f64::midpoint(s0, s1);
-            let face = face_at(topo, f64::midpoint(at0, at1))?;
-            let (curve, middle) = if held || free.contains(&face) {
-                let p = run.section(middle_s);
-                (
-                    run.contact(!held, s0, s1)?,
-                    if held { p.held } else { p.free },
-                )
-            } else {
-                let ends = (topo.vertex(from)?.point(), topo.vertex(to)?.point());
-                let a = exit(topo, face, run, middle_s)?
-                    .ok_or_else(|| failure("a section that does not leave through its face"))?;
-                (
-                    follow(topo, face, run, (s0, s1), ends)?,
-                    run.at(a, middle_s),
-                )
-            };
-            let edge = topo.add_edge(Edge::new(from, to, curve));
-            pieces.push(Piece {
-                face,
-                edge,
-                from,
-                to,
-                run: i,
-                held,
-                middle,
-                section: run.section(middle_s),
-                ahead: ahead(run, middle_s, held),
-            });
-        }
-    }
+        &ended
+    };
     if !pieces.iter().any(|p| !p.held && !free.contains(&p.face)) {
         return Err(failure("a round no wider than its faces"));
     }
@@ -799,12 +1316,16 @@ fn make(
     let mut new_faces = Vec::new();
     // The bands.
     let mut arcs = Vec::with_capacity(n);
-    for (run, ends) in chain.runs.iter().zip(&joins) {
+    for (k, (run, ends)) in chain.runs.iter().zip(&joins).enumerate() {
         let [Some((v0, p0)), Some((v1, p1))] = *ends else {
+            if k == 0 && !chain.closed {
+                arcs.push(None);
+                continue;
+            }
             return Err(failure("a join with no end"));
         };
         let edge = topo.add_edge(Edge::new(v0, v1, arc(run.section(0.0).centre, p0, p1)?));
-        arcs.push((edge, v0, v1));
+        arcs.push(Some((edge, v1)));
     }
     for (i, run) in chain.runs.iter().enumerate() {
         let (start, end) = (arcs[i], arcs[(i + 1) % n]);
@@ -816,9 +1337,13 @@ fn make(
                 .collect::<Vec<_>>()
         };
         let mut wire = side(true);
-        wire.push(OrientedEdge::new(end.0, true));
+        if let Some((end, _)) = end {
+            wire.push(OrientedEdge::new(end, true));
+        }
         wire.extend(flip(&side(false)));
-        wire.extend(along(topo, &[start.0], &[start.2])?);
+        if let Some((start, far)) = start {
+            wire.extend(along(topo, &[start], &[far])?);
+        }
         let section = run.section(0.5);
         let p = run.at(0.25, 0.5);
         let out = p - section.centre;
@@ -862,6 +1387,11 @@ fn make(
             let middle = taken(0.5);
             if taken(0.25) != middle || taken(0.75) != middle {
                 return Err(failure("an edge that crosses the round unseen"));
+            }
+            // Taken off though it runs on past the band: a bore whose mouth
+            // alone lies under the round.
+            if middle && passed.iter().any(|node| node.edge == edge) {
+                return Err(failure("an edge that runs out through the round"));
             }
             made.push(if middle {
                 None

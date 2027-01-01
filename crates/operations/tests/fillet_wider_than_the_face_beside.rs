@@ -10,6 +10,7 @@
 
 use std::f64::consts::TAU;
 
+use brepkit_math::curves::Circle3D;
 use brepkit_math::mat::Mat4;
 use brepkit_math::nurbs::curve::NurbsCurve;
 use brepkit_math::vec::{Point3, Vec3};
@@ -103,6 +104,69 @@ fn domed(topo: &mut Topology) -> SolidId {
     boolean(topo, BooleanOp::Cut, domed, pit).unwrap()
 }
 
+/// A plate 30 long, 20 deep and ten high whose front is a freeform wall,
+/// its top sloping off at `degrees` from a straight crease `y0` back.
+fn open_plate(topo: &mut Topology, y0: f64, degrees: f64) -> SolidId {
+    let prism = |topo: &mut Topology, points: &[Point3], front: Option<NurbsCurve>, by: Vec3| {
+        let corners: Vec<_> = points
+            .iter()
+            .map(|&p| topo.add_vertex(Vertex::new(p, 1e-7)))
+            .collect();
+        let edges = (0..corners.len())
+            .map(|k| {
+                let curve = match &front {
+                    Some(front) if k == 0 => EdgeCurve::NurbsCurve(front.clone()),
+                    _ => EdgeCurve::Line,
+                };
+                let edge = Edge::new(corners[k], corners[(k + 1) % corners.len()], curve);
+                OrientedEdge::new(topo.add_edge(edge), true)
+            })
+            .collect();
+        let wire = topo.add_wire(Wire::new(edges, true).unwrap());
+        let face = make_planar_face_from_wire(topo, wire).unwrap();
+        let length = by.length();
+        extrude(topo, face, by.normalize().unwrap(), length).unwrap()
+    };
+    let front = [(0.0, 0.0), (10.0, 4.0), (20.0, -4.0), (30.0, 0.0)];
+    let front = front.map(|(x, y)| Point3::new(x, y, 0.0)).to_vec();
+    let corners = [
+        front[0],
+        front[3],
+        Point3::new(30.0, 20.0, 0.0),
+        Point3::new(0.0, 20.0, 0.0),
+    ];
+    let knots = vec![0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0];
+    let front = NurbsCurve::new(3, knots, front, vec![1.0; 4]).unwrap();
+    let plate = prism(topo, &corners, Some(front), Vec3::new(0.0, 0.0, 10.0));
+    // The slope goes down eight, then level.
+    let run = 8.0 / degrees.to_radians().tan();
+    let slope = [
+        (y0, 10.0),
+        (y0 + run, 2.0),
+        (40.0, 2.0),
+        (40.0, 30.0),
+        (y0, 30.0),
+    ]
+    .map(|(y, z)| Point3::new(-5.0, y, z));
+    let tool = prism(topo, &slope, None, Vec3::new(40.0, 0.0, 0.0));
+    boolean(topo, BooleanOp::Cut, plate, tool).unwrap()
+}
+
+/// The freeform edge of the open plate's top.
+fn front_edge(topo: &Topology, solid: SolidId) -> Vec<EdgeId> {
+    solid_edges(topo, solid)
+        .unwrap()
+        .into_iter()
+        .filter(|&edge| {
+            let data = topo.edge(edge).unwrap();
+            let high = |v| (topo.vertex(v).unwrap().point().z() - 10.0).abs() < 1e-9;
+            matches!(data.curve(), EdgeCurve::NurbsCurve(_))
+                && high(data.start())
+                && high(data.end())
+        })
+        .collect()
+}
+
 /// The edges between the plate's outer wall and its top.
 fn outer_edges(topo: &Topology, solid: SolidId) -> Vec<EdgeId> {
     let adjacency = topo.build_adjacency(solid).unwrap();
@@ -130,15 +194,20 @@ fn outer_edges(topo: &Topology, solid: SolidId) -> Vec<EdgeId> {
         .collect()
 }
 
-/// Rounds the outer edges of `build`'s part as built, turned and mirrored:
+/// Rounds the edges `pick` gives of `build`'s part as built, turned and mirrored:
 /// each time the part has `faces` faces. Gives the volumes before and after.
-fn rounded(build: impl Fn(&mut Topology) -> SolidId, radius: f64, faces: usize) -> Vec<(f64, f64)> {
+fn rounded(
+    build: impl Fn(&mut Topology) -> SolidId,
+    pick: impl Fn(&Topology, SolidId) -> Vec<EdgeId>,
+    radius: f64,
+    faces: usize,
+) -> Vec<(f64, f64)> {
     let mut volumes = Vec::new();
     for pose in ["as built", "turned", "mirrored"] {
         let mut topo = Topology::new();
         let mut solid = build(&mut topo);
-        let edges = outer_edges(&topo, solid);
-        assert_eq!(edges.len(), 4);
+        let edges = pick(&topo, solid);
+        assert!(!edges.is_empty());
         let edges = if pose == "turned" {
             let turn =
                 Mat4::translation(3.0, -7.0, 2.0) * Mat4::rotation_x(0.7) * Mat4::rotation_z(1.1);
@@ -147,7 +216,7 @@ fn rounded(build: impl Fn(&mut Topology) -> SolidId, radius: f64, faces: usize) 
         } else if pose == "mirrored" {
             let (on, across) = (Point3::new(0.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0));
             solid = mirror(&mut topo, solid, on, across).unwrap();
-            outer_edges(&topo, solid)
+            pick(&topo, solid)
         } else {
             edges
         };
@@ -164,7 +233,12 @@ fn rounded(build: impl Fn(&mut Topology) -> SolidId, radius: f64, faces: usize) 
 
 /// The plate with a conical pit, its round to take `off` off it.
 fn check_cone((rim, degrees): (f64, f64), radius: f64, off: f64, faces: usize) {
-    for (before, after) in rounded(|topo| with_cone(topo, rim, degrees), radius, faces) {
+    for (before, after) in rounded(
+        |topo| with_cone(topo, rim, degrees),
+        outer_edges,
+        radius,
+        faces,
+    ) {
         let gone = before - after;
         assert!((gone - off).abs() < 1e-3, "took off {gone}, not {off}");
     }
@@ -186,7 +260,63 @@ fn narrow_all_round() {
 
 #[test]
 fn a_cylindrical_top_beside_a_freeform_pit() {
-    for (_, after) in rounded(domed, 3.0, 16) {
+    for (_, after) in rounded(domed, outer_edges, 3.0, 16) {
         assert!((after - 4_416.691_46).abs() < 1e-3, "left {after}");
+    }
+}
+
+/// An open round cut off at the plate's two ends, and over the slope between.
+#[test]
+fn an_open_edge() {
+    for (y0, degrees, radius, off, faces) in [
+        (3.0, 30.0, 2.0, 26.158_02, 10),
+        (3.0, 60.0, 3.0, 58.333_90, 9),
+        (2.0, 30.0, 1.0, 6.538_16, 10),
+        (2.0, 60.0, 3.0, 54.449_41, 9),
+    ] {
+        let build = |topo: &mut Topology| open_plate(topo, y0, degrees);
+        for (before, after) in rounded(build, front_edge, radius, faces) {
+            let gone = before - after;
+            assert!((gone - off).abs() < 1e-4, "took off {gone}, not {off}");
+        }
+    }
+}
+
+/// The edge where the top ends stored a little off the two faces it bounds,
+/// as a file may hold it.
+#[test]
+fn a_crease_stored_off_its_faces() {
+    for (rim, degrees, radius, off, faces) in [
+        (11.5, 60.0, 2.0, 69.826_77, 13),
+        (12.3, 30.0, 1.0, 17.392_69, 13),
+    ] {
+        let build = |topo: &mut Topology| {
+            let solid = with_cone(topo, rim, degrees);
+            for edge in solid_edges(topo, solid).unwrap() {
+                let data = topo.edge(edge).unwrap();
+                let EdgeCurve::Circle(circle) = data.curve() else {
+                    continue;
+                };
+                if (circle.radius() - rim).abs() > 1e-6 {
+                    continue;
+                }
+                let loose = Circle3D::new_with_ref(
+                    circle.center(),
+                    circle.normal(),
+                    rim + 1e-4,
+                    circle.u_axis(),
+                )
+                .unwrap();
+                let (start, end) = (data.start(), data.end());
+                let loose = EdgeCurve::Circle(loose);
+                *topo.edge_mut(edge).unwrap() = Edge::with_tolerance(start, end, loose, Some(2e-4));
+            }
+            solid
+        };
+        for (before, after) in rounded(build, outer_edges, radius, faces) {
+            let gone = before - after;
+            // The edge's stray moves the measured areas either side of it.
+            assert!((gone - off).abs() < 3e-2, "took off {gone}, not {off}");
+        }
     }
 }
