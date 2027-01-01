@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798801506067,
+  "lastUpdate": 1798802956818,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -17009,6 +17009,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 30570762,
             "range": "± 85552",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "706b95638a96a6c3770bbbb9778615bf0a73e2bc",
+          "message": "fix(blend): join rounds at a corner where one's contact is straight\n\nA round carried on to the next one's wall, or moved to a common section\nwhere the walls join smoothly, takes its parameters on a plane face from a\nframe through three known contacts. The contact of a round along a straight\nedge is a straight line, which spans no frame, so neither step was made and\nthe fillet failed. The walk's own frame is then read from the plane.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T03:24:28-08:00",
+          "tree_id": "45fd2fe5f00e862371ac8a8e30a641965de81192",
+          "url": "https://github.com/Robokan/brepkit/commit/706b95638a96a6c3770bbbb9778615bf0a73e2bc"
+        },
+        "date": 1798802955687,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 971610,
+            "range": "± 21128",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1040635,
+            "range": "± 28626",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 14873,
+            "range": "± 200",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 583183,
+            "range": "± 7212",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 21779543,
+            "range": "± 93089",
             "unit": "ns/iter"
           }
         ]
