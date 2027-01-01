@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798777333357,
+  "lastUpdate": 1798777743580,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -16253,6 +16253,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 16675608,
             "range": "± 41310",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "60fe2c1b5273b6dc1bb5454b9d96d034e60cf3f0",
+          "message": "docs: record the thin-face and ridge rounds\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T20:23:54-08:00",
+          "tree_id": "789876971fa53005bb64ee8d78ab92a3531f42bc",
+          "url": "https://github.com/Robokan/brepkit/commit/60fe2c1b5273b6dc1bb5454b9d96d034e60cf3f0"
+        },
+        "date": 1798777742780,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1298666,
+            "range": "± 3605",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1352186,
+            "range": "± 67540",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 18304,
+            "range": "± 663",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 826909,
+            "range": "± 7019",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 27746773,
+            "range": "± 382255",
             "unit": "ns/iter"
           }
         ]
