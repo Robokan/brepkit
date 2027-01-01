@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798794794529,
+  "lastUpdate": 1798799254408,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -16901,6 +16901,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 16913541,
             "range": "± 281985",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "7bd8d7e23eed44e1adea31198ff6c03cf5799712",
+          "message": "fix(algo): find every place a bore meets a long B-spline edge\n\nA plane face was read by sixteen samples of each curved edge, which cut a\nlong edge's tight bend off it, with the bore's circle there. An edge's\ncrossings with a surface were looked for between evenly spaced samples, so\na bore smaller than the step went unseen. And a cut piece of the edge read\nby its chord looked like a turn, so the loop walk passed the section leaving\nat the cut.\n\nA plane face is now read by its exact region there, the samples are added to\nwherever the edge's speed allows it to reach the surface and come back, and\ntwo pieces cut from one B-spline run straight on.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T02:23:56-08:00",
+          "tree_id": "ba9cd3e39d5b19a16bb2fe9787af48e2a1c2fdd0",
+          "url": "https://github.com/Robokan/brepkit/commit/7bd8d7e23eed44e1adea31198ff6c03cf5799712"
+        },
+        "date": 1798799253021,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 732652,
+            "range": "± 14072",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 779193,
+            "range": "± 3988",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 11833,
+            "range": "± 152",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 470189,
+            "range": "± 5100",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 16625825,
+            "range": "± 148657",
             "unit": "ns/iter"
           }
         ]
