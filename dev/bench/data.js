@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798793476646,
+  "lastUpdate": 1798794794529,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -16847,6 +16847,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 18416586,
             "range": "± 1139662",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "d37e26c6732fc5af38f028fccf550053229c2e74",
+          "message": "feat(operations): roll a hollow edge's round over a lower wall on to the next face\n\nA gear tooth stands on its root by a flat wall, and its flank goes on from\nthe wall's top with a slight kink. A round of the root wider than the wall is\ntall was refused: its contact lies all off the wall. Where the root, the wall\nand the flank run straight between two flat caps, the round is now built as\nthe cylinder that touches the root and the flank, and the wall goes.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T01:09:25-08:00",
+          "tree_id": "b394e9e9082907fcec145b27a6b666250ae8ceb6",
+          "url": "https://github.com/Robokan/brepkit/commit/d37e26c6732fc5af38f028fccf550053229c2e74"
+        },
+        "date": 1798794793481,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 750653,
+            "range": "± 44863",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 828939,
+            "range": "± 15299",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 11728,
+            "range": "± 112",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 485714,
+            "range": "± 11465",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 16913541,
+            "range": "± 281985",
             "unit": "ns/iter"
           }
         ]
