@@ -11641,8 +11641,15 @@ fn emit_split_circle_arcs(
     let loops_b = planar_loops(face_b);
     // A plane face with a B-spline edge is read by its exact region: sixteen
     // samples of a long edge cut off its tight bends, and the arcs in them.
-    let exact_a = SplineEdgedRegion::of(topo, face_a, side_eps);
-    let exact_b = SplineEdgedRegion::of(topo, face_b, side_eps);
+    // Not along the other face's own rim: there its cap lies on the plane
+    // face, and the coplanar phase draws the arc whole, as the rim runs.
+    let exact = |plane: FaceId, other: FaceId| {
+        (!runs_along_rim(topo, other, circle, side_eps))
+            .then(|| SplineEdgedRegion::of(topo, plane, side_eps))
+            .flatten()
+    };
+    let exact_a = exact(face_a, face_b);
+    let exact_b = exact(face_b, face_a);
     // A cylinder or cone face's region read against its own wires: its box
     // holds the arc of a wall's circle that runs above an oblique rim.
     let lateral = |fid: FaceId| {
@@ -11927,6 +11934,28 @@ fn emit_split_circle_arcs(
     }
 
     log::debug!("FF: emitted {emitted}/{n} arcs after AABB filter for {face_a:?}/{face_b:?}");
+}
+
+/// Whether an edge of `face` runs along `circle`, within `near` of it.
+fn runs_along_rim(
+    topo: &Topology,
+    face: FaceId,
+    circle: &brepkit_math::curves::Circle3D,
+    near: f64,
+) -> bool {
+    let Ok(edges) = brepkit_topology::explorer::face_edges(topo, face) else {
+        return false;
+    };
+    edges.into_iter().any(|edge| {
+        topo.edge(edge).is_ok_and(|edge| match edge.curve() {
+            EdgeCurve::Circle(rim) => {
+                (rim.center() - circle.center()).length() <= near
+                    && (rim.radius() - circle.radius()).abs() <= near
+                    && rim.normal().cross(circle.normal()).length() * circle.radius() <= near
+            }
+            EdgeCurve::Line | EdgeCurve::Ellipse(_) | EdgeCurve::NurbsCurve(_) => false,
+        })
+    })
 }
 
 /// A plane face with a B-spline edge, read by its exact region.
