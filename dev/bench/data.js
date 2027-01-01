@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798808209954,
+  "lastUpdate": 1798813581690,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -17171,6 +17171,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 26562054,
             "range": "± 267908",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "240da510de9a5f27b93e49e24591caaf9439e0bd",
+          "message": "fix(blend): keep a round to its ball up to a hand-over at a kink\n\nWhere two rounds end on a common section at a slight kink between their\nwalls, the sections bridging each to it lay evenly and far closer together\nthan the walk's, and the cubic through both swung off the ball among the\nwalk's sections. Each step is now at most twice the one before, and the\nbridge's sections are balls resting on both faces that swing out to the\ncommon section over its last stretch.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T06:22:10-08:00",
+          "tree_id": "411497bb3c17219ca6163ec9ec7f947198f6ba9a",
+          "url": "https://github.com/Robokan/brepkit/commit/240da510de9a5f27b93e49e24591caaf9439e0bd"
+        },
+        "date": 1798813580497,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1038085,
+            "range": "± 2630",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1101638,
+            "range": "± 10995",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16563,
+            "range": "± 20",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 645323,
+            "range": "± 6664",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 23521414,
+            "range": "± 114989",
             "unit": "ns/iter"
           }
         ]
