@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798791182583,
+  "lastUpdate": 1798793476646,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -16793,6 +16793,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 23681314,
             "range": "± 264038",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "0b3644244df059ba51c2ce90c39381da21c8f7ab",
+          "message": "docs: the fillet replay with the sitar pegs, and the pull request texts\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T00:47:21-08:00",
+          "tree_id": "fd2cd6ff16d267e8a8fabd0908f5c2c95adcdd56",
+          "url": "https://github.com/Robokan/brepkit/commit/0b3644244df059ba51c2ce90c39381da21c8f7ab"
+        },
+        "date": 1798793475629,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 776931,
+            "range": "± 12571",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 838225,
+            "range": "± 21772",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 12460,
+            "range": "± 125",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 503271,
+            "range": "± 8676",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 18416586,
+            "range": "± 1139662",
             "unit": "ns/iter"
           }
         ]
