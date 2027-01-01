@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798759797863,
+  "lastUpdate": 1798761767278,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -15443,6 +15443,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 30425650,
             "range": "± 228769",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "51cf9312bf69b43adece05301d3a4ef530e94fb0",
+          "message": "docs: record the fillet replay of the smooth-join fix\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T15:57:54-08:00",
+          "tree_id": "e5e7e2ba1715b0db4e8b96b05290b50af9ac11ad",
+          "url": "https://github.com/Robokan/brepkit/commit/51cf9312bf69b43adece05301d3a4ef530e94fb0"
+        },
+        "date": 1798761766221,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1296031,
+            "range": "± 2592",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1365468,
+            "range": "± 28149",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19871,
+            "range": "± 329",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 799829,
+            "range": "± 2908",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 29716788,
+            "range": "± 47321",
             "unit": "ns/iter"
           }
         ]
