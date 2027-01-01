@@ -4,6 +4,8 @@ A round wider than a face beside its edge is now built where it can be: the face
 
 The edges may form a closed rim or an open run, and the face may be too narrow all along or only in places.
 
+Two sides of a face that tapers, both rounded wider than half its thin end, are built too. They meet in a ridge where nothing is left of the face between them.
+
 ## Why
 
 Take a plate with a freeform outline and a round pit in its top, the pit's rim passing close to the plate's edge. Rounding the plate's edge at a radius wider than what is left of the top failed, because the round's contact with the top runs off it into the pit. The round itself is well defined there. It is tangent to the plane of the top, and ends where it meets the pit's wall.
@@ -12,8 +14,10 @@ Take a plate with a freeform outline and a round pit in its top, the pit's rim p
 
 - `fillet_builder/cut_off.rs` walks the band with its contacts let past the faces' edges. It finds where the part's edges cross the band's outline, and follows the band's free side from face to face. Crossing an edge passes from one of its two faces to the other, and the route must close.
 - Each face met is trimmed along its crossing with the band. No boolean is involved.
-- Each of the two sides is tried as the one the round stays on.
+- Each of the two sides is tried as the one the round stays on. A try that fails the checks below is rolled back before the next.
 - `fillet_cut_off.rs` checks the result. It must be a valid solid, the band must run through the part's material all over, and every cavity must stay clear of it. Otherwise the fillet is refused as before.
+- A bore can be finer than the places looked at lie apart, and its seam can lie clear of the round, so that no edge tells of it. The band's mesh is therefore held against the mesh of every face it does not meet. Both meshes lie within a thousandth of the radius of their faces, so a graze shallower than about twice that can still go unseen.
+- `fillet_by_turns.rs` rounds the sides of a tapering face one after the other. The first round is a face like any other when the second is cut off at it. This is in the same pull request because it builds on the cut-off and changes it.
 - It is tried last, after every other way has failed.
 
 ## Tests
@@ -22,7 +26,13 @@ Take a plate with a freeform outline and a round pit in its top, the pit's rim p
 - a top narrow in two places, and narrow all round;
 - a cylindrical top beside a freeform pit;
 - an open edge;
-- a crease stored slightly off its faces.
+- a crease stored slightly off its faces;
+- fine bores and cavities that the round breaks into, which are refused, and a bore just under the round, which stays;
+- an edge with no angle picked along with the others, which is left alone and named in `failed`.
+
+Each result is also probed inside and out, and its mesh must be closed.
+
+`fillet_two_sides_of_a_tapered_plate.rs` rounds both sides of plates with a blunt and a sharper nose, at radii from 1 to 3.5, and compares the volume taken off with an integral over the plate's outline.
 
 Some existing tests change, because parts they expected to be refused are now built:
 - a rod's top rim is rounded off across a bore in its wall;
