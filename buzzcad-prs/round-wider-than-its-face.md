@@ -24,8 +24,10 @@ Take a plate with a freeform outline and a round pit in its top, the pit's rim p
 - an open edge;
 - a crease stored slightly off its faces.
 
-Two existing tests change, because parts they expected to be refused are now built:
+Some existing tests change, because parts they expected to be refused are now built:
 - a rod's top rim is rounded off across a bore in its wall;
-- a hole wholly within a curved wall's notch goes with the round, leaving the same part as a plate without the hole. A hole that reaches out of the notch is still refused, and has its own test.
+- a hole wholly within a curved wall's notch goes with the round, leaving the same part as a plate without the hole. A hole that reaches out of the notch is still refused, and has its own test;
+- a small bore wholly in the corner a round takes off goes with it, leaving the same volume as the box without the bore;
+- a slot cut into the wall just under a rounded edge ends the round at the slot's ceiling. The test compares it with the plate rounded first and slotted after.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
