@@ -163,6 +163,7 @@ mod fillet_mitred_rim;
 mod fillet_narrow_ring;
 mod fillet_over_mouth;
 mod fillet_over_recess;
+mod fillet_past_step;
 mod fillet_prism;
 mod fillet_rim_ring;
 mod fillet_short_wall;

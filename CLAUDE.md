@@ -355,6 +355,7 @@ Quick reference — find the right file for any task:
 | Compound operations | `compound_ops.rs` |
 | Blend v2 wrappers (fillet/chamfer) | `blend_ops.rs` |
 | Round a prism cap's whole rim when the walls are shorter than the radius (the ball rolls over the floor's rim) | `fillet_short_wall.rs` |
+| A straight edge ending at a step in the wall beside it narrower than the round: the round runs on past the step to the part's end | `fillet_past_step.rs` |
 | Round straight edges between planes and cylinders along them by cutting their prisms, kept to the walls of faces narrower than the round | `fillet_prism.rs` |
 | Round a convex circular rim (whole or an arc, a plane cap on a coaxial wall) by cutting the ring its section sweeps, less the ring's pieces the part keeps apart from the rim | `fillet_rim_ring.rs` |
 | Round the edges the walking engine cannot (or cannot with the rest) by cutting each one's prism or ring sector from the others' result | `fillet_cut_refused.rs` |
