@@ -11,7 +11,6 @@ use std::f64::consts::{PI, TAU};
 use smallvec::SmallVec;
 
 use brepkit_math::predicates::point_in_polygon;
-use brepkit_math::traits::ParametricSurface;
 use brepkit_math::vec::{Point2, Point3, Vec3};
 use brepkit_topology::Topology;
 use brepkit_topology::face::{FaceId, FaceSurface};
@@ -697,191 +696,6 @@ pub fn face_contains_each(
     }
 }
 
-/// Whether a NURBS face's outer wire bounds the whole of its surface, which
-/// closes round `u` or `v`: the wire runs its seam once each way, and its
-/// other edges are closed rims. Its loop in `(u, v)` need not fold flat: a
-/// wall turned a whole turn that closes to a pole (a dome, an egg) has its
-/// pole project to any `u`, which gives the loop a sliver of area.
-fn bounds_whole_closed_surface(
-    topo: &Topology,
-    face_id: FaceId,
-    surface: &brepkit_math::nurbs::surface::NurbsSurface,
-) -> Result<bool, CheckError> {
-    let cps = surface.control_points();
-    let (Some(first), Some(last)) = (cps.first(), cps.last()) else {
-        return Ok(false);
-    };
-    let size = cps
-        .iter()
-        .flatten()
-        .fold(0.0_f64, |m, p| m.max((*p - first[0]).length()));
-    let near = 1e-9 * size.max(1.0);
-    let same = |a: &[Point3], b: &[Point3]| {
-        a.len() == b.len() && a.iter().zip(b).all(|(p, q)| (*p - *q).length() <= near)
-    };
-    let closed_u = same(first, last);
-    let closed_v = cps.iter().all(|row| {
-        row.first()
-            .zip(row.last())
-            .is_some_and(|(a, b)| (*a - *b).length() <= near)
-    });
-    if closed_u == closed_v {
-        return Ok(false);
-    }
-    // A closed rim bounds the whole surface only where it is the surface's
-    // own end along its open direction: a band between two closed curves
-    // round the middle of the wall has the same wire.
-    let ends = surface_ends(surface, closed_u);
-    let wire = topo.wire(topo.face(face_id)?.outer_wire())?;
-    let mut seams = 0;
-    for oe in wire.edges() {
-        let edge = topo.edge(oe.edge())?;
-        if edge.start() == edge.end() {
-            let at = topo.vertex(edge.start())?.point();
-            let on_end = rim_curve(edge.curve(), at)
-                .is_some_and(|rim| ends.iter().flatten().any(|end| same_curve(&rim, end, near)));
-            if !on_end {
-                return Ok(false);
-            }
-            continue;
-        }
-        let uses: Vec<bool> = wire
-            .edges()
-            .iter()
-            .filter(|o| o.edge() == oe.edge())
-            .map(brepkit_topology::wire::OrientedEdge::is_forward)
-            .collect();
-        if uses.len() != 2 || uses[0] == uses[1] {
-            return Ok(false);
-        }
-        seams += 1;
-    }
-    // Each seam use is counted once: one seam is two uses.
-    Ok(seams == 2)
-}
-
-/// The two ends of a surface closed round `u` (when `closed_u`) or round
-/// `v` along its open direction, as curves: an end row or column of its
-/// control net, where its knots there are clamped. `None` for an end that
-/// is not clamped, whose curve the net does not hold.
-fn surface_ends(
-    surface: &brepkit_math::nurbs::surface::NurbsSurface,
-    closed_u: bool,
-) -> [Option<brepkit_math::nurbs::curve::NurbsCurve>; 2] {
-    let (cps, ws) = (surface.control_points(), surface.weights());
-    let (open_knots, open_degree, knots, degree) = if closed_u {
-        (
-            surface.knots_v(),
-            surface.degree_v(),
-            surface.knots_u(),
-            surface.degree_u(),
-        )
-    } else {
-        (
-            surface.knots_u(),
-            surface.degree_u(),
-            surface.knots_v(),
-            surface.degree_v(),
-        )
-    };
-    let clamped = |run: &[f64]| run.iter().all(|k| k.to_bits() == run[0].to_bits());
-    let n = open_knots.len();
-    let at_end = |last: bool| -> Option<brepkit_math::nurbs::curve::NurbsCurve> {
-        let run = if last {
-            &open_knots[n - open_degree - 1..]
-        } else {
-            &open_knots[..=open_degree]
-        };
-        if !clamped(run) {
-            return None;
-        }
-        let (points, weights): (Vec<Point3>, Vec<f64>) = if closed_u {
-            cps.iter()
-                .zip(ws)
-                .map(|(row, w)| {
-                    let k = if last { row.len() - 1 } else { 0 };
-                    (row[k], w[k])
-                })
-                .unzip()
-        } else {
-            let k = if last { cps.len() - 1 } else { 0 };
-            (cps[k].clone(), ws[k].clone())
-        };
-        brepkit_math::nurbs::curve::NurbsCurve::new(degree, knots.to_vec(), points, weights).ok()
-    };
-    [at_end(false), at_end(true)]
-}
-
-/// A closed rim edge's curve as a B-spline from its vertex `at`: a circle or
-/// an ellipse a whole turn from there, a B-spline as it is.
-fn rim_curve(
-    curve: &brepkit_topology::edge::EdgeCurve,
-    at: Point3,
-) -> Option<brepkit_math::nurbs::curve::NurbsCurve> {
-    match curve {
-        brepkit_topology::edge::EdgeCurve::NurbsCurve(n) => Some(n.clone()),
-        brepkit_topology::edge::EdgeCurve::Circle(c) => {
-            let t0 = c.project(at);
-            brepkit_geometry::convert::circle_to_nurbs(c, t0, t0 + TAU).ok()
-        }
-        brepkit_topology::edge::EdgeCurve::Ellipse(e) => {
-            let t0 = e.project(at);
-            brepkit_geometry::convert::ellipse_to_nurbs(e, t0, t0 + TAU).ok()
-        }
-        brepkit_topology::edge::EdgeCurve::Line => None,
-    }
-}
-
-/// Whether two B-splines are one curve, run the same way or opposite ways:
-/// the same degree, knots to a common shift and scale, weights to a common
-/// factor, and control points within `near`. Points on both at a few
-/// parameters do not show it: a rational curve through each of them can
-/// leave the other between them.
-fn same_curve(
-    a: &brepkit_math::nurbs::curve::NurbsCurve,
-    b: &brepkit_math::nurbs::curve::NurbsCurve,
-    near: f64,
-) -> bool {
-    let unit = |knots: &[f64]| -> Option<Vec<f64>> {
-        let (lo, hi) = (*knots.first()?, *knots.last()?);
-        (hi > lo).then(|| knots.iter().map(|k| (k - lo) / (hi - lo)).collect())
-    };
-    let (Some(ka), Some(kb)) = (unit(a.knots()), unit(b.knots())) else {
-        return false;
-    };
-    if a.degree() != b.degree()
-        || ka.len() != kb.len()
-        || a.control_points().len() != b.control_points().len()
-    {
-        return false;
-    }
-    let (wa, wb) = (a.weights(), b.weights());
-    let matches = |reverse: bool| {
-        let pick = |i: usize| if reverse { wb.len() - 1 - i } else { i };
-        let knots = ka.iter().enumerate().all(|(i, &x)| {
-            let y = if reverse {
-                1.0 - kb[kb.len() - 1 - i]
-            } else {
-                kb[i]
-            };
-            (x - y).abs() <= 1e-12
-        });
-        let scale = wb[pick(0)] / wa[0];
-        knots
-            && scale.is_finite()
-            && scale > 0.0
-            && wa
-                .iter()
-                .enumerate()
-                .all(|(i, &w)| (w * scale - wb[pick(i)]).abs() <= 1e-12 * wb[pick(i)].abs())
-            && a.control_points()
-                .iter()
-                .enumerate()
-                .all(|(i, &p)| (p - b.control_points()[pick(i)]).length() <= near)
-    };
-    matches(false) || matches(true)
-}
-
 /// A sphere face's region, read in 3D from its outer loop (a sphere's
 /// `(u, v)` is singular at its poles).
 ///
@@ -1529,27 +1343,15 @@ pub fn plane_hit_inside(
 
 /// What a face's ray crossings build once and keep from one ray to the
 /// next: a sphere face's region, or a NURBS face's surface cut into the
-/// Bezier patches the ray is tested against and its boundary in the patch's
-/// parameters.
+/// Bezier patches the ray is tested against and the region it covers.
 #[derive(Default)]
 pub struct FaceRayCache {
     sphere: std::cell::OnceCell<Option<SphereRegion>>,
     nurbs:
         std::cell::OnceCell<Option<std::sync::Arc<brepkit_math::nurbs::intersection::RaySurface>>>,
-    nurbs_uv: std::cell::OnceCell<Option<NurbsUvBoundary>>,
-    /// A NURBS face's region for the on-boundary test, `None` where it did
-    /// not build.
+    /// A NURBS face's region, for the rays and the on-boundary test, `None`
+    /// where it did not build.
     pub(crate) nurbs_region: std::cell::OnceCell<Option<NurbsFaceRegion>>,
-}
-
-/// A NURBS face's outer and hole polygons in its patch's parameters; `None`
-/// in the cache for a face whose outer polygon has under three points. The
-/// outer polygon is `None` for a face whose outer wire bounds the whole of
-/// its surface (see [`bounds_whole_closed_surface`]): its holes still bound
-/// it.
-struct NurbsUvBoundary {
-    outer: Option<Vec<Point2>>,
-    holes: Vec<Vec<Point2>>,
 }
 
 /// Count ray crossings for a NURBS face using ray-surface intersection.
@@ -1588,119 +1390,24 @@ fn ray_crossings_nurbs(
         return Ok(0);
     }
 
-    let periods = nurbs_periods(surface);
-    // The boundary is projected once per face, on its first hit: it does not
-    // depend on the ray.
-    let uv = &cache.nurbs_uv;
-    let boundary = if let Some(boundary) = uv.get() {
-        boundary
+    // Built once per face, on its first hit or by the on-boundary test.
+    let built;
+    let region = if let Some(region) = cache
+        .nurbs_region
+        .get_or_init(|| NurbsFaceRegion::of(topo, face_id, surface).ok())
+    {
+        region
     } else {
-        let verts = face_polygon(topo, face_id)?;
-        let boundary = if verts.len() < 3 {
-            None
-        } else {
-            // A wall bounded by its rims and seam is the whole surface, its
-            // pole (a dome's, an egg's) projecting to any `u`.
-            let outer = if bounds_whole_closed_surface(topo, face_id, surface)? {
-                None
-            } else {
-                Some(nurbs_uv_polygon(&verts, surface, periods))
-            };
-            let mut holes = Vec::new();
-            for &iw in topo.face(face_id)?.inner_wires() {
-                let hole = crate::util::wire_polygon(topo, iw)?;
-                if hole.len() >= 3 {
-                    holes.push(nurbs_uv_polygon(&hole, surface, periods));
-                }
-            }
-            Some(NurbsUvBoundary { outer, holes })
-        };
-        uv.get_or_init(|| boundary)
+        // Its error was not kept: meet it again.
+        built = NurbsFaceRegion::of(topo, face_id, surface)?;
+        &built
     };
-    let Some(NurbsUvBoundary { outer, holes }) = boundary else {
-        // Full-surface face — every forward hit is a crossing.
-        #[allow(clippy::cast_possible_truncation)]
-        return Ok(hits.len() as u32);
-    };
-
     let mut crossings = 0u32;
-    for &(_, hit_u, hit_v) in &hits {
-        if outer
-            .as_ref()
-            .is_none_or(|outer| in_nurbs_uv_polygon(hit_u, hit_v, outer, periods))
-            && !holes
-                .iter()
-                .any(|hole| in_nurbs_uv_polygon(hit_u, hit_v, hole, periods))
-        {
-            crossings += 1;
-        }
+    for &(_, u, v) in &hits {
+        crossings += u32::from(region.contains_at((u, v)));
+        *unsure |= region.beside_edge_at(surface, (u, v));
     }
-
     Ok(crossings)
-}
-
-/// A closed NURBS patch's period in each direction: its parameter span
-/// where its first and last control rows coincide.
-fn nurbs_periods(
-    surface: &brepkit_math::nurbs::surface::NurbsSurface,
-) -> (Option<f64>, Option<f64>) {
-    let span = |(lo, hi): (f64, f64)| hi - lo;
-    (
-        surface.is_periodic_u().then(|| span(surface.domain_u())),
-        surface.is_periodic_v().then(|| span(surface.domain_v())),
-    )
-}
-
-/// `next` moved by whole periods to lie within half a period of `prev`.
-fn unwrap_by(prev: f64, next: f64, period: Option<f64>) -> f64 {
-    period.map_or(next, |p| p.madd(-((next - prev) / p).round(), next))
-}
-
-/// A wire's polygon in a NURBS patch's parameters, each point unwrapped
-/// against the one before it, so a wire running along a closed patch's seam
-/// reads at both of its parameter ends rather than folding across the patch.
-fn nurbs_uv_polygon(
-    verts: &[Point3],
-    surface: &brepkit_math::nurbs::surface::NurbsSurface,
-    periods: (Option<f64>, Option<f64>),
-) -> Vec<Point2> {
-    let mut uv: Vec<Point2> = Vec::with_capacity(verts.len());
-    for &p in verts {
-        let (u, v) = surface.project_point(p);
-        let next = match uv.last() {
-            Some(prev) => Point2::new(
-                unwrap_by(prev.x(), u, periods.0),
-                unwrap_by(prev.y(), v, periods.1),
-            ),
-            None => Point2::new(u, v),
-        };
-        uv.push(next);
-    }
-    uv
-}
-
-/// Whether a patch point lies in an unwrapped polygon, read at the period
-/// copy nearest the polygon's centre.
-fn in_nurbs_uv_polygon(
-    u: f64,
-    v: f64,
-    poly: &[Point2],
-    periods: (Option<f64>, Option<f64>),
-) -> bool {
-    let middle = |of: fn(Point2) -> f64| {
-        let (lo, hi) = poly
-            .iter()
-            .map(|&q| of(q))
-            .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), x| {
-                (lo.min(x), hi.max(x))
-            });
-        f64::midpoint(lo, hi)
-    };
-    let test = Point2::new(
-        unwrap_by(middle(Point2::x), u, periods.0),
-        unwrap_by(middle(Point2::y), v, periods.1),
-    );
-    point_in_polygon(test, poly)
 }
 
 #[cfg(test)]
@@ -1914,6 +1621,57 @@ mod tests {
     #[test]
     fn a_ray_through_a_patch_whose_knots_are_not_clamped_is_sure() {
         assert_eq!(up_through_a_flat_patch(1.0), (1, false));
+    }
+
+    /// A flat patch trimmed to a disc of radius 5, rays straight up through
+    /// it all round its rim. Just inside the rim each crosses it, and just
+    /// outside none does, however the chords the rim is read by run; only
+    /// where the rim is too near to tell may the count be unsure.
+    #[test]
+    fn rays_beside_a_round_rim_on_a_nurbs_patch_are_counted_right() {
+        use brepkit_math::curves::Circle3D;
+        use brepkit_math::nurbs::surface::NurbsSurface;
+        use brepkit_topology::edge::{Edge, EdgeCurve};
+        use brepkit_topology::face::Face;
+        use brepkit_topology::vertex::Vertex;
+        use brepkit_topology::wire::{OrientedEdge, Wire};
+        let p = Point3::new;
+        let up = Vec3::new(0.0, 0.0, 1.0);
+        let surface = NurbsSurface::new(
+            1,
+            1,
+            vec![0.0, 0.0, 1.0, 1.0],
+            vec![0.0, 0.0, 1.0, 1.0],
+            vec![
+                vec![p(-6.0, -6.0, 1.0), p(-6.0, 6.0, 1.0)],
+                vec![p(6.0, -6.0, 1.0), p(6.0, 6.0, 1.0)],
+            ],
+            vec![vec![1.0; 2]; 2],
+        )
+        .unwrap();
+        let mut topo = Topology::new();
+        let rim = Circle3D::new(p(0.0, 0.0, 1.0), up, 5.0).unwrap();
+        let v = topo.add_vertex(Vertex::new(rim.evaluate(0.0), 1e-7));
+        let edge = topo.add_edge(Edge::new(v, v, EdgeCurve::Circle(rim)));
+        let wire = topo.add_wire(Wire::new(vec![OrientedEdge::new(edge, true)], true).unwrap());
+        let face = topo.add_face(Face::new(wire, vec![], FaceSurface::Nurbs(surface)));
+        let cache = FaceRayCache::default();
+        for (radius, want, sure) in [
+            (4.99, 1, true),
+            (4.999, 1, false),
+            (5.001, 0, false),
+            (5.01, 0, true),
+        ] {
+            for k in 0..720 {
+                let (sin, cos) = (0.5 * f64::from(k) + 0.1).to_radians().sin_cos();
+                let from = p(radius * cos, radius * sin, 0.0);
+                let mut unsure = false;
+                let count =
+                    count_face_ray_crossings(&topo, face, from, up, &cache, &mut unsure).unwrap();
+                assert!(unsure || count == want, "{radius}, {k}: {count}");
+                assert!(!(sure && unsure), "{radius}, {k}");
+            }
+        }
     }
 
     /// A NURBS face's region, built once, answers as `face_contains` does,
