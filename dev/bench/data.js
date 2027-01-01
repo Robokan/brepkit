@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798813581690,
+  "lastUpdate": 1798815741128,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -17225,6 +17225,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 23521414,
             "range": "± 114989",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "f882a3d26b360f8c2a408eb172c20d9dcbf1b66e",
+          "message": "docs: the step and blade fixes, the boolean replay, sync the corpus\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T06:57:23-08:00",
+          "tree_id": "fab160c18a82fd38f30f39dfd0c2f9b3a80e065e",
+          "url": "https://github.com/Robokan/brepkit/commit/f882a3d26b360f8c2a408eb172c20d9dcbf1b66e"
+        },
+        "date": 1798815740264,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1298918,
+            "range": "± 4531",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1371628,
+            "range": "± 7012",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19571,
+            "range": "± 30",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 795570,
+            "range": "± 7719",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 29988054,
+            "range": "± 202406",
             "unit": "ns/iter"
           }
         ]
