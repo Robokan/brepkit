@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798799254408,
+  "lastUpdate": 1798801506067,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -16955,6 +16955,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 16625825,
             "range": "± 148657",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "3ac295e0045dbf49c3059385f022be36440c3a1f",
+          "message": "fix(algo): leave a wall's own rim on a plate to the coplanar phase\n\nA plane face with a B-spline edge is read by its exact region where a wall's\ncircle crosses it. On the wall's own rim, its cap lying on the face, that drew\nthe rim's arc in two halves where the coplanar phase draws it whole. The rim\nwas not cut between the halves, and a rod a cut should leave whole came out\n1.1 mm^3 light. Such a circle is read as before.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T03:00:10-08:00",
+          "tree_id": "922576402c23ac9f2a06344e05a84ebea486baef",
+          "url": "https://github.com/Robokan/brepkit/commit/3ac295e0045dbf49c3059385f022be36440c3a1f"
+        },
+        "date": 1798801505193,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1333710,
+            "range": "± 13468",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1411633,
+            "range": "± 19850",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 21364,
+            "range": "± 44",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 826348,
+            "range": "± 3166",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 30570762,
+            "range": "± 85552",
             "unit": "ns/iter"
           }
         ]
