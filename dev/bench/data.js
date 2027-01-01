@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798817557929,
+  "lastUpdate": 1798820936371,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -17333,6 +17333,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 27715483,
             "range": "± 173235",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "e8f8bc365d14f044ae38fca1cb8b33e5ae80305a",
+          "message": "docs: the tapering strip fix\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T08:23:38-08:00",
+          "tree_id": "64739a56cdee8368ae4bf8bcc5b5e9f84f0792b0",
+          "url": "https://github.com/Robokan/brepkit/commit/e8f8bc365d14f044ae38fca1cb8b33e5ae80305a"
+        },
+        "date": 1798820935528,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1321835,
+            "range": "± 77157",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1346890,
+            "range": "± 24209",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19796,
+            "range": "± 127",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 805184,
+            "range": "± 23330",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 30050863,
+            "range": "± 808659",
             "unit": "ns/iter"
           }
         ]
