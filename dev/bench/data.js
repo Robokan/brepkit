@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798773952598,
+  "lastUpdate": 1798774339088,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -16145,6 +16145,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 30026210,
             "range": "± 167012",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "efa27a94b7cb607047c4e2bbd853561c087590df",
+          "message": "fix(blend): meet a walked round on the faces, not on the edge\n\nHolding a round's end back wherever another round ends broke the corner of\na straight and a B-spline edge whose vertex is stored off its walls: the\nB-spline round is found on the faces, and the plane one stayed on its edge.\nOnly where two rounds between planes meet are their ends left alone now.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T19:27:58-08:00",
+          "tree_id": "f5f61780d0a388ee4689d1fbacdfd44a1a32c81a",
+          "url": "https://github.com/Robokan/brepkit/commit/efa27a94b7cb607047c4e2bbd853561c087590df"
+        },
+        "date": 1798774338434,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1042136,
+            "range": "± 14327",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1100151,
+            "range": "± 2015",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16566,
+            "range": "± 37",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 641487,
+            "range": "± 2100",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 24301988,
+            "range": "± 736792",
             "unit": "ns/iter"
           }
         ]
