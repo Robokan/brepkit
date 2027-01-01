@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798768091385,
+  "lastUpdate": 1798768339170,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -15821,6 +15821,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 29925252,
             "range": "± 455165",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "87c2f230e933fbe0faedc67ad307bf18f01addd5",
+          "message": "docs: note rounds cut off past a narrow face\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T17:43:54-08:00",
+          "tree_id": "89dfe9f5064d0c8b1c76c2d021bda905050e5221",
+          "url": "https://github.com/Robokan/brepkit/commit/87c2f230e933fbe0faedc67ad307bf18f01addd5"
+        },
+        "date": 1798768338021,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1029019,
+            "range": "± 2165",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1092529,
+            "range": "± 1997",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16744,
+            "range": "± 10",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 642345,
+            "range": "± 2657",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 23484589,
+            "range": "± 48510",
             "unit": "ns/iter"
           }
         ]
