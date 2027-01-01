@@ -459,6 +459,20 @@ fn fillet_some_way(
         Ok(None) => {}
         Err(e) => log::debug!("fillet over a recess: {e}"),
     }
+    // A round wider than a face beside it, cut off at the faces beyond.
+    match brepkit_blend::fillet_builder::cut_off::round(topo, solid, edges, radius) {
+        Ok(Some(rounded)) if crate::validate::validate_solid(topo, rounded)?.is_valid() => {
+            return Ok(BlendResult {
+                solid: rounded,
+                succeeded: edges.to_vec(),
+                failed: Vec::new(),
+                is_partial: false,
+            });
+        }
+        Ok(Some(_)) => log::debug!("fillet cut off at the faces beyond: not valid"),
+        Ok(None) => {}
+        Err(e) => log::debug!("fillet cut off at the faces beyond: {e}"),
+    }
     direct
 }
 
