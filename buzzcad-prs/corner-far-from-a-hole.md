@@ -2,7 +2,7 @@ Two rounds meeting at a corner were refused when the face they share, or the wal
 
 ## Cause
 
-A walked round meeting another round at a corner is carried on to the other's wall, and the two are then joined along a crease. Both functions that plan this join stopped at any inner wire on the faces they change, however far from the corner. The fillet was then made again without the carry, and its contacts missed the edge between the walls.
+A walked round meeting another round at a corner is carried on to the other's wall, and the two are then joined along a crease. The function that plans this join stopped at any inner wire on the faces it changes, however far from the corner. The fillet was then made again without the carry, and its contacts missed the edge between the walls.
 
 ## Change
 
@@ -11,6 +11,8 @@ A walked round meeting another round at a corner is carried on to the other's wa
 
 ## Tests
 
-`fillet_corner_far_from_a_hole.rs` rounds two and three edges of a plate with leaning walls at three radii, with a blind hole, a through hole and a hole in the wall under the straight edge, as built, turned and mirrored. What each fillet takes off must match what it takes off the same plate without the hole, within 0.01%. All three tests fail without the change.
+`fillet_corner_far_from_a_hole.rs` rounds two and three edges of a plate with walls that lean in at three radii, with a blind hole, a through hole and a hole in the wall under the straight edge, as built, turned and mirrored. What each fillet takes off must match what it takes off the same plate without the hole, within 0.01%. All three tests fail without the change.
+
+Not covered: plates whose walls lean out. There the straight edge and a spline are refused at their corner with no hole as well, so it is a separate fault.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
