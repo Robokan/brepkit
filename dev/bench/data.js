@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798768339170,
+  "lastUpdate": 1798769387421,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -15875,6 +15875,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 23484589,
             "range": "± 48510",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "6c5ac1c317c0654cc299f3bdc906a911c7a3c8a5",
+          "message": "fix(blend): follow a cut-off round from face to face by its edges\n\nWhich face a round wider than its face runs on to was read from the\nsurfaces carried on past their edges, which a trimmed freeform face does\nnot tell. Crossing an edge now passes from one of its faces to the other.\nA chain of several edges between the same two faces is taken as well.\n\nThe result is checked to run through the part's material all over and to\nleave its cavities whole: a round that broke into a cavity was built.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T18:05:22-08:00",
+          "tree_id": "044597eee011dcd5278f381cc94eef2edb7b715d",
+          "url": "https://github.com/Robokan/brepkit/commit/6c5ac1c317c0654cc299f3bdc906a911c7a3c8a5"
+        },
+        "date": 1798769386210,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1030629,
+            "range": "± 29347",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1093814,
+            "range": "± 6647",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16305,
+            "range": "± 11",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 634883,
+            "range": "± 1194",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 23452889,
+            "range": "± 106898",
             "unit": "ns/iter"
           }
         ]
