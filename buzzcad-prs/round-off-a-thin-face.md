@@ -13,7 +13,7 @@ A round that runs off a thin face could be built wrong and still pass as valid. 
 ## Change
 
 - A new plane face wound against its normal has its outline and its side both turned, which keeps it matched to its neighbours. Nothing is turned if a face of the input is wound that way itself.
-- A round whose contact lies all off its plane face, and off every other face in that plane, is refused with a planning failure.
+- A round whose contact lies all off its plane face, and off every other face in that plane, is refused with a planning failure. Only a round that ends alone is judged so: where rounds meet at a corner they trim each other, and the whole contact is not what is left.
 
 ## Tests
 
