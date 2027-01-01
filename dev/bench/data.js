@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798765281641,
+  "lastUpdate": 1798767154145,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -15713,6 +15713,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 23444166,
             "range": "± 21026",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "cf2c2a28733ed13efcb409ef29cc85df1a1f7e6e",
+          "message": "fix(blend): cut a closed round off at the faces past a narrow one\n\nA closed round wider than a face beside it had its contact leave that\nface, and was refused. It now stays tangent to the face's surface carried\non, and ends sharply where its sections leave the part through the faces\nbeyond, as the same part rounded before its narrowing cut has it. Each\nface is trimmed along that line directly, with no boolean.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T17:27:33-08:00",
+          "tree_id": "ea131e1f5d682116f7fda8ba35e784669c6cd82d",
+          "url": "https://github.com/Robokan/brepkit/commit/cf2c2a28733ed13efcb409ef29cc85df1a1f7e6e"
+        },
+        "date": 1798767153180,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1319024,
+            "range": "± 20644",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1380915,
+            "range": "± 6878",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19672,
+            "range": "± 69",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 804932,
+            "range": "± 3980",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 29867722,
+            "range": "± 147979",
             "unit": "ns/iter"
           }
         ]
