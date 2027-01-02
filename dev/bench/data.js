@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798855629854,
+  "lastUpdate": 1798857997802,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -17819,6 +17819,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 29595354,
             "range": "± 86650",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "78408f59e109b7b1f23f9806cd78637035348f20",
+          "message": "fix(algo): end a holed plane face's sections where they leave its outline\n\nThe section of two plane faces runs the whole length they can share. Where\none of them opens under it, as a strip's edge does across the mouth of a\nslot, it crosses ground that face has not. A face without holes has its\noutline split where the section crosses it; one with holes keeps its\noutline whole for the hole weave, so the face came out as a piece over the\nslot's mouth and one running round it backwards, and the boolean fell back\nto a mesh. Such a line is now ended where it leaves the outline and begun\nagain where it comes back.\n\nA rounded blind slot, a drilled hole beside it and a strip across the open\nend: the cut and the fuse are both exact, in several poses. Of 28 booleans\nlost in the last replays, 14 are exact again (11 of them by the section fix\nbefore this one). Every crate's tests pass (7,198).\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T18:42:15-08:00",
+          "tree_id": "c5748895cb1d32cfee307124f7982df97c140951",
+          "url": "https://github.com/Robokan/brepkit/commit/78408f59e109b7b1f23f9806cd78637035348f20"
+        },
+        "date": 1798857995916,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1033441,
+            "range": "± 1381",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1096704,
+            "range": "± 2370",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16457,
+            "range": "± 140",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 642796,
+            "range": "± 2597",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 23597053,
+            "range": "± 24609",
             "unit": "ns/iter"
           }
         ]
