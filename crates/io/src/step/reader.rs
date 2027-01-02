@@ -1206,15 +1206,31 @@ impl<'a> StepBuilder<'a> {
             }
         };
 
+        // A seam between two rims that share no axis is a seam in no frame: the
+        // band reads as the cap one rim bounds, with the other for a hole.
+        let leaning_band = match &surface {
+            FaceSurface::Sphere(sphere) if loop_vertex.is_none() && inner_wires.is_empty() => {
+                self.rims_of_no_axis(sphere, outer)?
+            }
+            _ => None,
+        };
+        let band_framed = leaning_band.is_some();
+        let (outer, surface) = match leaning_band {
+            Some((rim, hole, framed)) => {
+                inner_wires.push(hole);
+                (rim, FaceSurface::Sphere(framed))
+            }
+            None => (outer, surface),
+        };
         // A face with holes keeps the file's frame only where its circles fit
         // it.
         let surface = match surface {
-            FaceSurface::Sphere(sphere) if !inner_wires.is_empty() => {
+            FaceSurface::Sphere(sphere) if !inner_wires.is_empty() && !band_framed => {
                 FaceSurface::Sphere(self.holed_sphere_frame(sphere, outer, &inner_wires)?)
             }
             surface => surface,
         };
-        // A cap written as its rim and a seam run out to a pole and back reads
+        // A cap written as its rim and seams run out to poles and back reads
         // as one written with a vertex loop at that pole: the rim alone.
         let (outer, cap_pole) = match (&surface, loop_vertex) {
             (FaceSurface::Sphere(sphere), None) if inner_wires.is_empty() => {
@@ -1370,11 +1386,78 @@ impl<'a> StepBuilder<'a> {
         })
     }
 
-    /// A loop of one closed circle and one edge run out from its vertex and
-    /// back (a cap's seam, written up to a pole of the frame the file chose):
-    /// the loop of the circle alone, and the spur's far end. The spur bounds
-    /// no area, and off the frame brepkit gives the sphere it is no seam.
-    /// `None` too for a rim that is a latitude of the file's frame.
+    /// The two rims of a band written as one loop, joined by a seam run out
+    /// and back, as two loops, and the sphere framed about the first one's
+    /// axis, the pole on the second's side. `None` unless each rim is a whole
+    /// circle and their planes lean toward each other, as on the middle one
+    /// of three balls whose centres stand in a bent row.
+    fn rims_of_no_axis(
+        &mut self,
+        sphere: &brepkit_math::surfaces::SphericalSurface,
+        outer: brepkit_topology::wire::WireId,
+    ) -> Result<
+        Option<(
+            brepkit_topology::wire::WireId,
+            brepkit_topology::wire::WireId,
+            brepkit_math::surfaces::SphericalSurface,
+        )>,
+        IoError,
+    > {
+        let edges = self.topo.wire(outer)?.edges().to_vec();
+        let n = edges.len();
+        for i in 0..n {
+            let Some(j) = (i + 1..n).find(|&j| {
+                edges[j].edge() == edges[i].edge() && edges[j].is_forward() != edges[i].is_forward()
+            }) else {
+                continue;
+            };
+            let between = edges[i + 1..j].to_vec();
+            let round: Vec<_> = (j + 1..n + i).map(|k| edges[k % n]).collect();
+            if between.is_empty() || round.is_empty() {
+                continue;
+            }
+            let (Some(one), Some(two)) = (self.rim_circle(&between)?, self.rim_circle(&round)?)
+            else {
+                continue;
+            };
+            let lean = one.normal().cross(two.normal()).length();
+            let on = |c: &brepkit_math::curves::Circle3D| {
+                (c.center() - sphere.center()).cross(c.normal()).length() <= 1e-6 * sphere.radius()
+            };
+            if lean <= 1e-6 || !on(&one) || !on(&two) {
+                return Ok(None);
+            }
+            let up = two.normal();
+            let up = if (one.center() - two.center()).dot(up) > 0.0 {
+                up
+            } else {
+                -up
+            };
+            let Ok(framed) = brepkit_math::surfaces::SphericalSurface::with_axis(
+                sphere.center(),
+                sphere.radius(),
+                up,
+            ) else {
+                return Ok(None);
+            };
+            let mut add = |rim: Vec<brepkit_topology::wire::OrientedEdge>| {
+                Wire::new(rim, true)
+                    .map(|wire| self.topo.add_wire(wire))
+                    .map_err(|e| IoError::ParseError {
+                        reason: format!("sphere band rim: {e}"),
+                    })
+            };
+            return Ok(Some((add(round)?, add(between)?, framed)));
+        }
+        Ok(None)
+    }
+
+    /// A loop of one circle, whole or in pieces, and edges run out from it and
+    /// back (a cap's seams, written up to the poles of the frame the file
+    /// chose): the loop of the circle alone, and the farthest spur's end. The
+    /// spurs bound no area, and off the frame brepkit gives the sphere they
+    /// are no seam. `None` too for a rim that is a latitude of the file's
+    /// frame, and for spurs on both sides of the rim.
     fn cap_rim_and_spur(
         &mut self,
         sphere: &brepkit_math::surfaces::SphericalSurface,
@@ -1386,41 +1469,88 @@ impl<'a> StepBuilder<'a> {
         )>,
         IoError,
     > {
-        let edges = self.topo.wire(outer)?.edges().to_vec();
-        if edges.len() != 3 {
+        let mut rim = self.topo.wire(outer)?.edges().to_vec();
+        let mut spurs = Vec::new();
+        while rim.len() > 2 {
+            let n = rim.len();
+            let Some(k) = (0..n).find(|&k| {
+                let (a, b) = (rim[k], rim[(k + 1) % n]);
+                a.edge() == b.edge() && a.is_forward() != b.is_forward()
+            }) else {
+                break;
+            };
+            spurs.push(rim[k].edge());
+            rim.rotate_left(k);
+            rim.drain(..2);
+        }
+        if spurs.is_empty() {
             return Ok(None);
         }
-        for k in 0..3 {
-            let rim = edges[k];
-            let (a, b) = (edges[(k + 1) % 3], edges[(k + 2) % 3]);
-            if a.edge() != b.edge() || a.is_forward() == b.is_forward() || rim.edge() == a.edge() {
-                continue;
+        let Some(circle) = self.rim_circle(&rim)? else {
+            return Ok(None);
+        };
+        // A rim that is a latitude of the file's frame already lies on
+        // the grid, its seam on the frame's own: the cap reads as written.
+        if circle.normal().cross(sphere.z_axis()).length() <= 1e-9 {
+            return Ok(None);
+        }
+        let mut farthest: Option<(f64, brepkit_topology::vertex::VertexId)> = None;
+        for spur in spurs {
+            let edge = self.topo.edge(spur)?;
+            for vertex in [edge.start(), edge.end()] {
+                let off = self.topo.vertex(vertex)?.point() - circle.center();
+                let side = circle.normal().dot(off);
+                if side.abs() <= 1e-6 * sphere.radius() {
+                    continue;
+                }
+                match farthest {
+                    Some((known, _)) if known * side < 0.0 => return Ok(None),
+                    Some((known, _)) if known.abs() >= side.abs() => {}
+                    _ => farthest = Some((side, vertex)),
+                }
             }
-            let rim_edge = self.topo.edge(rim.edge())?;
-            let EdgeCurve::Circle(circle) = rim_edge.curve() else {
-                continue;
+        }
+        let Some((_, pole)) = farthest else {
+            return Ok(None);
+        };
+        let wire = Wire::new(rim, true).map_err(|e| IoError::ParseError {
+            reason: format!("sphere cap rim: {e}"),
+        })?;
+        Ok(Some((self.topo.add_wire(wire), pole)))
+    }
+
+    /// The circle that the edges of `rim` run once round, whole or in pieces
+    /// (where the seams of the faces on its two sides end on it at different
+    /// places), or `None` when they do not.
+    fn rim_circle(
+        &self,
+        rim: &[brepkit_topology::wire::OrientedEdge],
+    ) -> Result<Option<brepkit_math::curves::Circle3D>, IoError> {
+        let mut found: Option<brepkit_math::curves::Circle3D> = None;
+        let mut turned = 0.0;
+        for oe in rim {
+            let edge = self.topo.edge(oe.edge())?;
+            let EdgeCurve::Circle(circle) = edge.curve() else {
+                return Ok(None);
             };
-            if rim_edge.start() != rim_edge.end() {
-                continue;
-            }
-            // A rim that is a latitude of the file's frame already lies on
-            // the grid, its seam on the frame's own: the cap reads as written.
-            if circle.normal().cross(sphere.z_axis()).length() <= 1e-9 {
+            let (start, end) = (
+                self.topo.vertex(edge.start())?.point(),
+                self.topo.vertex(edge.end())?.point(),
+            );
+            let (from, to) = edge.curve().domain_with_endpoints(start, end);
+            let first = found.get_or_insert_with(|| circle.clone());
+            let tol = 1e-6 * first.radius();
+            let way = first.normal().dot(circle.normal());
+            if (circle.center() - first.center()).length() > tol
+                || (circle.radius() - first.radius()).abs() > tol
+                || (way.abs() - 1.0).abs() > 1e-9
+            {
                 return Ok(None);
             }
-            let at = rim_edge.start();
-            let spur = self.topo.edge(a.edge())?;
-            let pole = match (spur.start() == at, spur.end() == at) {
-                (true, false) => spur.end(),
-                (false, true) => spur.start(),
-                _ => continue,
-            };
-            let wire = Wire::new(vec![rim], true).map_err(|e| IoError::ParseError {
-                reason: format!("sphere cap rim: {e}"),
-            })?;
-            return Ok(Some((self.topo.add_wire(wire), pole)));
+            let sense = if oe.is_forward() { way } else { -way };
+            turned += sense.signum() * (to - from);
         }
-        Ok(None)
+        Ok(found.filter(|_| (turned.abs() - std::f64::consts::TAU).abs() <= 1e-6))
     }
 
     /// A sphere face bounded by one circle and a vertex loop is the cap on
@@ -1435,16 +1565,9 @@ impl<'a> StepBuilder<'a> {
         outer: brepkit_topology::wire::WireId,
         pole: brepkit_topology::vertex::VertexId,
     ) -> Result<brepkit_math::surfaces::SphericalSurface, IoError> {
-        let [oe] = self.topo.wire(outer)?.edges() else {
+        let Some(circle) = self.rim_circle(self.topo.wire(outer)?.edges())? else {
             return Ok(sphere);
         };
-        let edge = self.topo.edge(oe.edge())?;
-        let EdgeCurve::Circle(circle) = edge.curve() else {
-            return Ok(sphere);
-        };
-        if edge.start() != edge.end() {
-            return Ok(sphere);
-        }
         let side = circle
             .normal()
             .dot(self.topo.vertex(pole)?.point() - circle.center());
