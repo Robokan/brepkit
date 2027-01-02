@@ -1958,6 +1958,51 @@ pub(super) fn band_period(surface: &FaceSurface) -> Option<(f64, f64)> {
     }
 }
 
+/// The curve of a lateral's seam from `pa` to `pb`, two points of its seam
+/// meridian `seam_u`: a cylinder's or cone's ruling, and on a B-spline wall
+/// the face's own boundary curve along the seam, which bends with the wall.
+/// Where the seam is stored in pieces, it is the piece that reaches nearest
+/// both points. `None` where the seam is stored as an arc, which is neither.
+pub(super) fn seam_curve_between(
+    surface: &FaceSurface,
+    boundary_edges: &[OrientedPCurveEdge],
+    (seam_u, period): (f64, f64),
+    (pa, pb): (Point3, Point3),
+    close_tol: f64,
+) -> Option<EdgeCurve> {
+    if !matches!(surface, FaceSurface::Nurbs(_)) {
+        return Some(EdgeCurve::Line);
+    }
+    let half = 0.5 * period;
+    let on_seam = |p: Point3| {
+        surface.project_point(p).is_some_and(|(u, _)| {
+            ((u - seam_u + half).rem_euclid(period) - half).abs() < 1e-6 * period
+        })
+    };
+    let mut nearest: Option<(f64, &EdgeCurve)> = None;
+    for e in boundary_edges {
+        if matches!(e.curve_3d, EdgeCurve::Line)
+            || (e.start_3d - e.end_3d).length() <= close_tol
+            || !on_seam(e.start_3d)
+            || !on_seam(e.end_3d)
+        {
+            continue;
+        }
+        let EdgeCurve::NurbsCurve(n) = &e.curve_3d else {
+            return None;
+        };
+        let off = |p: Point3| {
+            brepkit_math::nurbs::projection::project_point_to_curve(n, p, 1e-9)
+                .map_or(f64::INFINITY, |found| found.distance)
+        };
+        let worst = off(pa).max(off(pb));
+        if nearest.is_none_or(|(least, _)| worst < least) {
+            nearest = Some((worst, &e.curve_3d));
+        }
+    }
+    Some(nearest.map_or(EdgeCurve::Line, |(_, curve)| curve.clone()))
+}
+
 /// Whether a closed curve winds a lateral of `u` period `period` once.
 fn winds_once(
     surface: &FaceSurface,
@@ -2012,9 +2057,12 @@ pub(super) fn band_stack<'a>(
     let is_torus = matches!(surface, FaceSurface::Torus(_));
     let half = 0.5 * period;
     let wrap = |d: f64| (d + half).rem_euclid(period) - half;
-    // A closed curve's `(u, v)` samples along its own domain, in its sense.
+    // A curve's `(u, v)` samples the way the face walks it: a piece of a rim
+    // can end off its vertex, and read as an edge it would run as stored.
     let rim_samples = |e: &OrientedPCurveEdge| -> Option<Vec<(f64, f64)>> {
-        let (t0, t1) = e.curve_3d.domain_with_endpoints(e.start_3d, e.end_3d);
+        let (t0, t1) = e
+            .curve_3d
+            .traversal_domain_with_endpoints(e.start_3d, e.end_3d);
         (0..=RIM_SAMPLES)
             .map(|k| {
                 let t = (t1 - t0).madd(f64::from(k) / f64::from(RIM_SAMPLES), t0);
@@ -3558,29 +3606,15 @@ pub(super) fn split_periodic_face_into_bands(
 
     // A torus's seam is a meridian, the tube's circle at `seam_u`, run the
     // short way from `pa` to `pb` (its two copies, up and down, one arc).
-    // A B-spline tube's seam is its own boundary curve along the seam, not
-    // a line: its pieces run along that curve.
-    let nurbs_seam: Option<EdgeCurve> = match surface {
-        FaceSurface::Nurbs(_) => boundary_edges
-            .iter()
-            .find(|e| {
-                matches!(e.curve_3d, EdgeCurve::NurbsCurve(_))
-                    && (e.start_3d - e.end_3d).length() > close_tol
-                    && [e.start_3d, e.end_3d].iter().all(|&p| {
-                        surface.project_point(p).is_some_and(|(u, _)| {
-                            ((u - seam_u + half).rem_euclid(period) - half).abs() < 1e-6 * period
-                        })
-                    })
-            })
-            .map(|e| e.curve_3d.clone()),
-        _ => None,
-    };
     let seam_curve = |pa: Point3, pb: Point3| -> Option<EdgeCurve> {
-        if let Some(curve) = &nurbs_seam {
-            return Some(curve.clone());
-        }
         let FaceSurface::Torus(torus) = surface else {
-            return Some(EdgeCurve::Line);
+            return seam_curve_between(
+                surface,
+                boundary_edges,
+                (seam_u, period),
+                (pa, pb),
+                close_tol,
+            );
         };
         let ring = surface.evaluate(seam_u, 0.0)? - torus.center();
         let ring = ring * (1.0 / ring.length());
