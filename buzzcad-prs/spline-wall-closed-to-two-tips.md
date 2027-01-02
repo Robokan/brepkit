@@ -13,7 +13,7 @@ We read only part of it, without an error:
 Each place that reads such an outline now knows that the seam goes round the surface once between its two runs:
 
 - **Mesh** (`route_through_poles`): when the outline turns back at both tips, the two copies of the seam are set one period apart. They had been laid on top of each other. A seam run that starts at a tip is no longer split there.
-- **Point classifier** (`nurbs_region.rs`): at a tip where the outline comes back on itself, the face lies all the way round.
+- **Point classifier** (`nurbs_region.rs`): at a tip where the outline comes back on itself, the face lies all the way round. A ray's hits on such a wall are counted by this region (`boundary.rs`), not by the outline drawn as a polygon.
 - **Boolean ray cast** (`SpanTrim`): when the face lies round both tips, a ray cannot avoid one of them, so the tip it runs into counts as a crossing.
 - **Spur cleanups** (`builder_solid.rs`, `heal.rs`): both kept one seam per face and stripped the other as an out-and-back spur. They now keep one at each tip. The boolean's cleanup also accepts a rim made of several edges. That part is #3205's change, written the same way; whichever lands second drops its copy.
 - **Line against surface** (`span_index.rs`): a line that meets a surface exactly on its side, such as a closed surface's seam, could be missed, because a Newton step that went past the side by rounding was dropped. The step is now held on the side.
