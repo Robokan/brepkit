@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798852586154,
+  "lastUpdate": 1798853122644,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -17711,6 +17711,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 27065546,
             "range": "± 62105",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "9372713d95d1c55e273e33c893eb0e7c05aa21e0",
+          "message": "fix(blend): keep a cut crossing's side on its wall\n\nWhere a round's contact on a plane crosses itself past a tight tip, the\ncrossing is cut out and the stretch across it was built from nine sections,\nhowever far the contact ran along the wall there. The band's side bowed off\nthe wall between them, 4e-4 on a 30 mm slab and past a millimetre's\nthousandth on a part, where the solid was refused. Sections are now added\nuntil the side keeps to the wall.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T17:20:09-08:00",
+          "tree_id": "400728e3f02a5a78be9a891e8863150e03a6417c",
+          "url": "https://github.com/Robokan/brepkit/commit/9372713d95d1c55e273e33c893eb0e7c05aa21e0"
+        },
+        "date": 1798853121763,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1317695,
+            "range": "± 9909",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1417413,
+            "range": "± 20026",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19168,
+            "range": "± 158",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 857542,
+            "range": "± 10771",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 28248312,
+            "range": "± 213546",
             "unit": "ns/iter"
           }
         ]
