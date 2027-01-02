@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798904264704,
+  "lastUpdate": 1798906199271,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -18521,6 +18521,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 30313527,
             "range": "± 150600",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "84de18644321fa539d88de234e2edbc82d0af41b",
+          "message": "fix(io): read the sheet of a circle turned across its axis\n\nA SURFACE_OF_REVOLUTION whose circle crosses the axis off the circle's own\ncentre sweeps two sheets, one from each side of the axis. The reader swept\nthe whole circle, so a face on one sheet took in both and its solid held the\nwrong volume, or none. It now keeps the piece of the circle on the side the\nface's seam runs, as it already did for an ellipse, also where that piece\nruns across the circle's start.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-02T07:54:09-08:00",
+          "tree_id": "3514e837d2036ffc007aba575f6bea5b8fd21a19",
+          "url": "https://github.com/Robokan/brepkit/commit/84de18644321fa539d88de234e2edbc82d0af41b"
+        },
+        "date": 1798906198162,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1294618,
+            "range": "± 5035",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1366869,
+            "range": "± 100621",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19453,
+            "range": "± 522",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 802216,
+            "range": "± 11208",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 29716850,
+            "range": "± 376823",
             "unit": "ns/iter"
           }
         ]
