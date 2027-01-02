@@ -3382,8 +3382,10 @@ fn edge_beside_same_domain(
     })
 }
 
-/// Whether the closed B-spline section `raw` is proved one curve, within the
-/// linear tolerance, with a closed B-spline edge that bounds one of `faces`.
+/// Whether the closed B-spline section `raw` is proved one curve with a
+/// closed B-spline edge that bounds one of `faces`: within the linear
+/// tolerance and the edge's own, which holds how far its fit stands off the
+/// faces.
 fn runs_round_a_closed_rim(
     topo: &Topology,
     faces: [FaceId; 2],
@@ -3403,11 +3405,12 @@ fn runs_round_a_closed_rim(
                 && matches!(edge.curve(), EdgeCurve::NurbsCurve(_))
                 && topo.vertex(edge.start()).is_ok_and(|v| {
                     let at = v.point();
-                    (at - raw.p_start).length() <= tol.linear
+                    let held = tol.linear + edge.tolerance().unwrap_or(0.0);
+                    (at - raw.p_start).length() <= held
                         && crate::builder::face_splitter::curves_one_curve(
                             (&raw.curve, raw.p_start, raw.p_end),
                             (edge.curve(), at, at),
-                            tol.linear,
+                            held,
                         )
                 })
         })
