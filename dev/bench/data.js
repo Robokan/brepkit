@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798884692239,
+  "lastUpdate": 1798888265061,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -18305,6 +18305,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 19195826,
             "range": "± 169216",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "63a3be656adee65f449cd57d191077808913be4a",
+          "message": "fix(algo): give a bent wall's bands the wall's own seam\n\nA section that winds a closed B-spline wall cuts it into bands, and each\nband's seam was a straight line between its rims, off the face wherever the\nwall bends: a ball fused over the end of a swelling barrel came back valid\nwith the wrong volume. Both band builders now carry the face's own seam curve\nover. The pieces of a rim are read the way the face walks them: one whose\ncurve ends short of its vertex was read as stored, so the rim did not add up\nto a turn and the fuse fell back to a mesh.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-02T03:05:40-08:00",
+          "tree_id": "0b955ba76f6efa99640ee2909d4f1f3b726ff926",
+          "url": "https://github.com/Robokan/brepkit/commit/63a3be656adee65f449cd57d191077808913be4a"
+        },
+        "date": 1798888264184,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1321927,
+            "range": "± 14144",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1404516,
+            "range": "± 14217",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 18685,
+            "range": "± 173",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 865134,
+            "range": "± 28368",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 28803558,
+            "range": "± 112172",
             "unit": "ns/iter"
           }
         ]
