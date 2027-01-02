@@ -14176,15 +14176,18 @@ fn torus_loop_uv(sub_face: &SplitSubFace) -> Option<Vec<Point2>> {
 /// `near` from its wires, found among the candidates [`interior_point_3d`]
 /// reads across the piece's outline in `(u, v)`. The outline is read in a
 /// chart whose poles lie off the piece and as far from its wires as a spread
-/// of axes allows: through a pole, its `u` jumps. `None` for a piece of
-/// another surface, when no such chart is found or its loop is not read
-/// ([`sphere_loop_uv`]), and when no candidate passes.
+/// of axes allows: through a pole, its `u` jumps. Where no such chart is
+/// found or its loop is not read ([`sphere_loop_uv`]), as on a ball less the
+/// caps on two sides of it, whose every outline winds the axis, the point is
+/// taken from a spread over the ball. `None` for a piece of another surface,
+/// and when no candidate passes.
 pub fn ball_interior_point_clear(
     sub_face: &SplitSubFace,
     trim: &crate::classifier::SphereFaceTrim,
     near: f64,
 ) -> Option<Point3> {
     const SAMPLES: u32 = 64;
+    const CANDIDATES: u32 = 256;
     let FaceSurface::Sphere(sphere) = &sub_face.surface else {
         return None;
     };
@@ -14209,7 +14212,32 @@ pub fn ball_interior_point_clear(
             }
         }
     }
-    let axis = clear_ball_axis(center, radius, &dirs, trim)?;
+    ball_outline_point(sub_face, trim, near, &dirs).or_else(|| {
+        // Of a spread of points over the ball, the one the piece holds
+        // farthest from its wires.
+        let gap = |d: Vec3| dirs.iter().map(|w| w.dot(d)).fold(-1.0_f64, f64::max);
+        ball_spread(CANDIDATES)
+            .flat_map(|d| [d, -d])
+            .filter(|&d| trim.holds_clear(center + d * radius, near))
+            .min_by(|&a, &b| gap(a).total_cmp(&gap(b)))
+            .map(|d| center + d * radius)
+    })
+}
+
+/// The point of ball piece `sub_face` that [`ball_interior_point_clear`]
+/// reads across its outline, whose unit directions from the ball's centre
+/// are `dirs`.
+fn ball_outline_point(
+    sub_face: &SplitSubFace,
+    trim: &crate::classifier::SphereFaceTrim,
+    near: f64,
+    dirs: &[Vec3],
+) -> Option<Point3> {
+    let FaceSurface::Sphere(sphere) = &sub_face.surface else {
+        return None;
+    };
+    let (center, radius) = (sphere.center(), sphere.radius());
+    let axis = clear_ball_axis(center, radius, dirs, trim)?;
     let chart = FaceSurface::Sphere(
         brepkit_math::surfaces::SphericalSurface::with_axis(center, radius, axis).ok()?,
     );
