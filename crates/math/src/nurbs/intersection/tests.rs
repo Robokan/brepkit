@@ -3984,3 +3984,96 @@ fn section_turning_off_a_side_in_the_plane_follows_both_branches() {
         }
     }
 }
+
+/// A rod's wall crosses a rounded side, tangent to the plane the rod stands
+/// on, from one point of the side's foot to another: one section, from corner
+/// to corner, however long the side's parameter is and wherever it is seeded.
+#[test]
+fn a_section_leaving_a_tangent_foot_runs_from_corner_to_corner() {
+    for span in [1.0, 150.0] {
+        let row = |x: f64, z: f64| vec![Point3::new(x, 40.0, z), Point3::new(x, -40.0, z)];
+        let side = NurbsSurface::new(
+            2,
+            1,
+            vec![0.0, 0.0, 0.0, span, span, span],
+            vec![0.0, 0.0, 1.0, 1.0],
+            vec![row(40.0, 0.0), row(60.0, 0.0), row(60.0, 20.0)],
+            vec![vec![1.0; 2]; 3],
+        )
+        .unwrap();
+        let rod = crate::surfaces::CylindricalSurface::new(
+            Point3::new(35.0, 0.0, 0.0),
+            Vec3::new(0.0, 0.0, 1.0),
+            15.0,
+        )
+        .unwrap()
+        .to_nurbs(0.0, 12.0)
+        .unwrap();
+        for (a, b) in [(&rod, &side), (&side, &rod)] {
+            let found = intersect_nurbs_nurbs(a, b, 32, 0.01).unwrap();
+            assert_eq!(found.len(), 1, "span {span}");
+            let points = &found[0].points;
+            let mut ends = [points[0].point, points[points.len() - 1].point];
+            ends.sort_by(|p, q| p.y().total_cmp(&q.y()));
+            let y = 200.0_f64.sqrt();
+            for (got, y) in ends.iter().zip([-y, y]) {
+                let off = (*got - Point3::new(40.0, y, 0.0)).length();
+                assert!(off < 1e-6, "span {span}: {got:?} is {off:e} off the foot");
+            }
+            let top = points.iter().map(|p| p.point.z()).fold(0.0, f64::max);
+            let t = 1.0 - 0.5_f64.sqrt();
+            assert!((top - 20.0 * t * t).abs() < 1e-3, "span {span}: {top}");
+        }
+    }
+}
+
+/// A rod's wall against a long side whose two parameters both run over its
+/// lengths, tangent at its foot to the plane the rod ends on. Every seed lies
+/// on the foot, and the margin a march keeps from the side's edge is many
+/// times its first step: a march that stays there leaves two stubs.
+#[test]
+fn a_section_seeded_on_a_long_sides_tangent_foot_is_whole() {
+    let row = |x: f64, z: f64| vec![Point3::new(x, 78.5, z), Point3::new(x, -78.5, z)];
+    let side = NurbsSurface::new(
+        2,
+        1,
+        vec![0.0, 0.0, 0.0, 157.0, 157.0, 157.0],
+        vec![0.0, 0.0, 157.0, 157.0],
+        vec![row(0.0, 0.0), row(16.0, 0.0), row(16.0, 16.0)],
+        vec![vec![1.0; 2]; 3],
+    )
+    .unwrap();
+    let r = 49.0_f64;
+    for (past, along) in [(3.0, 0.0), (8.0, 30.0), (11.7, -20.0)] {
+        for (foot, axis) in [(0.0, 1.0), (26.0, -1.0)] {
+            let rod = crate::surfaces::CylindricalSurface::new(
+                Point3::new(past - r, along, foot),
+                Vec3::new(0.0, 0.0, axis),
+                r,
+            )
+            .unwrap()
+            .to_nurbs(0.0, 26.0)
+            .unwrap();
+            let half = (r * r - (r - past).powi(2)).sqrt();
+            // x = 16 t (2 - t) and z = 16 t^2 along the side's profile.
+            let t = 1.0 - (1.0 - past / 16.0).sqrt();
+            for (a, b) in [(&rod, &side), (&side, &rod)] {
+                let found = intersect_nurbs_nurbs(a, b, 32, 0.01).unwrap();
+                assert_eq!(found.len(), 1, "{past} past the foot");
+                let points = &found[0].points;
+                let mut ends = [points[0].point, points[points.len() - 1].point];
+                ends.sort_by(|p, q| p.y().total_cmp(&q.y()));
+                for (got, y) in ends.iter().zip([along - half, along + half]) {
+                    let off = (*got - Point3::new(0.0, y, 0.0)).length();
+                    assert!(off < 1e-5, "{past} past the foot: {got:?} is {off:e} off");
+                }
+                let curve = &found[0].curve;
+                let (d0, d1) = curve.domain();
+                let top = (0..=2000)
+                    .map(|k| curve.evaluate(d0 + (d1 - d0) * f64::from(k) / 2000.0).z())
+                    .fold(0.0, f64::max);
+                assert!((top - 16.0 * t * t).abs() < 1e-3, "{past} past: {top}");
+            }
+        }
+    }
+}

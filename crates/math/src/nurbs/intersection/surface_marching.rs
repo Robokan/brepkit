@@ -671,6 +671,7 @@ fn march_direction(
     let max_evals = max_steps * 3;
     let mut turning_points_count = 0_usize;
     let mut closed_loop = false;
+    let mut left_edge = false;
 
     for step in 0..max_steps {
         if step % STEPS_PER_DOUBLING == STEPS_PER_DOUBLING - 1 {
@@ -868,6 +869,21 @@ fn march_direction(
             current = refined;
         } else if accepted_h > h_min && !in_clamp_band(&y, s1, s2) {
             h = (accepted_h * 0.5).max(h_min);
+        } else if let Some(run) = prev_tangent
+            .filter(|_| points.is_empty() && !left_edge)
+            .map(|heading| leave_edge(s1, s2, &y, &y4, (heading, sign), tolerance))
+            .filter(|run| !run.is_empty())
+        {
+            // The step fell inside the clamp margin and was thrown across it,
+            // off the curve: walk off the edge, then march on from there.
+            left_edge = true;
+            for next in run {
+                let along = next.point - current.point;
+                prev_tangent = along.normalize().ok();
+                current = next;
+                points.push(next);
+            }
+            h = step_size;
         } else {
             break;
         }
@@ -917,6 +933,107 @@ fn finish_chain(
         points.extend(run_out_along_edge(s1, s2, &last, heading, tolerance));
     }
     points
+}
+
+/// The start of a march from a seed on a domain edge, out past the clamp
+/// margin beside it.
+///
+/// A step shorter than the margin is clamped across it, far from the curve,
+/// and Newton need not find the way back: the margin is a share of the
+/// domain's span, and the step is not. The parameter leaving its edge, going
+/// from `from` to `to`, is set at twice the margin and then twice as far in
+/// each time, the rest solved at each, until all are out of their margins: a
+/// curve that starts along another edge, as where one surface is tangent to
+/// the plane the other ends in, stays beside it for longer. The parameter
+/// that is soonest out of its margin is tried first. None where a solve
+/// fails, or lands off the way the curve was going, or where the curve sets
+/// out toward an edge it is beside: it meets that edge first, within the
+/// margin, and the march ends there.
+///
+/// `heading` is the curve's way on in space, and the sign of the tangent that
+/// runs that way.
+fn leave_edge(
+    s1: &NurbsSurface,
+    s2: &NurbsSurface,
+    from: &[f64; 4],
+    to: &[f64; 4],
+    (heading, sign): (Vec3, f64),
+    tolerance: f64,
+) -> Vec<IntersectionPoint> {
+    /// Out to a quarter of the domain: farther in, the curve is not beside
+    /// the edge any more.
+    const DOUBLINGS: i32 = 8;
+    /// How many times as far as the last step foretells a step may go. Where
+    /// the other surface is tangent at the edge the curve gathers speed.
+    const FASTER: f64 = 4.0;
+    let domains = [s1.domain_u(), s1.domain_v(), s2.domain_u(), s2.domain_v()];
+    let periodic = [
+        s1.is_periodic_u(),
+        s1.is_periodic_v(),
+        s2.is_periodic_u(),
+        s2.is_periodic_v(),
+    ];
+    let Some(rates) = ssi_tangent_params(s1, s2, from[0], from[1], from[2], from[3], sign) else {
+        return Vec::new();
+    };
+    let meets_an_edge = (0..4).filter(|&i| !periodic[i]).any(|i| {
+        let (min, max) = domains[i];
+        let margin = NONPERIODIC_CLAMP_MARGIN * (max - min);
+        (from[i] < min + margin && rates[i] < 0.0) || (from[i] > max - margin && rates[i] > 0.0)
+    });
+    if meets_an_edge {
+        return Vec::new();
+    }
+    let seed = s1.evaluate(from[0], from[1]);
+    let first = (s1.evaluate(to[0], to[1]) - seed).length();
+    let run = |i: usize, edge: f64, inward: f64| -> Option<Vec<IntersectionPoint>> {
+        let (min, max) = domains[i];
+        let margin = NONPERIODIC_CLAMP_MARGIN * (max - min);
+        let (mut state, mut at, mut heading) = (*from, seed, heading);
+        let mut pace = first / (to[i] - from[i]).abs();
+        let mut out = Vec::new();
+        for k in 1..=DOUBLINGS {
+            let value = (inward * margin).madd(2.0_f64.powi(k), edge);
+            let moved = (value - state[i]).abs();
+            let next = solve_pinned(s1, s2, state, &[(i, value)], domains, periodic, tolerance)?;
+            let step = next.point - at;
+            let length = step.length();
+            if length > FASTER * pace * moved
+                || step.dot(heading) <= 0.5 * length * heading.length()
+            {
+                return None;
+            }
+            pace = length / moved;
+            state = [next.param1.0, next.param1.1, next.param2.0, next.param2.1];
+            (at, heading) = (next.point, step);
+            out.push(next);
+            if !at_boundary(&state, s1, s2) {
+                return Some(out);
+            }
+        }
+        None
+    };
+    let mut leaving: Vec<(f64, usize, f64, f64)> = (0..4)
+        .filter(|&i| !periodic[i])
+        .filter_map(|i| {
+            let (min, max) = domains[i];
+            let margin = NONPERIODIC_CLAMP_MARGIN * (max - min);
+            let moved = to[i] - from[i];
+            let share = moved.abs() / margin;
+            if from[i] < min + margin && moved > 0.0 {
+                Some((share, i, min, 1.0))
+            } else if from[i] > max - margin && moved < 0.0 {
+                Some((share, i, max, -1.0))
+            } else {
+                None
+            }
+        })
+        .collect();
+    leaving.sort_by(|a, b| b.0.total_cmp(&a.0));
+    leaving
+        .into_iter()
+        .find_map(|(_, i, edge, inward)| run(i, edge, inward))
+        .unwrap_or_default()
 }
 
 /// Carry a chain that stalled beside a domain edge on along it, to the edge
@@ -1003,28 +1120,42 @@ fn refine_onto_boundary(
         s2.is_periodic_u(),
         s2.is_periodic_v(),
     ];
+    let edges_beside = |state: [f64; 4]| -> Vec<(usize, f64)> {
+        (0..4)
+            .filter(|&i| !periodic[i])
+            .filter_map(|i| {
+                let (min, max) = domains[i];
+                // 1.5x the clamp margin: covers a stalled endpoint sitting
+                // exactly at the margin plus Newton wobble, without reaching
+                // genuinely interior endpoints.
+                let band = 1.5 * NONPERIODIC_CLAMP_MARGIN * (max - min);
+                if state[i] <= min + band {
+                    Some((i, min))
+                } else if state[i] >= max - band {
+                    Some((i, max))
+                } else {
+                    None
+                }
+            })
+            .collect()
+    };
     let start = [last.param1.0, last.param1.1, last.param2.0, last.param2.1];
-    let mut edges: Vec<(usize, f64)> = Vec::new();
-    for i in 0..4 {
-        if periodic[i] {
-            continue;
-        }
-        let (min, max) = domains[i];
-        // 1.5x the clamp margin: covers a stalled endpoint sitting exactly at
-        // the margin plus Newton wobble, without reaching genuinely interior
-        // endpoints.
-        let band = 1.5 * NONPERIODIC_CLAMP_MARGIN * (max - min);
-        if start[i] <= min + band {
-            edges.push((i, min));
-        } else if start[i] >= max - band {
-            edges.push((i, max));
-        }
-    }
+    let edges = edges_beside(start);
     if edges.is_empty() {
         return None;
     }
-    let solve =
-        |pins: &[(usize, f64)]| solve_pinned(s1, s2, start, pins, domains, periodic, tolerance);
+    // Pinned on one edge where the surfaces are tangent, Newton stops as soon
+    // as they are within the tolerance, a root of it short of another edge
+    // the curve ends on too: where that corner fits as well, it is the end.
+    let solve = |pins: &[(usize, f64)]| {
+        let end = solve_pinned(s1, s2, start, pins, domains, periodic, tolerance)?;
+        let state = [end.param1.0, end.param1.1, end.param2.0, end.param2.1];
+        let beside = edges_beside(state);
+        let corner = (beside.len() > pins.len())
+            .then(|| solve_pinned(s1, s2, state, &beside, domains, periodic, tolerance))
+            .flatten();
+        Some(corner.unwrap_or(end))
+    };
     if let Some(end) = solve(&edges) {
         return Some(end);
     }
