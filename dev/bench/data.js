@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798857997802,
+  "lastUpdate": 1798860884093,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -17873,6 +17873,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 23597053,
             "range": "± 24609",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "d0100c8b27dd60e149c391d42fcf9772ad99a00a",
+          "message": "fix(algo): keep a cone slice's face that a ruling only touches at the tip\n\nA plane through a cone's tip meets the cone in two rulings. One that runs\nround the cone past a thin slice of it meets the slice at the tip alone,\nand the face splitter took its end on the outline as a cut and lost the\nface. An end on the outline now counts only where the section's other end\nis carried on as well.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T19:29:53-08:00",
+          "tree_id": "1bf9ba587a8e781ca0f307c010c16657ba7e5c10",
+          "url": "https://github.com/Robokan/brepkit/commit/d0100c8b27dd60e149c391d42fcf9772ad99a00a"
+        },
+        "date": 1798860883173,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1297508,
+            "range": "± 7104",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1365415,
+            "range": "± 5019",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19668,
+            "range": "± 47",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 799797,
+            "range": "± 3573",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 29698594,
+            "range": "± 77408",
             "unit": "ns/iter"
           }
         ]
