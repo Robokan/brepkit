@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798860884093,
+  "lastUpdate": 1798865486540,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -17927,6 +17927,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 29698594,
             "range": "± 77408",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "ea68c25dfa35aef72e5c1df481e433e59d05e8c5",
+          "message": "fix(algo): read spline sides on their curves, not their chords\n\nWhere two faces lie on one plane, a B-spline side of one is clipped to the\nother by its chords, and a run with no known crossing at both ends was kept\nwhen its chord's middle lay inside. A side that leaves the other face's round\nrim near its tangent passes outside it while its first chord cuts across, so\nthe face was divided along a chord no other face shares: extra faces, or a\nfall back to a mesh. The run is now dropped where the curve itself is outside.\n\nTwo edges that leave one vertex close together have sample chords that cross\nwhere the curves do not. The edge-edge search kept such a place as a crossing\nand split both edges there. It now drops a place where the curves keep apart\nby more than any edge's tolerance.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T20:46:56-08:00",
+          "tree_id": "0f49f6fe442eb1e314aba349bbf5368813a5778b",
+          "url": "https://github.com/Robokan/brepkit/commit/ea68c25dfa35aef72e5c1df481e433e59d05e8c5"
+        },
+        "date": 1798865485445,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1044919,
+            "range": "± 12865",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1092775,
+            "range": "± 21425",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16135,
+            "range": "± 207",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 677105,
+            "range": "± 5946",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 23390124,
+            "range": "± 72597",
             "unit": "ns/iter"
           }
         ]
