@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798868498137,
+  "lastUpdate": 1798871909659,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -18035,6 +18035,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 21592256,
             "range": "± 39185",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "d6f7695cbd70164443432e8722e6b46b6c270fa9",
+          "message": "fix(algo): read a spline wall's closing point on the face's own side\n\nA B-spline wall that closes on itself holds its closing point at both ends\nof its parameter, and a projection gives one of them. A face on the last\nstretch of such a wall had its corners there read at the first parameter,\nso its outline ran back across the whole chart. Sections on the face then\nsplit nothing, and one on another stretch of the wall lay inside the\noutline: dropped as a dangling line, it left the face turned round against\nits neighbours. Such corners are now read on the part of the wall the face\nlies on. A rim run against its curve from that point also took its split\npoints from the curve's other part; it now takes its own.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T22:34:08-08:00",
+          "tree_id": "94e55bd67803ba09ab6b32eb9d701560fccdd69b",
+          "url": "https://github.com/Robokan/brepkit/commit/d6f7695cbd70164443432e8722e6b46b6c270fa9"
+        },
+        "date": 1798871908452,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1094529,
+            "range": "± 16749",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1168429,
+            "range": "± 43725",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 17389,
+            "range": "± 238",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 647276,
+            "range": "± 8040",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 24251600,
+            "range": "± 550241",
             "unit": "ns/iter"
           }
         ]
