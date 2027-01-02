@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798883047439,
+  "lastUpdate": 1798884692239,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -18251,6 +18251,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 21701193,
             "range": "± 93570",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "75d4dfd3bb63e22109a84f57d7191b3ecd6decc5",
+          "message": "fix(algo): join two halves of a closed spline wall along its rim\n\nTwo pieces of one closed B-spline wall, cut across and fused back, meet on a\nrim whose stored fit can stand a few millionths off the wall. No distance was\never proved for an edge on a closed surface, so the rim never matched the\nsection traced along it, and the fuse fell back to a mesh. The distance is now\nread on two copies of the surface laid end to end. Two closed curves are\nmatched the way round that keeps them together, an edge of a face on the same\nsurface makes no crossings with it, and a section round a face's own closed\nrim is kept whole rather than clipped where rounding puts it outside.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-02T02:07:30-08:00",
+          "tree_id": "f41e9b5e5a1f9aad807adb0ab0991452df4e18a5",
+          "url": "https://github.com/Robokan/brepkit/commit/75d4dfd3bb63e22109a84f57d7191b3ecd6decc5"
+        },
+        "date": 1798884690979,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 808447,
+            "range": "± 7369",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 874451,
+            "range": "± 98290",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 12625,
+            "range": "± 159",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 538744,
+            "range": "± 12205",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 19195826,
+            "range": "± 169216",
             "unit": "ns/iter"
           }
         ]
