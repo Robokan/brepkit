@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798906199271,
+  "lastUpdate": 1798911159708,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -18575,6 +18575,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 29716850,
             "range": "± 376823",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "cc1e83311aaf0213a7daaebd889f58661378c830",
+          "message": "docs(buzzcad): record the tangent-foot march and the open PRs\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-02T08:58:03-08:00",
+          "tree_id": "b99c31876d7dea9cad7c88ea122717bc71394560",
+          "url": "https://github.com/Robokan/brepkit/commit/cc1e83311aaf0213a7daaebd889f58661378c830"
+        },
+        "date": 1798911158429,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1309894,
+            "range": "± 20519",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1382886,
+            "range": "± 6371",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19807,
+            "range": "± 120",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 811987,
+            "range": "± 4812",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 30561516,
+            "range": "± 903153",
             "unit": "ns/iter"
           }
         ]
