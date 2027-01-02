@@ -132,25 +132,32 @@ pub(super) fn revolution(
     Ok((FaceSurface::Nurbs(spline(profile, axis)?), false))
 }
 
-/// A spline profile that crosses the axis twice (a closed curve round it,
-/// an ellipse turned about one of its own axes) sweeps its surface twice,
-/// once from each side of the axis, with opposite normals: each point of
-/// the surface lies on both sheets, and the face's boundary can be read
-/// on either. The face lies on one: the side its edges along the profile
-/// run on. Returns the profile's piece between its two crossings on that
-/// side, which keeps the profile's own parameters; `None` where the profile
-/// does not cross the axis twice, the face has no edge along it, or the
-/// piece runs across the ends of the profile's domain.
+/// A profile that crosses the axis twice (a closed curve round it, an
+/// ellipse turned about one of its own axes, a circle turned about a line
+/// off its centre) sweeps a surface of two sheets, one from each side of the
+/// axis, with opposite normals: about one of its own axes an ellipse sweeps
+/// the same points twice, so the face's boundary can be read on either. The
+/// face lies on one: the side its edges along the profile run on. Returns
+/// the profile's piece between its two crossings on that side, its
+/// parameters the profile's own (running on past its end where the piece
+/// runs across its start); `None` where the profile does not cross the axis
+/// twice or the face has no edge along it.
 fn one_sheet(
     profile: &Profile,
     axis: Axis,
     boundary: &Boundary,
 ) -> Result<Option<NurbsCurve>, MathError> {
-    use brepkit_math::nurbs::knot_ops::curve_split;
+    use brepkit_math::nurbs::knot_ops::{closed_curve_span, curve_split};
     const SAMPLES: usize = 256;
 
-    let Profile::Spline(curve) = profile else {
-        return Ok(None);
+    let whole;
+    let curve = match profile {
+        Profile::Spline(curve) => curve,
+        Profile::Circle(c) => {
+            whole = circle_profile(c)?;
+            &whole
+        }
+        Profile::Line { .. } => return Ok(None),
     };
     let (d0, d1) = curve.domain();
     let ts: Vec<f64> = (0..=SAMPLES)
@@ -168,12 +175,32 @@ fn one_sheet(
     };
     let scale = far.length();
     let side = |p: Point3| axis.foot(p).1.dot(radial);
-    // The side the face's edges along the profile run on.
+    // The side the face's edges along the profile run on. An edge from one
+    // crossing to the other shows its side only between its ends.
     let near = tolerance(scale);
+    let between = |a: Point3, b: Point3| {
+        let at = |p: Point3| {
+            let far = |t: f64| (curve.evaluate(t) - p).length();
+            ts.iter()
+                .copied()
+                .min_by(|&s, &t| far(s).total_cmp(&far(t)))
+        };
+        let (a, mut b) = (at(a)?, at(b)?);
+        if b < a {
+            b += d1 - d0;
+        }
+        let middle = 0.5 * (a + b);
+        Some(curve.evaluate(if middle > d1 {
+            middle - (d1 - d0)
+        } else {
+            middle
+        }))
+    };
     let Some(face_side) = boundary
         .on_profile
         .iter()
-        .flat_map(|&(a, b)| [a, b, a + (b - a) * 0.5])
+        .flat_map(|&(a, b)| [Some(a), Some(b), between(a, b)])
+        .flatten()
         .map(side)
         .find(|s| s.abs() > near)
         .map(|s| s > 0.0)
@@ -249,7 +276,12 @@ fn one_sheet(
         ([a, b], false) => {
             let middle = side(curve.evaluate(0.5 * (a + b)));
             if (middle > 0.0) != face_side {
-                return Ok(None);
+                let closed = (curve.evaluate(d1) - curve.evaluate(d0)).length() <= near;
+                return if closed {
+                    closed_curve_span(curve, *b, *a).map(Some)
+                } else {
+                    Ok(None)
+                };
             }
             (*a, *b)
         }
@@ -405,23 +437,27 @@ pub(super) fn ellipse_profile(e: &Ellipse3D) -> Result<NurbsCurve, MathError> {
     NurbsCurve::new(2, CIRCLE_KNOTS.to_vec(), points, circle_weights(1.0))
 }
 
+/// A circle as a rational B-spline, from its parameter origin round the way
+/// it runs.
+fn circle_profile(c: &Circle3D) -> Result<NurbsCurve, MathError> {
+    let around = Axis {
+        origin: c.center(),
+        direction: c.normal(),
+    };
+    NurbsCurve::new(
+        2,
+        CIRCLE_KNOTS.to_vec(),
+        circle_row(c.evaluate(0.0), around),
+        circle_weights(1.0),
+    )
+}
+
 /// The B-spline surface the profile sweeps: round the axis in `u`, along the
 /// profile in `v`.
 fn spline(profile: &Profile, axis: Axis) -> Result<NurbsSurface, MathError> {
     let curve = match profile {
         Profile::Spline(n) => n.clone(),
-        Profile::Circle(c) => {
-            let around = Axis {
-                origin: c.center(),
-                direction: c.normal(),
-            };
-            NurbsCurve::new(
-                2,
-                CIRCLE_KNOTS.to_vec(),
-                circle_row(c.evaluate(0.0), around),
-                circle_weights(1.0),
-            )?
-        }
+        Profile::Circle(c) => circle_profile(c)?,
         // A line that misses the axis sweeps a hyperboloid, which has no
         // finite span to fit until a face bounds it.
         Profile::Line { .. } => return Err(MathError::ZeroVector),

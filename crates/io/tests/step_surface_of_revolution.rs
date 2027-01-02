@@ -339,6 +339,86 @@ fn a_seam_on_its_own_copy_of_the_profile_says_the_dome_s_side() {
     }
 }
 
+/// A dome on a flat floor, its wall swept about the Z axis by a circle of
+/// radius 5 centred `out` beyond the axis as seen from the seam (less than
+/// 0: short of it), so the circle crosses the axis off its own centre. The
+/// seam runs up the circle from the floor to the pole, on the `+X` side or
+/// the `-X` side. With `whole`, there is no floor: the seam runs from the
+/// lower pole to the upper one and is the wall's whole boundary.
+fn off_centre_dome_step(out: f64, plus_x: bool, about_plus_y: bool, whole: bool) -> String {
+    let x = if plus_x { 1.0 } else { -1.0 };
+    let y = if about_plus_y { 1.0 } else { -1.0 };
+    let pole_height = (25.0 - out * out).sqrt();
+    let mut s = StepText::new();
+    let profile = s.circle([x * out, 0.0, 0.0], [0.0, y, 0.0], [1.0, 0.0, 0.0], 5.0);
+    let (origin, up) = (s.point([0.0; 3]), s.direction([0.0, 0.0, 1.0]));
+    let axis = s.add(format!("AXIS1_PLACEMENT('',#{origin},#{up})"));
+    let surface = s.add(format!("SURFACE_OF_REVOLUTION('',#{profile},#{axis})"));
+    // About -Y the circle turns up on the +X side and down on the other.
+    let turns_up = about_plus_y != plus_x;
+    let pole = s.vertex([0.0, 0.0, pole_height]);
+    let foot = if whole {
+        s.vertex([0.0, 0.0, -pole_height])
+    } else {
+        s.vertex([x * (5.0 + out), 0.0, 0.0])
+    };
+    let seam = s.add(format!(
+        "EDGE_CURVE('',#{foot},#{pole},#{profile},{})",
+        if turns_up { ".T." } else { ".F." }
+    ));
+    let mut faces = Vec::new();
+    let mut sides = vec![(seam, true), (seam, false)];
+    if !whole {
+        let rim_circle = s.circle([0.0; 3], [0.0, 0.0, 1.0], [x, 0.0, 0.0], 5.0 + out);
+        let rim = s.edge(foot, foot, rim_circle);
+        sides.insert(0, (rim, true));
+        let floor_loop = s.edge_loop(&[(rim, false)]);
+        let floor_plane = s.plane([0.0; 3], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0]);
+        faces.push(s.face(&[floor_loop], floor_plane, false));
+    }
+    let wall_loop = s.edge_loop(&sides);
+    // The turn crossed with the circle points out of the dome where the
+    // circle turns up it.
+    faces.push(s.face(&[wall_loop], surface, turns_up));
+    let solid = s.solid(&faces);
+    s.representation("ADVANCED_BREP_SHAPE_REPRESENTATION", &[solid]);
+    s.finish()
+}
+
+/// A circle turned about a line off its centre sweeps two sheets, the outer
+/// one dimpled at its poles and the inner one pointed there. A face lies on
+/// one of them: the side of the axis its seam runs on. The whole circle was
+/// swept, and the face took in both.
+#[test]
+fn a_circle_across_the_axis_off_its_centre_sweeps_the_sheet_its_face_is_on() {
+    for out in [0.3, 2.0, -0.3, -2.0] {
+        // Discs of radius `sqrt(25 - z^2) + out` stacked up to the pole, and
+        // the ring the outer sheet raises round its dimple, above the pole.
+        let h = f64::sqrt(25.0 - out * out);
+        let under_arc = 0.5 * (h * out.abs() + 25.0 * (h / 5.0).asin());
+        let discs = PI * (25.0 * h - h * h * h / 3.0 + 2.0 * out * under_arc + out * out * h);
+        let ring = 4.0 * PI * out.max(0.0) * (25.0 * PI / 4.0 - under_arc);
+        let dome = discs + ring;
+        for plus_x in [true, false] {
+            for about_plus_y in [true, false] {
+                for whole in [false, true] {
+                    let label = format!(
+                        "centre {out} out, seam on +x {plus_x}, about +y {about_plus_y}, \
+                         whole {whole}"
+                    );
+                    assert_solid(
+                        &off_centre_dome_step(out, plus_x, about_plus_y, whole),
+                        "nurbs",
+                        if whole { 2.0 * dome } else { dome },
+                        &label,
+                        true,
+                    );
+                }
+            }
+        }
+    }
+}
+
 #[test]
 fn a_circle_off_the_axis_sweeps_a_torus() {
     let step = export(|t| make_torus(t, 10.0, 3.0, 32).unwrap());
