@@ -1,5 +1,55 @@
 # Changelog
 
+## [4.14.1](https://github.com/andymai/brepkit/compare/v4.14.0...v4.14.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **algo,operations:** read a spline wall closed to a tip at both ends ([#3210](https://github.com/andymai/brepkit/issues/3210)) ([633fdca](https://github.com/andymai/brepkit/commit/633fdca861d376efee4fc692473be198c629ed4a))
+* **algo,operations:** round a rim over a lug on its wall ([#3207](https://github.com/andymai/brepkit/issues/3207)) ([3cf5807](https://github.com/andymai/brepkit/commit/3cf5807402a9db7210a6e48a93c7594ca725a9f4))
+* **algo:** read spline sides on their curves, not their chords ([#3213](https://github.com/andymai/brepkit/issues/3213)) ([4a13621](https://github.com/andymai/brepkit/commit/4a13621bd70badf5690e14597682d8e8772ee3e8))
+* **blend:** rest the second round of a tapering strip on the first ([#3206](https://github.com/andymai/brepkit/issues/3206)) ([ee06ba5](https://github.com/andymai/brepkit/commit/ee06ba5ec44e195f3d7fd59dcc9441adfb56043a))
+* **check:** integrate a cone face exactly through its apex ([#3214](https://github.com/andymai/brepkit/issues/3214)) ([b9dd45b](https://github.com/andymai/brepkit/commit/b9dd45bab7e4b8d7d31f90597a4a2ad9ed18cb2a))
+* **math:** keep the nearest-point search off a loop's far side ([#3222](https://github.com/andymai/brepkit/issues/3222)) ([44447e8](https://github.com/andymai/brepkit/commit/44447e895dc520b91745f461fedf39fb5b03fd48))
+* **operations:** run a round on past a step narrower than it ([#3203](https://github.com/andymai/brepkit/issues/3203)) ([0497d3f](https://github.com/andymai/brepkit/commit/0497d3f45ecfa439f1f4b84bed32b15c4331509d))
+* **wasm:** give a point on a plane its own u and v in any direction ([#3215](https://github.com/andymai/brepkit/issues/3215)) ([4061dc9](https://github.com/andymai/brepkit/commit/4061dc94a23657a66ee9251c176d5e3582cdcaf7))
+
+## [4.14.0](https://github.com/andymai/brepkit/compare/v4.13.10...v4.14.0) (2027-01-02)
+
+
+### Features
+
+* **fillet:** round edges past corners tighter than the radius ([#3200](https://github.com/andymai/brepkit/issues/3200)) ([8a45de1](https://github.com/andymai/brepkit/commit/8a45de1b6ff400c5395f049290cdc93fb450a006))
+
+
+### Bug Fixes
+
+* **algo:** link a section that starts inside a split rim ([#3216](https://github.com/andymai/brepkit/issues/3216)) ([24fe18c](https://github.com/andymai/brepkit/commit/24fe18c1d6d6f2305a56fef5ed953b0759d71ae9))
+
+## [4.13.10](https://github.com/andymai/brepkit/compare/v4.13.9...v4.13.10) (2027-01-02)
+
+
+### Bug Fixes
+
+* **blend:** join rounds at a corner where one's contact is straight ([#3197](https://github.com/andymai/brepkit/issues/3197)) ([33596ab](https://github.com/andymai/brepkit/commit/33596abb4cc04224febbb9cd0e5661d768ba2944))
+* **blend:** read a narrow face's straight spline ends as straight ([#3204](https://github.com/andymai/brepkit/issues/3204)) ([2f2dce4](https://github.com/andymai/brepkit/commit/2f2dce48beb9505ebc9113509bc2cc380df2667b))
+
+## [4.13.9](https://github.com/andymai/brepkit/compare/v4.13.8...v4.13.9) (2027-01-02)
+
+
+### Bug Fixes
+
+* **algo:** cut a flush hole whose outline is one closed B-spline ([#3209](https://github.com/andymai/brepkit/issues/3209)) ([a8548cb](https://github.com/andymai/brepkit/commit/a8548cba30fec0d0d74baa9b7e7da15919243fd1))
+
+## [4.13.8](https://github.com/andymai/brepkit/compare/v4.13.7...v4.13.8) (2027-01-02)
+
+
+### Bug Fixes
+
+* **algo:** keep the seam of a dome whose rim is several edges ([#3205](https://github.com/andymai/brepkit/issues/3205)) ([db6ab95](https://github.com/andymai/brepkit/commit/db6ab951000ea7cddfd20c701f276691263b4df2))
+* **heal:** add no seam to a cone slice with its corner at the apex ([#3208](https://github.com/andymai/brepkit/issues/3208)) ([7114fcf](https://github.com/andymai/brepkit/commit/7114fcfef4b1ae51fd038a33acbd7de880c28db4))
+* **heal:** join coplanar faces when one is stored facing away ([#3199](https://github.com/andymai/brepkit/issues/3199)) ([16c7ced](https://github.com/andymai/brepkit/commit/16c7cedce899075eef279306b986aafd9b656864))
+
 ## [4.13.7](https://github.com/andymai/brepkit/compare/v4.13.6...v4.13.7) (2027-01-01)
 
 

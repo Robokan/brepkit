@@ -194,6 +194,22 @@ pub fn fillet_v2(
             Err(e) => log::debug!("fillet with edges redrawn on their faces: {e}"),
         }
     }
+    // Rounds past a corner that bends tighter than their radius, cut off at a
+    // crease there.
+    if !result.as_ref().is_ok_and(|result| result.failed.is_empty()) {
+        match crate::fillet_tight_corner::fillet_past_tight_corners(topo, solid, edges, radius) {
+            Ok(Some(rounded)) => {
+                result = Ok(BlendResult {
+                    solid: rounded,
+                    succeeded: edges.to_vec(),
+                    failed: Vec::new(),
+                    is_partial: false,
+                });
+            }
+            Ok(None) => {}
+            Err(e) => log::debug!("fillet past tight corners: {e}"),
+        }
+    }
     name_smooth_edges(topo, solid, edges, result?)
 }
 
@@ -315,6 +331,22 @@ fn fillet_some_way(
         Ok(None) => {}
         Err(e) => log::debug!("fillet between rounds: {e}"),
     }
+    // An edge that ends at a step narrower than the round: the walk ends the
+    // round there, a wall across it left standing, so it is not asked.
+    if let &[edge] = edges {
+        match crate::fillet_past_step::fillet_past_step(topo, solid, edge, radius) {
+            Ok(Some(rounded)) => {
+                return Ok(BlendResult {
+                    solid: rounded,
+                    succeeded: edges.to_vec(),
+                    failed: Vec::new(),
+                    is_partial: false,
+                });
+            }
+            Ok(None) => {}
+            Err(e) => log::debug!("fillet past a step: {e}"),
+        }
+    }
     let direct = fillet_directly(topo, solid, edges, radius);
     if direct.as_ref().is_ok_and(|result| result.failed.is_empty()) {
         return direct;
@@ -370,6 +402,20 @@ fn fillet_some_way(
         }
         Ok(None) => {}
         Err(e) => log::debug!("fillet over mouths: {e}"),
+    }
+    // A lug on a wall beside the edges, standing over the rounds: taken off,
+    // the edges rounded, and the lug fused back, carried on inward.
+    match crate::fillet_over_lug::fillet_over_lugs(topo, solid, edges, radius) {
+        Ok(Some(rounded)) => {
+            return Ok(BlendResult {
+                solid: rounded,
+                succeeded: edges.to_vec(),
+                failed: Vec::new(),
+                is_partial: false,
+            });
+        }
+        Ok(None) => {}
+        Err(e) => log::debug!("fillet over lugs: {e}"),
     }
     // A recess whose mouth reaches under the rounds: filled, the edges
     // rounded, and the recess cut out again.
