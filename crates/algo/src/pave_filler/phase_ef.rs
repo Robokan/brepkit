@@ -12,6 +12,7 @@ use crate::builder::plane_frame::PlaneFrame;
 use crate::ds::{GfaArena, Interference, Pave};
 use crate::error::AlgoError;
 use brepkit_math::aabb::Aabb3;
+use brepkit_math::nurbs::surface::NurbsSurface;
 use brepkit_math::tolerance::Tolerance;
 use brepkit_math::vec::{Point2, Point3, Vec3};
 use brepkit_topology::Topology;
@@ -2225,10 +2226,14 @@ fn tangent_contact(
     best.map(|(_, t, p)| (t, p))
 }
 
-/// Whether `eid`, a B-spline edge read from a file and standing off its own
-/// faces by more than the tolerance (its recorded gap, at most 1e-2), bounds a
-/// cylinder face whose cylinder is `surface` to within that gap: the edge lies
-/// on `surface`, and its sampled crossings with it are its fit error.
+/// Whether `eid`, a B-spline edge, bounds a face on `surface` too, so that it
+/// lies on `surface` and its sampled crossings with it are its fit error:
+///
+/// - a face on the very same B-spline surface, as the rim a wall was cut in
+///   two along bounds both pieces;
+/// - for an edge read from a file, standing off its own faces by more than
+///   the tolerance (its recorded gap, at most 1e-2), a cylinder face whose
+///   cylinder is `surface` to within that gap.
 fn lies_on_a_wall_like(
     topo: &Topology,
     eid: EdgeId,
@@ -2236,6 +2241,13 @@ fn lies_on_a_wall_like(
     surface: &FaceSurface,
     tol: Tolerance,
 ) -> bool {
+    if let (EdgeCurve::NurbsCurve(_), FaceSurface::Nurbs(wall)) = (curve, surface) {
+        return topo.faces_of_edge(eid).into_iter().any(|f| {
+            topo.face(f).is_ok_and(
+                |face| matches!(face.surface(), FaceSurface::Nurbs(own) if same_sheet(own, wall, tol)),
+            )
+        });
+    }
     let (EdgeCurve::NurbsCurve(_), FaceSurface::Cylinder(c)) = (curve, surface) else {
         return false;
     };
@@ -2266,6 +2278,32 @@ fn lies_on_a_wall_like(
             && a.cross(b).length() <= tol.angular.max(1e-9)
             && across.length() <= gap
     })
+}
+
+/// Whether two B-spline surfaces are one: the same degrees, knots and
+/// weights, and control points within the tolerance of each other, as two
+/// pieces of a wall cut in two carry.
+fn same_sheet(a: &NurbsSurface, b: &NurbsSurface, tol: Tolerance) -> bool {
+    let near = |p: &[f64], q: &[f64]| {
+        p.len() == q.len()
+            && p.iter()
+                .zip(q)
+                .all(|(x, y)| (x - y).abs() <= 1e-12 * x.abs().max(1.0))
+    };
+    (a.degree_u(), a.degree_v()) == (b.degree_u(), b.degree_v())
+        && near(a.knots_u(), b.knots_u())
+        && near(a.knots_v(), b.knots_v())
+        && a.control_points().len() == b.control_points().len()
+        && a.control_points()
+            .iter()
+            .zip(b.control_points())
+            .all(|(p, q)| {
+                p.len() == q.len()
+                    && p.iter()
+                        .zip(q)
+                        .all(|(x, y)| (*x - *y).length() <= tol.linear)
+            })
+        && a.weights().iter().zip(b.weights()).all(|(p, q)| near(p, q))
 }
 
 /// The crossings at `ts` (in order along the edge) less each pair of
