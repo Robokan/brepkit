@@ -2615,16 +2615,8 @@ fn bands_from_winding_chains(
         };
         let mut path: Vec<(f64, f64)> = Vec::new();
         for rim in chain {
-            let (t0, t1) = rim
-                .curve_3d
-                .traversal_domain_with_endpoints(rim.start_3d, rim.end_3d);
-            let uv_at = |f: f64| {
-                surface.project_point(rim.curve_3d.evaluate_with_endpoints(
-                    (t1 - t0).madd(f, t0),
-                    rim.start_3d,
-                    rim.end_3d,
-                ))
-            };
+            let uv_at =
+                |f: f64| surface.project_point(special_cases::point_along(rim, f, close_tol));
             push_uv_path(&mut path, seam_u, period, 0.5 * close_tol, &uv_at)?;
         }
         Some(path)
