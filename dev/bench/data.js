@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798874973381,
+  "lastUpdate": 1798878905390,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -18143,6 +18143,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 29988582,
             "range": "± 47977",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "7554ee9e43fa77008253e5a929d5c5bccdefaa31",
+          "message": "fix(algo): split a pin's rim where it leaves the hollow it fills\n\nA pin fused into the hollow round end of a bar has its rim in the plane of\nthe bar's cap, half of it along the cap's own edge and half off the cap. The\nbar's sides only touch the circle at the two corners between, and the last\ndigits say whether a touch reads as a crossing: the rim was split at both\ncorners, at one or at neither. Split at neither, the whole circle was a\nsection of the cap, which then covered the hollow twice. A circle that runs\nalong a plane face's boundary and lies off the face for the rest is now split\nat the ends of the boundary's own arcs where the crossings found miss one.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-02T00:30:58-08:00",
+          "tree_id": "a9754d3352646123bece3afc276c9bb4ca71a2f5",
+          "url": "https://github.com/Robokan/brepkit/commit/7554ee9e43fa77008253e5a929d5c5bccdefaa31"
+        },
+        "date": 1798878904619,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1042915,
+            "range": "± 13055",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1107894,
+            "range": "± 15812",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16540,
+            "range": "± 108",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 645273,
+            "range": "± 1392",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 24047209,
+            "range": "± 87380",
             "unit": "ns/iter"
           }
         ]
