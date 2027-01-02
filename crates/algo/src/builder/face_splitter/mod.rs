@@ -9854,22 +9854,38 @@ fn split_face_2d_chart(
         };
         // A boundary edge that bends in UV (where a round's cylinder meets a
         // cone) can run further from its samples than the UV test allows.
-        let on_outline = |s: &SectionEdge, p: Point3| {
-            (s.start - s.end).length() >= tol.linear
-                && boundary_edges
-                    .iter()
-                    .any(|e| point_on_oriented_edge(e, p, tol.linear * 100.0))
+        // Only a section carried on at its other end does: one that leaves the
+        // outline and stops in the open (a tool's ruling that meets a pointed
+        // cone's thin piece at the tip, and runs on outside it) divides
+        // nothing, and the general split lost the whole face to it.
+        let on_boundary_edge = |p: Point3| {
+            boundary_edges
+                .iter()
+                .any(|e| point_on_oriented_edge(e, p, tol.linear * 100.0))
+        };
+        let carried_on = |s: &SectionEdge, p: Point3| {
+            on_hole(p)
+                || on_boundary_edge(p)
+                || sections.iter().any(|other| {
+                    !std::ptr::eq(other, s)
+                        && [other.start, other.end]
+                            .iter()
+                            .any(|&q| (q - p).length() <= tol.linear * 100.0)
+                })
+        };
+        let on_outline = |s: &SectionEdge, p: Point3, far: Point3| {
+            (s.start - s.end).length() >= tol.linear && on_boundary_edge(p) && carried_on(s, far)
         };
         let endpoints_internal = whole_ring
             || sections.iter().all(|s| {
                 let start_on_boundary =
                     is_point_on_boundary_uv(s.start, &surface, &boundary_edges, uv_tol)
                         || on_hole(s.start)
-                        || on_outline(s, s.start);
+                        || on_outline(s, s.start, s.end);
                 let end_on_boundary =
                     is_point_on_boundary_uv(s.end, &surface, &boundary_edges, uv_tol)
                         || on_hole(s.end)
-                        || on_outline(s, s.end);
+                        || on_outline(s, s.end, s.start);
                 (!start_on_boundary && !end_on_boundary) || touches_only(s)
             });
         // Winding veto: on a u-periodic lateral, a section chain that winds
