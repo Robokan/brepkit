@@ -4,6 +4,7 @@
 //! them to [`OrientedPCurveEdge`]s in the face's parameter space, calls
 //! the wire builder, and produces [`SplitSubFace`]s.
 
+mod arcs_over_hole_edges;
 mod containment;
 mod conversion;
 mod edge_splitting;
@@ -9723,6 +9724,36 @@ fn split_face_2d_chart(
             }
         }
         return pieces;
+    }
+
+    // Arcs that each span one side of a hole, from corner to corner, bound a
+    // piece with that side.
+    if is_plane && !original_inner_wires.is_empty() {
+        let holes: Vec<&[OrientedPCurveEdge]> = original_inner_wires
+            .iter()
+            .enumerate()
+            .map(|(i, whole)| {
+                expanded_inner_wires
+                    .get(i)
+                    .and_then(Option::as_ref)
+                    .unwrap_or(whole)
+                    .as_slice()
+            })
+            .collect();
+        let holed = arcs_over_hole_edges::HoledFace {
+            surface: &surface,
+            frame,
+            wire_pts: &wire_pts,
+            outline: &boundary_edges,
+            holes: &holes,
+            reversed,
+            id: face_id,
+            rank,
+        };
+        if let Some(pieces) = arcs_over_hole_edges::split_off_segments(&holed, sections, tol.linear)
+        {
+            return pieces;
+        }
     }
 
     // Internal section edge shortcut: when section edges form closed loops
