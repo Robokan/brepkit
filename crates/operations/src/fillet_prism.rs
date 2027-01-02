@@ -29,7 +29,7 @@ use brepkit_topology::Topology;
 use brepkit_topology::edge::{Edge, EdgeCurve, EdgeId};
 use brepkit_topology::face::{FaceId, FaceSurface};
 use brepkit_topology::solid::SolidId;
-use brepkit_topology::vertex::Vertex;
+use brepkit_topology::vertex::{Vertex, VertexId};
 use brepkit_topology::wire::{OrientedEdge, Wire};
 
 /// A face's trace in a section square to the edge.
@@ -46,13 +46,15 @@ enum Trace {
     },
 }
 
+/// A section's outline: points and, for each, the arc centre and radius of
+/// the piece that ends there (`None` for a straight piece).
+pub type Outline = Vec<(Point3, Option<(Point3, f64)>)>;
+
 /// One edge's prism: its section's corners at the edge's start, the
 /// section's outline (the round's arc and the faces' sides), and its run.
 struct Prism {
-    /// The outline at the section through the edge's start: points and,
-    /// for each, the arc centre and radius of the piece that ends there
-    /// (`None` for a straight piece).
-    outline: Vec<(Point3, Option<(Point3, f64)>)>,
+    /// The outline at the section through the edge's start.
+    outline: Outline,
     along: Vec3,
     /// Where the cut starts, back along the edge from its start, and how
     /// far it runs.
@@ -684,7 +686,7 @@ fn prism(
 const FINE_SAMPLES: usize = 1024;
 
 /// The section's outline as points, each arc drawn in `samples` chords.
-fn ring_of(
+pub fn ring_of(
     outline: &[(Point3, Option<(Point3, f64)>)],
     along: Vec3,
     samples: usize,
@@ -713,7 +715,7 @@ fn ring_of(
 }
 
 /// The area of a ring of points in a section square to `along`.
-fn ring_area(ring: &[Point3], along: Vec3) -> f64 {
+pub fn ring_area(ring: &[Point3], along: Vec3) -> f64 {
     let Some(&o) = ring.first() else {
         return 0.0;
     };
@@ -727,7 +729,7 @@ fn ring_area(ring: &[Point3], along: Vec3) -> f64 {
 
 /// The part of a ring on the material side of the plane through `point`
 /// with outward `normal`.
-fn clip_ring(ring: &[Point3], normal: Vec3, point: Point3) -> Vec<Point3> {
+pub fn clip_ring(ring: &[Point3], normal: Vec3, point: Point3) -> Vec<Point3> {
     let side = |p: Point3| (p - point).dot(normal);
     let mut kept = Vec::new();
     for (i, &p) in ring.iter().enumerate() {
@@ -1013,10 +1015,19 @@ fn walls_under_contact(
     Ok(clips)
 }
 
-/// The prism's section as a face, moved back along the edge by its `back`.
-fn section_face(topo: &mut Topology, p: &Prism) -> Result<FaceId, crate::OperationsError> {
-    let shift = p.along * (-p.back);
-    let points: Vec<Point3> = p.outline.iter().map(|&(q, _)| q + shift).collect();
+/// A section's outline as a face, moved `back` against `along`.
+///
+/// # Errors
+///
+/// Returns an error where the outline closes no plane face.
+pub fn section_face(
+    topo: &mut Topology,
+    outline: &Outline,
+    along: Vec3,
+    back: f64,
+) -> Result<FaceId, crate::OperationsError> {
+    let shift = along * (-back);
+    let points: Vec<Point3> = outline.iter().map(|&(q, _)| q + shift).collect();
     let vertices: Vec<_> = points
         .iter()
         .map(|&q| topo.add_vertex(Vertex::new(q, 1e-7)))
@@ -1025,16 +1036,16 @@ fn section_face(topo: &mut Topology, p: &Prism) -> Result<FaceId, crate::Operati
     let mut edges = Vec::with_capacity(n);
     for i in 0..n {
         let j = (i + 1) % n;
-        let curve = match p.outline[j].1 {
+        let curve = match outline[j].1 {
             None => EdgeCurve::Line,
             Some((centre, radius)) => {
                 let centre = centre + shift;
                 // The arc from `i` to `j` the short way, counter-clockwise
                 // about its normal.
-                let normal = if (points[i] - centre).cross(points[j] - centre).dot(p.along) >= 0.0 {
-                    p.along
+                let normal = if (points[i] - centre).cross(points[j] - centre).dot(along) >= 0.0 {
+                    along
                 } else {
-                    -p.along
+                    -along
                 };
                 EdgeCurve::Circle(Circle3D::new(centre, normal, radius)?)
             }
@@ -1078,7 +1089,7 @@ fn wall_block(
 /// `p` as a solid, stopping at each wall's plane over the wall's stretch;
 /// `None` where a wall's part cannot be cut off it exactly.
 fn tool(topo: &mut Topology, p: &Prism, r: f64) -> Result<Option<SolidId>, crate::OperationsError> {
-    let base = section_face(topo, p)?;
+    let base = section_face(topo, &p.outline, p.along, p.back)?;
     let mut tool = crate::extrude::extrude(topo, base, p.along, p.run)?;
     for clip in &p.clips {
         let block = wall_block(topo, p, clip, r)?;
@@ -1174,6 +1185,51 @@ fn contact_leaves(
             {
                 return Ok(true);
             }
+        }
+    }
+    Ok(false)
+}
+
+/// Whether two of `edges` that lean toward each other, sharing no end, border
+/// a face that `result` has nothing of. Two whole rounds then meet in a ridge
+/// over the strip, where the second should rest on the first's contact on it.
+fn leaning_strip_gone(
+    topo: &Topology,
+    solid: SolidId,
+    edges: &[EdgeId],
+    result: SolidId,
+) -> Result<bool, crate::OperationsError> {
+    const PARALLEL: f64 = 1e-6;
+    let uses = brepkit_topology::explorer::edge_to_face_map(topo, solid)?;
+    let mut beside: HashMap<FaceId, Vec<(Vec3, [VertexId; 2])>> = HashMap::new();
+    for &id in edges {
+        let edge = topo.edge(id)?;
+        let (a, b) = (topo.vertex(edge.start())?, topo.vertex(edge.end())?);
+        let way = (b.point() - a.point()).normalize()?;
+        for &face in uses.get(&id.index()).into_iter().flatten() {
+            beside
+                .entry(face)
+                .or_default()
+                .push((way, [edge.start(), edge.end()]));
+        }
+    }
+    let left = brepkit_topology::explorer::solid_faces(topo, result)?;
+    for (face, picked) in beside {
+        let leaning = picked.iter().enumerate().any(|(i, (way, ends))| {
+            picked[..i].iter().any(|(other, others)| {
+                way.cross(*other).length() > PARALLEL && !ends.iter().any(|v| others.contains(v))
+            })
+        });
+        if !leaning {
+            continue;
+        }
+        let surface = topo.face(face)?.surface();
+        let mut stays = false;
+        for &other in &left {
+            stays |= crate::cavities::same_surface(topo.face(other)?.surface(), surface);
+        }
+        if !stays {
+            return Ok(true);
         }
     }
     Ok(false)
@@ -1307,6 +1363,10 @@ pub fn fillet_by_prisms(
     }
     if !crate::validate::validate_solid(topo, result)?.is_valid() {
         log::debug!("fillet by prisms: the result is not valid");
+        return Ok(None);
+    }
+    if leaning_strip_gone(topo, solid, edges, result)? {
+        log::debug!("fillet by prisms: two rounds leaning together leave nothing of their face");
         return Ok(None);
     }
     // A boss whose whole foot lies on the strip is cut free of the part.
