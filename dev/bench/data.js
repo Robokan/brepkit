@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798898354731,
+  "lastUpdate": 1798904264704,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -18467,6 +18467,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 23626680,
             "range": "± 245285",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "fda3e1b11b89708f191b8a336c6a6e4a00763ec8",
+          "message": "fix(algo): match a section to a closed rim within the rim's own tolerance\n\nA fitted rim can stand a little off the walls it bounds, by as much as its\nstored tolerance says. A section traced along the walls was matched to it\nwithin the linear tolerance alone, so a rim with a larger one was missed.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-02T06:34:28-08:00",
+          "tree_id": "824641539f498ad303f3e9c36ea93221d58693ae",
+          "url": "https://github.com/Robokan/brepkit/commit/fda3e1b11b89708f191b8a336c6a6e4a00763ec8"
+        },
+        "date": 1798904263490,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1327072,
+            "range": "± 14715",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1403971,
+            "range": "± 8816",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19905,
+            "range": "± 97",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 835356,
+            "range": "± 9721",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 30313527,
+            "range": "± 150600",
             "unit": "ns/iter"
           }
         ]
