@@ -15060,10 +15060,17 @@ fn nurbs_paths_apart_counted(
     if shift.is_nan() || same(m0, m1) || same(n0, n1) {
         return (f64::NAN, 0);
     }
-    // `n`'s trim read from the end that meets `m`'s start.
-    let start = m.evaluate(m0);
+    // `n`'s trim read from the end that meets `m`'s start. Both ends of a
+    // closed one do: it is read the way round that keeps nearer `m` a quarter
+    // of the way along.
     let bound_length = crate::builder::pcurve_compute::bound_length;
-    let (n0, n1) = if bound_length(n.evaluate(n0) - start) <= bound_length(n.evaluate(n1) - start) {
+    let meets = |from: f64, to: f64, part: f64| {
+        let at = |a: f64, b: f64| (b - a).madd(part, a);
+        bound_length(n.evaluate(at(from, to)) - m.evaluate(at(m0, m1)))
+    };
+    let closed = meets(n0, n1, 0.0).max(meets(n1, n0, 0.0)) <= budget;
+    let part = if closed { 0.25 } else { 0.0 };
+    let (n0, n1) = if meets(n0, n1, part) <= meets(n1, n0, part) {
         (n0, n1)
     } else {
         (n1, n0)
@@ -22784,6 +22791,46 @@ mod tests {
         let at = |c: &NurbsCurve| (EdgeCurve::NurbsCurve(c.clone()), corner[0], corner[2]);
         let ((ce, se, ee), (cp, sp, ep)) = (at(&even), at(&paced));
         assert!(curves_one_curve((&ce, se, ee), (&cp, sp, ep), 1e-5));
+    }
+
+    /// A closed cubic and a loose fit of it, its inner poles moved 1e-6, run
+    /// either way round: one curve within 1e-5 and two within 1e-7. Both ends
+    /// of each meet both ends of the other, so only what lies between tells
+    /// which way round to read the second.
+    #[test]
+    fn closed_b_splines_run_opposite_ways_are_one_curve() {
+        use brepkit_math::nurbs::NurbsCurve;
+        let round = [
+            (0.0, 25.0),
+            (-30.0, 24.0),
+            (-50.0, 0.0),
+            (-20.0, -25.0),
+            (25.0, -20.0),
+            (45.0, 5.0),
+            (0.0, 25.0),
+        ];
+        let knots = vec![0.0, 0.0, 0.0, 0.0, 1.0, 2.0, 3.0, 4.0, 4.0, 4.0, 4.0];
+        let curve = |lift: f64, back: bool| {
+            let mut poles: Vec<Point3> = round
+                .iter()
+                .enumerate()
+                .map(|(k, &(x, y))| Point3::new(x, y, if k == 0 || k == 6 { 0.0 } else { lift }))
+                .collect();
+            if back {
+                poles.reverse();
+            }
+            NurbsCurve::new(3, knots.clone(), poles, vec![1.0; 7]).unwrap()
+        };
+        let whole = curve(0.0, false);
+        for back in [false, true] {
+            let fit = curve(1e-6, back);
+            let apart =
+                |budget| nurbs_paths_apart_counted(&whole, (0.0, 4.0), &fit, (0.0, 4.0), budget).0;
+            let near = apart(1e-5);
+            assert!((9e-7..=1e-5).contains(&near), "back {back}: {near:e}");
+            let close = apart(1e-7);
+            assert!(close.is_nan() || close > 1e-7, "back {back}: {close:e}");
+        }
     }
 
     /// Two quadratics on the domain [0, 1e-16] from (0, 0) to (1, 0), one

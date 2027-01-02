@@ -80,7 +80,8 @@ pub fn proved_nurbs_pcurve(
     }
     let jets = Jets::of(surface);
     let newton = (1e-3 * allowed).max(f64::MIN_POSITIVE);
-    let (done, _) = walk(&run, &jets, newton, Some(allowed), |err, _, _| {
+    let from = first_parameters(&run, surface, newton)?;
+    let (done, _) = walk(&run, &jets, newton, Some(allowed), from, |err, _, _| {
         err <= allowed
     })?;
 
@@ -112,10 +113,14 @@ pub fn proved_nurbs_pcurve(
 /// the bound reads the curve's own distance from the surface there, which
 /// no halving lowers.
 ///
+/// An edge on a closed surface is read on two copies of it laid end to end
+/// ([`laid_twice`]).
+///
 /// `None` where [`proved_nurbs_pcurve`] would fail for any reason but its
-/// bound: a periodic surface, a weight that is not a positive normal float,
+/// bound or a closed surface: a weight that is not a positive normal float,
 /// a range of no length, a point that does not project, a pole, or past
-/// [`MOST_PIECES`].
+/// [`MOST_PIECES`]. `None` too for an edge that runs more than once round a
+/// closed surface.
 #[must_use]
 pub fn proved_distance(
     curve: &NurbsCurve,
@@ -123,7 +128,7 @@ pub fn proved_distance(
     surface: &NurbsSurface,
     aim: f64,
 ) -> Option<f64> {
-    if !readable(surface)
+    if !weighed(surface)
         || t0.is_nan()
         || t1.is_nan()
         || t0 >= t1
@@ -136,15 +141,139 @@ pub fn proved_distance(
     if !(speed.is_finite() && speed > 0.0) {
         return None;
     }
-    let rounding = run.rounding(speed) + surface_rounding(surface);
-    let allowed = aim - rounding;
-    let jets = Jets::of(surface);
     let newton = (1e-3 * aim).max(f64::MIN_POSITIVE);
-    let (_, worst) = walk(&run, &jets, newton, None, |err, a, b| {
-        err <= allowed || err <= 2.0f64.madd(a.gap.max(b.gap), rounding)
-    })?;
-    let bound = worst + rounding;
-    bound.is_finite().then_some(bound)
+    let start = first_parameters(&run, surface, newton)?;
+    let closed = [surface.is_periodic_u(), surface.is_periodic_v()];
+    let (laid, step) = if closed == [false, false] {
+        (None, 0.0)
+    } else {
+        let (laid, step) = laid_twice(surface, closed)?;
+        (Some(laid), step)
+    };
+    let on = laid.as_ref().unwrap_or(surface);
+    let rounding = run.rounding(speed) + surface_rounding(on);
+    let allowed = aim - rounding;
+    let jets = Jets::of(on);
+    // On each copy of a closed direction in turn.
+    let turns = |closed: bool, (from, to): (f64, f64)| {
+        if closed {
+            vec![0.0, to - from]
+        } else {
+            vec![0.0]
+        }
+    };
+    let (turns_u, turns_v) = (
+        turns(closed[0], surface.domain_u()),
+        turns(closed[1], surface.domain_v()),
+    );
+    // A node held at an end of a closed direction's parameters stands where
+    // the edge ran on past them, unless the surface comes no nearer there.
+    let past_the_end = |n: &Node| {
+        let at_end = |x: f64, (from, to): (f64, f64)| x <= from || x >= to;
+        n.gap > aim
+            && (closed[0] && at_end(n.uv.x(), on.domain_u())
+                || closed[1] && at_end(n.uv.y(), on.domain_v()))
+            && run
+                .at(n.s)
+                .and_then(|(p, ..)| point_off_nurbs(p, surface))
+                .is_none_or(|nearest| n.gap > 2.0 * nearest)
+    };
+    let mut least: Option<f64> = None;
+    for (along_u, along_v) in turns_u
+        .iter()
+        .flat_map(|&u| turns_v.iter().map(move |&v| (u, v)))
+    {
+        let from = Point2::new(start.x() + along_u, start.y() + along_v);
+        let Some((nodes, worst)) = walk(&run, &jets, newton, None, from, |err, a, b| {
+            err <= allowed || err <= 2.0f64.madd(a.gap.max(b.gap), rounding)
+        }) else {
+            continue;
+        };
+        let bound = worst + rounding + step;
+        if bound.is_finite() && !nodes.iter().any(past_the_end) {
+            least = Some(least.map_or(bound, |other| other.min(bound)));
+        }
+        if least.is_some_and(|bound| bound <= aim) {
+            break;
+        }
+    }
+    least
+}
+
+/// The parameters on `surface` its projection finds for the first point of
+/// `run`.
+fn first_parameters(run: &Run<'_>, surface: &NurbsSurface, newton: f64) -> Option<Point2> {
+    let first = run.at(0.0)?;
+    let found =
+        brepkit_math::nurbs::projection::project_point_to_surface(surface, first.0, newton).ok()?;
+    Some(Point2::new(found.u, found.v))
+}
+
+/// `surface` with a second copy of it laid on after the first along each
+/// direction it is closed in, and the largest distance between the two sides
+/// the copies meet on. An edge that runs up to once round the surface, from
+/// any point of it and either way, runs on the two copies without crossing an
+/// end of their parameters. `None` where a closed direction's knots do not
+/// hold its ends, or its two sides' weights differ.
+fn laid_twice(surface: &NurbsSurface, closed: [bool; 2]) -> Option<(NurbsSurface, f64)> {
+    // The outermost knot at either end lies under no basis function.
+    let doubled = |knots: &[f64], p: usize| -> Option<Vec<f64>> {
+        let last = knots.len().checked_sub(p + 1)?;
+        let (&from, &to) = (knots.get(p)?, knots.get(last)?);
+        let held = last > p
+            && knots[1..=p].iter().all(|k| k.total_cmp(&from).is_eq())
+            && knots[last..knots.len() - 1]
+                .iter()
+                .all(|k| k.total_cmp(&to).is_eq());
+        held.then(|| {
+            let second = knots[p + 1..].iter().map(|k| k + (to - from));
+            knots[..knots.len() - 1]
+                .iter()
+                .copied()
+                .chain(second)
+                .collect()
+        })
+    };
+    let same = |a: &f64, b: &f64| a.total_cmp(b).is_eq();
+    let mut step = 0.0_f64;
+    let (mut net, mut weights) = (
+        surface.control_points().to_vec(),
+        surface.weights().to_vec(),
+    );
+    let (mut knots_u, mut knots_v) = (surface.knots_u().to_vec(), surface.knots_v().to_vec());
+    if closed[0] {
+        knots_u = doubled(&knots_u, surface.degree_u())?;
+        for (a, b) in net.first()?.iter().zip(net.last()?) {
+            step = step.max((*a - *b).length());
+        }
+        let ends = (weights.first()?, weights.last()?);
+        if !ends.0.iter().zip(ends.1).all(|(a, b)| same(a, b)) {
+            return None;
+        }
+        net.extend_from_within(1..);
+        weights.extend_from_within(1..);
+    }
+    if closed[1] {
+        knots_v = doubled(&knots_v, surface.degree_v())?;
+        for (row, w) in net.iter_mut().zip(&mut weights) {
+            step = step.max((*row.first()? - *row.last()?).length());
+            if !same(w.first()?, w.last()?) {
+                return None;
+            }
+            row.extend_from_within(1..);
+            w.extend_from_within(1..);
+        }
+    }
+    NurbsSurface::new(
+        surface.degree_u(),
+        surface.degree_v(),
+        knots_u,
+        knots_v,
+        net,
+        weights,
+    )
+    .ok()
+    .map(|laid| (laid, step))
 }
 
 /// An upper bound of the distance of `p` from `surface`: its distance from
@@ -172,26 +301,31 @@ pub fn point_off_nurbs(p: Point3, surface: &NurbsSurface) -> Option<f64> {
 /// Whether the walk can read `surface`: not periodic, with every weight a
 /// positive normal float.
 fn readable(surface: &NurbsSurface) -> bool {
-    !surface.is_periodic_u()
-        && !surface.is_periodic_v()
-        && surface
-            .weights()
-            .iter()
-            .flatten()
-            .all(|&w| w > 0.0 && w.is_normal())
+    !surface.is_periodic_u() && !surface.is_periodic_v() && weighed(surface)
 }
 
-/// The nodes of a walk along `run` on the surface of `jets`, from even stops
-/// and the edge's knots, a piece halved until `accept` takes its bound and
-/// its two end nodes, with the largest bound taken. `None` where a node is
-/// not found, a piece grows shorter than `1e-9` of the run, or past
-/// [`MOST_PIECES`]. Where `allowed` is set, `None` also where the surface's
-/// parameters at the first node round by more than it.
+/// Whether every weight of `surface` is a positive normal float.
+fn weighed(surface: &NurbsSurface) -> bool {
+    surface
+        .weights()
+        .iter()
+        .flatten()
+        .all(|&w| w > 0.0 && w.is_normal())
+}
+
+/// The nodes of a walk along `run` on the surface of `jets`, its first beside
+/// the parameters `from`, from even stops and the edge's knots, a piece
+/// halved until `accept` takes its bound and its two end nodes, with the
+/// largest bound taken. `None` where a node is not found, a piece grows
+/// shorter than `1e-9` of the run (`1e-13` where `allowed` is not set), or
+/// past [`MOST_PIECES`]. Where `allowed` is set, `None` also where the
+/// surface's parameters at the first node round by more than it.
 fn walk(
     run: &Run<'_>,
     jets: &Jets<'_>,
     newton: f64,
     allowed: Option<f64>,
+    from: Point2,
     accept: impl Fn(f64, &Node, &Node) -> bool,
 ) -> Option<(Vec<Node>, f64)> {
     let surface = jets.surface;
@@ -216,10 +350,7 @@ fn walk(
         *last = 1.0;
     }
 
-    let first = run.at(0.0)?;
-    let found =
-        brepkit_math::nurbs::projection::project_point_to_surface(surface, first.0, newton).ok()?;
-    let start = jets.node(run, 0.0, Point2::new(found.u, found.v), newton)?;
+    let start = jets.node(run, 0.0, from, newton)?;
     // A surface whose parameters lie far from nothing, beside its own
     // size, reads any spline there to more than the tolerance: the first
     // piece's bound holds at least this.
@@ -234,6 +365,10 @@ fn walk(
             return None;
         }
     }
+    // A piece over a knot of the surface where its speed jumps is read to that
+    // jump times its length. Only the distance is wanted without `allowed`, and
+    // no pcurve is made of the pieces, which may be shorter then.
+    let shortest = if allowed.is_some() { 1e-9 } else { 1e-13 };
     let mut done = vec![start];
     let mut worst = 0.0_f64;
     // Each pending node is found once, the first time a piece ends there.
@@ -251,7 +386,7 @@ fn walk(
             done.push(b);
             continue;
         }
-        if s - a.s < 1e-9 || done.len() + pending.len() >= MOST_PIECES {
+        if s - a.s < shortest || done.len() + pending.len() >= MOST_PIECES {
             return None;
         }
         pending.push((s, Some(b)));
@@ -1447,6 +1582,90 @@ mod tests {
                     );
                 }
             }
+        }
+    }
+
+    /// A rim drawn `off` outside a closed wall of radius 5, from any point of
+    /// it and either way round, is bounded by that distance: a rim that starts
+    /// on the wall's seam, and one that runs across it. One that runs round
+    /// twice is not bounded.
+    #[test]
+    fn a_rim_is_bounded_by_its_distance_from_a_closed_wall() {
+        let half = std::f64::consts::FRAC_1_SQRT_2;
+        let square = [
+            (1.0, 0.0),
+            (1.0, 1.0),
+            (0.0, 1.0),
+            (-1.0, 1.0),
+            (-1.0, 0.0),
+            (-1.0, -1.0),
+            (0.0, -1.0),
+            (1.0, -1.0),
+            (1.0, 0.0),
+        ];
+        let weights = [1.0, half, 1.0, half, 1.0, half, 1.0, half, 1.0];
+        let knots = vec![0.0, 0.0, 0.0, 1.0, 1.0, 2.0, 2.0, 3.0, 3.0, 4.0, 4.0, 4.0];
+        let at = |r: f64, turn: f64, z: f64, (x, y): (f64, f64)| {
+            let (sin, cos) = turn.sin_cos();
+            Point3::new(r * (x * cos - y * sin), r * (x * sin + y * cos), z)
+        };
+        let level = |z: f64| square.map(|p| at(5.0, 0.0, z, p)).to_vec();
+        let round_u = NurbsSurface::new(
+            2,
+            1,
+            knots.clone(),
+            vec![0.0, 0.0, 1.0, 1.0],
+            level(0.0)
+                .into_iter()
+                .zip(level(3.0))
+                .map(|(a, b)| vec![a, b])
+                .collect(),
+            weights.iter().map(|&w| vec![w; 2]).collect(),
+        )
+        .unwrap();
+        // As some writers store it: the outermost knots a span beyond the ends.
+        let mut beyond = knots.clone();
+        (beyond[0], beyond[11]) = (-1.0, 5.0);
+        let round_v = NurbsSurface::new(
+            1,
+            2,
+            vec![0.0, 0.0, 1.0, 1.0],
+            beyond,
+            vec![level(0.0), level(3.0)],
+            vec![weights.to_vec(); 2],
+        )
+        .unwrap();
+        let aim = 1e-7;
+        for wall in [&round_u, &round_v] {
+            for turn in [0.0, 0.7, 2.9, 5.5] {
+                for off in [0.0, 4e-6] {
+                    let mut round = square.map(|p| at(5.0 + off, turn, 1.0, p)).to_vec();
+                    for back in [false, true] {
+                        if back {
+                            round.reverse();
+                        }
+                        let rim =
+                            NurbsCurve::new(2, knots.clone(), round.clone(), weights.to_vec())
+                                .unwrap();
+                        let bound =
+                            proved_distance(&rim, (0.0, 4.0), wall, aim).unwrap_or(f64::INFINITY);
+                        assert!(
+                            bound >= off && bound <= aim.max(3.0 * off),
+                            "turn {turn}, off {off}, back {back}: {bound:e}"
+                        );
+                    }
+                }
+            }
+        }
+        let mut twice = square.map(|p| at(5.0, 0.7, 1.0, p)).to_vec();
+        twice.extend_from_within(1..);
+        let mut around = knots[..11].to_vec();
+        around.extend(knots[3..].iter().map(|k| k + 4.0));
+        let mut heavy = weights.to_vec();
+        heavy.extend_from_within(1..);
+        let twice = NurbsCurve::new(2, around, twice, heavy).unwrap();
+        for wall in [&round_u, &round_v] {
+            assert!(proved_distance(&twice, (0.0, 8.0), wall, aim).is_none());
         }
     }
 

@@ -3316,6 +3316,40 @@ fn edge_beside_same_domain(
     })
 }
 
+/// Whether the closed B-spline section `raw` is proved one curve with a
+/// closed B-spline edge that bounds one of `faces`: within the linear
+/// tolerance and the edge's own, which holds how far its fit stands off the
+/// faces.
+fn runs_round_a_closed_rim(
+    topo: &Topology,
+    faces: [FaceId; 2],
+    raw: &RawCurve,
+    tol: Tolerance,
+) -> bool {
+    if !matches!(raw.curve, EdgeCurve::NurbsCurve(_))
+        || (raw.p_start - raw.p_end).length() > tol.linear
+    {
+        return false;
+    }
+    faces
+        .iter()
+        .flat_map(|&face| face_boundary_edges(topo, face))
+        .any(|edge| {
+            edge.is_closed()
+                && matches!(edge.curve(), EdgeCurve::NurbsCurve(_))
+                && topo.vertex(edge.start()).is_ok_and(|v| {
+                    let at = v.point();
+                    let held = tol.linear + edge.tolerance().unwrap_or(0.0);
+                    (at - raw.p_start).length() <= held
+                        && crate::builder::face_splitter::curves_one_curve(
+                            (&raw.curve, raw.p_start, raw.p_end),
+                            (edge.curve(), at, at),
+                            held,
+                        )
+                })
+        })
+}
+
 /// Restrict surface-surface intersection curves to the region inside BOTH
 /// faces. `compute_raw_curves` works on the unbounded surfaces, so a
 /// plane-analytic or algebraic curve (e.g. a cylinder/tilted-plane ellipse)
@@ -3373,6 +3407,13 @@ fn restrict_curves_to_faces(
         // unbounded analytic curves (ellipse/circle/marched NURBS) need the
         // mutual-extent test here.
         if matches!(raw.curve, EdgeCurve::Line) {
+            out.push(raw);
+            continue;
+        }
+        // A section round a face's own closed rim: whether each sample of it
+        // lies on the face is for rounding to say, and the windows would leave
+        // gaps in it. It is the rim, and is kept whole.
+        if runs_round_a_closed_rim(topo, [fa, fb], &raw, tol) {
             out.push(raw);
             continue;
         }
