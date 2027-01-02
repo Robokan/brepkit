@@ -84,9 +84,6 @@ fn a_pin_across_a_bores_mouth_cuts_exactly_in_every_seam_pose() {
     let want = block_volume() - removed_volume();
     for hole_seam in [0.0, 90.0, 180.0, 270.0] {
         for pin_seam in [0.0, 90.0, 180.0, 270.0] {
-            if (hole_seam, pin_seam) == (270.0, 180.0) {
-                continue; // see the ignored test below
-            }
             let (exact, valid, volume, meshed) = cut(hole_seam, pin_seam);
             let pose = format!("hole seam {hole_seam}, pin seam {pin_seam}");
             assert!(exact, "{pose}: mesh fallback");
@@ -101,14 +98,4 @@ fn a_pin_across_a_bores_mouth_cuts_exactly_in_every_seam_pose() {
             );
         }
     }
-}
-
-/// The hole's seam below and the pin's seam on the side its curves fold back
-/// on: still falls back.
-#[test]
-#[ignore = "falls back to the mesh boolean in this pose"]
-fn a_pin_across_a_bores_mouth_with_both_seams_at_the_fold() {
-    let want = block_volume() - removed_volume();
-    let (exact, valid, volume, _) = cut(270.0, 180.0);
-    assert!(exact && valid && (volume - want).abs() < 1e-5 * want);
 }

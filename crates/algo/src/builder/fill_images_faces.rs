@@ -2104,6 +2104,22 @@ fn seam_crossings_of_open_curve(
     crossings
 }
 
+/// How near an end on a face's seam a crossing of that seam is the end
+/// itself: the band a fitted section's ends are welded in.
+const SEAM_END_WELD: f64 = 1e-5;
+
+/// Whether `p` lies on `face`'s seam meridian.
+fn on_seam(topo: &Topology, face: &Face, p: Point3) -> bool {
+    let surface = face.surface();
+    let Some(seam_u) = face_seam_u(topo, face) else {
+        return false;
+    };
+    surface
+        .project_point(p)
+        .and_then(|(_, v)| surface.evaluate(seam_u, v))
+        .is_some_and(|q| (q - p).length() <= SEAM_ON_CIRCLE_TOL)
+}
+
 /// A section that is a window of a closed loop (the loop crosses a boundary
 /// of one of its faces, a ball's equator, and each face keeps its own arc) is
 /// an open curve: it is cut at the seam crossings inside the window only, so
@@ -2123,22 +2139,40 @@ fn cut_window_at_seams(
         return None;
     };
     let closed = (nurbs.evaluate(d0) - nurbs.evaluate(d1)).length() <= SEAM_ON_CIRCLE_TOL;
+    let mut at_an_end = false;
     let mut cuts: Vec<f64> = [curve_ds.face_a, curve_ds.face_b]
         .iter()
         .filter_map(|&fid| topo.face(fid).ok())
         .flat_map(|face| {
-            if closed {
+            let crossings = if closed {
                 seam_crossings_of_contractible_loop(topo, face, nurbs)
             } else {
                 seam_crossings_of_open_curve(topo, face, nurbs, (w0, w1))
-            }
-        })
-        .filter(|&t| {
-            let p = nurbs.evaluate(t);
-            t > w0
-                && t < w1
-                && (p - from).length() > SEAM_ON_CIRCLE_TOL
-                && (p - to).length() > SEAM_ON_CIRCLE_TOL
+            };
+            // An end already on the seam is the crossing. The fit stands a
+            // little off it and can cross the seam's line beside it, where a
+            // second cut would leave a sliver.
+            let ends = [from, to].map(|end| {
+                let held = if on_seam(topo, face, end) {
+                    SEAM_END_WELD
+                } else {
+                    SEAM_ON_CIRCLE_TOL
+                };
+                (end, held)
+            });
+            crossings
+                .into_iter()
+                .filter(|&t| t > w0 && t < w1)
+                .filter(|&t| {
+                    let p = nurbs.evaluate(t);
+                    let near = |band: fn(f64) -> f64| {
+                        ends.iter()
+                            .any(|&(end, held)| (p - end).length() <= band(held))
+                    };
+                    at_an_end |= near(|held| held) && !near(|_| SEAM_ON_CIRCLE_TOL);
+                    !near(|held| held)
+                })
+                .collect::<Vec<_>>()
         })
         .collect();
     // The loop's other window ends where this one does, and the edge merge
@@ -2150,7 +2184,9 @@ fn cut_window_at_seams(
     {
         cuts.push(0.5 * (w0 + w1));
     }
-    if cuts.is_empty() {
+    // A crossing taken for an end still parts the curve there: the section
+    // is the one piece inside its window, not the whole curve.
+    if cuts.is_empty() && !at_an_end {
         return None;
     }
     cuts.sort_by(f64::total_cmp);
@@ -8227,24 +8263,21 @@ mod clip_tests {
 #[cfg(test)]
 mod seam_run_tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
-    use super::seam_crossings_of_contractible_loop;
+    use super::{cut_window_at_seams, seam_crossings_of_contractible_loop};
+    use crate::ds::{GfaArena, IntersectionCurveDS};
+    use brepkit_math::aabb::Aabb3;
     use brepkit_math::curves::Circle3D;
     use brepkit_math::nurbs::curve::NurbsCurve;
     use brepkit_math::surfaces::CylindricalSurface;
     use brepkit_math::vec::{Point3, Vec3};
     use brepkit_topology::edge::{Edge, EdgeCurve};
-    use brepkit_topology::face::{Face, FaceSurface};
+    use brepkit_topology::face::{Face, FaceId, FaceSurface};
     use brepkit_topology::topology::Topology;
     use brepkit_topology::vertex::Vertex;
     use brepkit_topology::wire::{OrientedEdge, Wire};
 
-    /// Where a loop crosses the seam of a wall of radius 5 and height 10, as
-    /// `(y, h)`: `y` across the seam and `h` along it. The loop's `corners`
-    /// are `(y, h, t)` in the plane that touches the wall along its seam,
-    /// where a point at `y` is `y` from the seam meridian. Straight runs
-    /// join the corners, and the last corner is the first.
-    fn crossings_of(corners: &[(f64, f64, f64)]) -> Vec<(f64, f64)> {
-        let mut topo = Topology::new();
+    /// A wall of radius 5 and height 10 round z, its seam where its `u` is 0.
+    fn seamed_wall(topo: &mut Topology) -> (FaceId, CylindricalSurface) {
         let z = Vec3::new(0.0, 0.0, 1.0);
         let wall = CylindricalSurface::new(Point3::new(0.0, 0.0, 0.0), z, 5.0).unwrap();
         let (bottom, top) = (
@@ -8255,7 +8288,7 @@ mod seam_run_tests {
             let circle = Circle3D::new(Point3::new(0.0, 0.0, h), z, 5.0).unwrap();
             topo.add_edge(Edge::new(v, v, EdgeCurve::Circle(circle)))
         };
-        let (low, high) = (rim(&mut topo, 0.0, bottom), rim(&mut topo, 10.0, top));
+        let (low, high) = (rim(topo, 0.0, bottom), rim(topo, 10.0, top));
         let seam = topo.add_edge(Edge::new(bottom, top, EdgeCurve::Line));
         let wire = topo.add_wire(
             Wire::new(
@@ -8270,6 +8303,17 @@ mod seam_run_tests {
             .unwrap(),
         );
         let face_id = topo.add_face(Face::new(wire, vec![], FaceSurface::Cylinder(wall.clone())));
+        (face_id, wall)
+    }
+
+    /// Where a loop crosses the seam of a wall of radius 5 and height 10, as
+    /// `(y, h)`: `y` across the seam and `h` along it. The loop's `corners`
+    /// are `(y, h, t)` in the plane that touches the wall along its seam,
+    /// where a point at `y` is `y` from the seam meridian. Straight runs
+    /// join the corners, and the last corner is the first.
+    fn crossings_of(corners: &[(f64, f64, f64)]) -> Vec<(f64, f64)> {
+        let mut topo = Topology::new();
+        let (face_id, wall) = seamed_wall(&mut topo);
         let base = wall.origin() + wall.x_axis() * wall.radius();
         let at = |y: f64, h: f64| base + wall.y_axis() * y + wall.axis() * h;
         let points: Vec<Point3> = corners.iter().map(|&(y, h, _)| at(y, h)).collect();
@@ -8289,6 +8333,55 @@ mod seam_run_tests {
                 ((p - base).dot(wall.y_axis()), (p - base).dot(wall.axis()))
             })
             .collect()
+    }
+
+    /// Into how many pieces the wall's seam cuts an open section through
+    /// `corners`, each `(y, h)` as for [`crossings_of`].
+    fn pieces_of(corners: &[(f64, f64)]) -> usize {
+        let mut topo = Topology::new();
+        let (face, wall) = seamed_wall(&mut topo);
+        let base = wall.origin() + wall.x_axis() * wall.radius();
+        let points: Vec<Point3> = corners
+            .iter()
+            .map(|&(y, h)| base + wall.y_axis() * y + wall.axis() * h)
+            .collect();
+        let mut knots = vec![0.0];
+        for pair in points.windows(2) {
+            knots.push(knots[knots.len() - 1] + (pair[1] - pair[0]).length());
+        }
+        let end = knots[knots.len() - 1];
+        knots.insert(0, 0.0);
+        knots.push(end);
+        let curve = NurbsCurve::new(1, knots, points.clone(), vec![1.0; corners.len()]).unwrap();
+        let mut arena = GfaArena::new();
+        arena.curves.push(IntersectionCurveDS {
+            curve: EdgeCurve::NurbsCurve(curve.clone()),
+            face_a: face,
+            face_b: face,
+            bbox: Aabb3::from_points(points.iter().copied()),
+            pave_blocks: Vec::new(),
+            t_range: (0.0, end),
+        });
+        cut_window_at_seams(&topo, &arena, 0, &curve).map_or(1, |seam| seam.pieces.len())
+    }
+
+    /// A fitted section ends on the seam and crosses the seam's line once
+    /// more 4e-6 from that end: the end is the crossing, and no sliver is cut
+    /// off there, whichever end it is.
+    #[test]
+    fn a_section_ending_on_the_seam_is_not_cut_beside_its_end() {
+        let mut corners = vec![(-1e-10, 5.0), (1e-10, 5.0 + 8e-6), (2.0, 7.0)];
+        assert_eq!(pieces_of(&corners), 1, "leaving the seam");
+        corners.reverse();
+        assert_eq!(pieces_of(&corners), 1, "arriving at the seam");
+    }
+
+    /// A section that crosses the seam on its way is cut there, also close to
+    /// an end that stands off the seam.
+    #[test]
+    fn a_section_across_the_seam_is_cut_there() {
+        assert_eq!(pieces_of(&[(-1.0, 2.0), (1.0, 8.0)]), 2, "midway");
+        assert_eq!(pieces_of(&[(-3e-6, 5.0), (2.0, 5.0)]), 2, "near its start");
     }
 
     /// A loop runs along the seam for a quarter of its length, from the left

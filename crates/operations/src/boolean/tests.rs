@@ -2766,72 +2766,59 @@ fn compound_cut_single_tool_matches_boolean() {
     assert_volume_near(&topo, result, box_vol - cyl_vol, 0.05);
 }
 
-/// A block (40 x 6 x 70) less a bore of radius 2.25 through it, its seam
-/// turned 270 degrees, and a pin of radius 1.7 standing across the bore's
-/// mouth, its seam turned 180 degrees: a pose whose cut still takes the mesh
-/// fallback (`a_pin_across_a_bores_mouth_with_both_seams_at_the_fold` in
-/// `tests/pin_through_hole_mouth.rs`).
-fn pin_across_a_bores_mouth(topo: &mut Topology) -> (SolidId, SolidId) {
+/// A plate (50 x 30 x 3) with a cone standing on it, and a second cone leaning
+/// through the first and into the plate: a cut that takes the mesh fallback.
+fn leaning_cone_through_a_cone(topo: &mut Topology) -> (SolidId, SolidId) {
     use brepkit_math::mat::Mat4;
-    let block = crate::primitives::make_box(topo, 40.0, 6.0, 70.0).unwrap();
-    crate::transform::transform_solid(topo, block, &Mat4::translation(-20.0, -360.0, 751.0))
-        .unwrap();
-    let bore = crate::primitives::make_cylinder(topo, 2.25, 10.0).unwrap();
+    let plate = crate::primitives::make_box(topo, 50.0, 30.0, 3.0).unwrap();
+    crate::transform::transform_solid(topo, plate, &Mat4::translation(-25.0, -15.0, -3.0)).unwrap();
+    let standing = crate::primitives::make_cone(topo, 4.0, 1.0, 12.0).unwrap();
+    let part = boolean(topo, BooleanOp::Fuse, plate, standing).unwrap();
+    let leaning = crate::primitives::make_cone(topo, 4.0, 1.0, 12.0).unwrap();
     crate::transform::transform_solid(
         topo,
-        bore,
-        &(Mat4::translation(0.0, -352.0, 796.0)
-            * Mat4::rotation_x(std::f64::consts::FRAC_PI_2)
-            * Mat4::rotation_z(270f64.to_radians())),
+        leaning,
+        &(Mat4::translation(0.5, 2.0, 2.0) * Mat4::rotation_x(1.1) * Mat4::rotation_y(0.4)),
     )
     .unwrap();
-    let part = boolean(topo, BooleanOp::Cut, block, bore).unwrap();
-    let pin = crate::primitives::make_cylinder(topo, 1.7, 444.0).unwrap();
-    crate::transform::transform_solid(
-        topo,
-        pin,
-        &(Mat4::translation(0.0, -355.0, 706.2) * Mat4::rotation_z(180f64.to_radians())),
-    )
-    .unwrap();
-    (part, pin)
+    (part, leaning)
 }
 
-/// One tool of two disjoint pieces, a notch in the bored block's corner
-/// whose cut stays exact and a pin across the bore's mouth whose cut needs
-/// the mesh fallback, is cut piece by piece: the notch exactly, the pin
-/// last, and the result holds what cutting by the notch and then the pin
-/// leaves.
+/// One tool of two disjoint pieces, a notch in the plate's corner whose cut
+/// stays exact and a cone leaning through the plate's own whose cut needs the
+/// mesh fallback, is cut piece by piece: the notch exactly, the cone last, and
+/// the result holds what cutting by the notch and then the cone leaves.
 #[test]
 fn compound_cut_cuts_the_exact_piece_and_defers_the_other() {
     use brepkit_math::mat::Mat4;
 
     let mut topo = Topology::new();
     let parts = |topo: &mut Topology| {
-        let (part, pin) = pin_across_a_bores_mouth(topo);
+        let (part, cone) = leaning_cone_through_a_cone(topo);
         let notch = crate::primitives::make_box(topo, 2.0, 4.0, 10.0).unwrap();
-        crate::transform::transform_solid(topo, notch, &Mat4::translation(15.0, -356.0, 815.0))
+        crate::transform::transform_solid(topo, notch, &Mat4::translation(24.0, 13.0, -5.0))
             .unwrap();
-        (part, notch, pin)
+        (part, notch, cone)
     };
 
-    let (part, notch, pin) = parts(&mut topo);
+    let (part, notch, cone) = parts(&mut topo);
     let notched = boolean(&mut topo, BooleanOp::Cut, part, notch).unwrap();
-    let bore_faces = brepkit_topology::explorer::solid_faces(&topo, notched)
+    let cone_faces = brepkit_topology::explorer::solid_faces(&topo, notched)
         .unwrap()
         .into_iter()
-        .filter(|&f| matches!(topo.face(f).unwrap().surface(), FaceSurface::Cylinder(_)))
+        .filter(|&f| matches!(topo.face(f).unwrap().surface(), FaceSurface::Cone(_)))
         .count();
-    assert!(bore_faces > 0, "the notch's cut stays exact");
-    let reference = boolean(&mut topo, BooleanOp::Cut, notched, pin).unwrap();
+    assert!(cone_faces > 0, "the notch's cut stays exact");
+    let reference = boolean(&mut topo, BooleanOp::Cut, notched, cone).unwrap();
     let expected = crate::measure::solid_volume(&topo, reference, 0.05).unwrap();
 
-    let (part, notch, pin) = parts(&mut topo);
-    let tool = crate::compound_ops::merge_disjoint_solids(&mut topo, &[notch, pin]).unwrap();
+    let (part, notch, cone) = parts(&mut topo);
+    let tool = crate::compound_ops::merge_disjoint_solids(&mut topo, &[notch, cone]).unwrap();
     let before = super::mesh_fallback_count();
     let result = compound_cut(&mut topo, part, &[tool], BooleanOptions::default()).unwrap();
     assert!(
         super::mesh_fallback_count() > before,
-        "the pin's cut takes the mesh fallback"
+        "the cone's cut takes the mesh fallback"
     );
     assert_volume_near(&topo, result, expected, 1e-3);
 }
@@ -9142,9 +9129,9 @@ fn mesh_fallback_counter_records_fallbacks() {
     // tolerate concurrent increments from unrelated tests; only the
     // ordering within this test is load-bearing.
     //
-    // Phase 1: a clean overlapping-box fuse stays analytic. Phase 2: a pin
-    // cut across a bore's mouth takes the mesh fallback (see
-    // `pin_across_a_bores_mouth`), and the counter must record it.
+    // Phase 1: a clean overlapping-box fuse stays analytic. Phase 2: a cone
+    // leaning through a cone takes the mesh fallback (see
+    // `leaning_cone_through_a_cone`), and the counter must record it.
     let mut topo = Topology::new();
     let a = crate::primitives::make_box(&mut topo, 2.0, 2.0, 2.0).unwrap();
     let b = crate::primitives::make_box(&mut topo, 2.0, 2.0, 2.0).unwrap();
@@ -9153,12 +9140,12 @@ fn mesh_fallback_counter_records_fallbacks() {
     let clean = boolean(&mut topo, BooleanOp::Fuse, a, b).unwrap();
     assert!(crate::measure::solid_volume(&topo, clean, 0.1).unwrap() > 0.0);
 
-    let (part, pin) = pin_across_a_bores_mouth(&mut topo);
+    let (part, cone) = leaning_cone_through_a_cone(&mut topo);
     let before = super::mesh_fallback_count();
-    let _ = boolean(&mut topo, BooleanOp::Cut, part, pin);
+    let _ = boolean(&mut topo, BooleanOp::Cut, part, cone);
     assert!(
         super::mesh_fallback_count() > before,
-        "the pin's cut should route through the mesh fallback and increment the counter"
+        "the cone's cut should route through the mesh fallback and increment the counter"
     );
 }
 
