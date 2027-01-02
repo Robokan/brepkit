@@ -1,5 +1,125 @@
 # Changelog
 
+## [4.14.1](https://github.com/andymai/brepkit/compare/v4.14.0...v4.14.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **algo,operations:** read a spline wall closed to a tip at both ends ([#3210](https://github.com/andymai/brepkit/issues/3210)) ([633fdca](https://github.com/andymai/brepkit/commit/633fdca861d376efee4fc692473be198c629ed4a))
+* **algo,operations:** round a rim over a lug on its wall ([#3207](https://github.com/andymai/brepkit/issues/3207)) ([3cf5807](https://github.com/andymai/brepkit/commit/3cf5807402a9db7210a6e48a93c7594ca725a9f4))
+* **algo:** read spline sides on their curves, not their chords ([#3213](https://github.com/andymai/brepkit/issues/3213)) ([4a13621](https://github.com/andymai/brepkit/commit/4a13621bd70badf5690e14597682d8e8772ee3e8))
+* **blend:** rest the second round of a tapering strip on the first ([#3206](https://github.com/andymai/brepkit/issues/3206)) ([ee06ba5](https://github.com/andymai/brepkit/commit/ee06ba5ec44e195f3d7fd59dcc9441adfb56043a))
+* **check:** integrate a cone face exactly through its apex ([#3214](https://github.com/andymai/brepkit/issues/3214)) ([b9dd45b](https://github.com/andymai/brepkit/commit/b9dd45bab7e4b8d7d31f90597a4a2ad9ed18cb2a))
+* **math:** keep the nearest-point search off a loop's far side ([#3222](https://github.com/andymai/brepkit/issues/3222)) ([44447e8](https://github.com/andymai/brepkit/commit/44447e895dc520b91745f461fedf39fb5b03fd48))
+* **operations:** run a round on past a step narrower than it ([#3203](https://github.com/andymai/brepkit/issues/3203)) ([0497d3f](https://github.com/andymai/brepkit/commit/0497d3f45ecfa439f1f4b84bed32b15c4331509d))
+* **wasm:** give a point on a plane its own u and v in any direction ([#3215](https://github.com/andymai/brepkit/issues/3215)) ([4061dc9](https://github.com/andymai/brepkit/commit/4061dc94a23657a66ee9251c176d5e3582cdcaf7))
+
+## [4.14.0](https://github.com/andymai/brepkit/compare/v4.13.10...v4.14.0) (2027-01-02)
+
+
+### Features
+
+* **fillet:** round edges past corners tighter than the radius ([#3200](https://github.com/andymai/brepkit/issues/3200)) ([8a45de1](https://github.com/andymai/brepkit/commit/8a45de1b6ff400c5395f049290cdc93fb450a006))
+
+
+### Bug Fixes
+
+* **algo:** link a section that starts inside a split rim ([#3216](https://github.com/andymai/brepkit/issues/3216)) ([24fe18c](https://github.com/andymai/brepkit/commit/24fe18c1d6d6f2305a56fef5ed953b0759d71ae9))
+
+## [4.13.10](https://github.com/andymai/brepkit/compare/v4.13.9...v4.13.10) (2027-01-02)
+
+
+### Bug Fixes
+
+* **blend:** join rounds at a corner where one's contact is straight ([#3197](https://github.com/andymai/brepkit/issues/3197)) ([33596ab](https://github.com/andymai/brepkit/commit/33596abb4cc04224febbb9cd0e5661d768ba2944))
+* **blend:** read a narrow face's straight spline ends as straight ([#3204](https://github.com/andymai/brepkit/issues/3204)) ([2f2dce4](https://github.com/andymai/brepkit/commit/2f2dce48beb9505ebc9113509bc2cc380df2667b))
+
+## [4.13.9](https://github.com/andymai/brepkit/compare/v4.13.8...v4.13.9) (2027-01-02)
+
+
+### Bug Fixes
+
+* **algo:** cut a flush hole whose outline is one closed B-spline ([#3209](https://github.com/andymai/brepkit/issues/3209)) ([a8548cb](https://github.com/andymai/brepkit/commit/a8548cba30fec0d0d74baa9b7e7da15919243fd1))
+
+## [4.13.8](https://github.com/andymai/brepkit/compare/v4.13.7...v4.13.8) (2027-01-02)
+
+
+### Bug Fixes
+
+* **algo:** keep the seam of a dome whose rim is several edges ([#3205](https://github.com/andymai/brepkit/issues/3205)) ([db6ab95](https://github.com/andymai/brepkit/commit/db6ab951000ea7cddfd20c701f276691263b4df2))
+* **heal:** add no seam to a cone slice with its corner at the apex ([#3208](https://github.com/andymai/brepkit/issues/3208)) ([7114fcf](https://github.com/andymai/brepkit/commit/7114fcfef4b1ae51fd038a33acbd7de880c28db4))
+* **heal:** join coplanar faces when one is stored facing away ([#3199](https://github.com/andymai/brepkit/issues/3199)) ([16c7ced](https://github.com/andymai/brepkit/commit/16c7cedce899075eef279306b986aafd9b656864))
+
+## [4.13.7](https://github.com/andymai/brepkit/compare/v4.13.6...v4.13.7) (2027-01-01)
+
+
+### Bug Fixes
+
+* **blend:** cut a closed edge exactly where a contact splits it ([#3190](https://github.com/andymai/brepkit/issues/3190)) ([8907997](https://github.com/andymai/brepkit/commit/89079977e5d5f0fc5dbe7c179ddd5e21ef535014))
+* **math:** cast rays at a surface whose knots are not clamped patch by patch ([#3192](https://github.com/andymai/brepkit/issues/3192)) ([e9ec1f7](https://github.com/andymai/brepkit/commit/e9ec1f7331e1002be6ac6414da55a2caf376be57))
+* **operations:** roll a hollow edge's round over a lower wall on to the next face ([#3193](https://github.com/andymai/brepkit/issues/3193)) ([c44939c](https://github.com/andymai/brepkit/commit/c44939c61bd6dd96cc89199b25d6011637bfaf07))
+
+## [4.13.6](https://github.com/andymai/brepkit/compare/v4.13.5...v4.13.6) (2027-01-01)
+
+
+### Bug Fixes
+
+* **blend:** round a straight edge whose corner is stored off its faces ([#3181](https://github.com/andymai/brepkit/issues/3181)) ([070b00f](https://github.com/andymai/brepkit/commit/070b00f0e89c922e0f2fee84edd17320faebef44))
+* **blend:** round two splines that turn by a hair at their join ([#3183](https://github.com/andymai/brepkit/issues/3183)) ([7711d83](https://github.com/andymai/brepkit/commit/7711d8371f9067474012a9a32c06ee70eec5b494))
+* **math:** run a section on along a patch side to where it leaves ([#3176](https://github.com/andymai/brepkit/issues/3176)) ([f204f9f](https://github.com/andymai/brepkit/commit/f204f9f075b400b29b7854f6eb25a954eaf5311d))
+
+## [4.13.5](https://github.com/andymai/brepkit/compare/v4.13.4...v4.13.5) (2027-01-01)
+
+
+### Bug Fixes
+
+* **blend:** round a freeform hole's rim across its wall's seam ([#3182](https://github.com/andymai/brepkit/issues/3182)) ([8e5c765](https://github.com/andymai/brepkit/commit/8e5c765c071488945a0134f56b16088252b34752))
+
+## [4.13.4](https://github.com/andymai/brepkit/compare/v4.13.3...v4.13.4) (2027-01-01)
+
+
+### Bug Fixes
+
+* **blend:** a round that runs off a thin face was built wrong ([#3186](https://github.com/andymai/brepkit/issues/3186)) ([a4f6719](https://github.com/andymai/brepkit/commit/a4f6719962b83ccc9ee4d607f0e85f55603e8fad))
+* **blend:** do not repeat the last section past a round's end ([#3180](https://github.com/andymai/brepkit/issues/3180)) ([d62bb2b](https://github.com/andymai/brepkit/commit/d62bb2b73d9bbf5d56bf0a22adc0cb5cacbf7f06))
+* **blend:** join two rounds at a corner far from a hole ([#3184](https://github.com/andymai/brepkit/issues/3184)) ([8124678](https://github.com/andymai/brepkit/commit/8124678b5b67c7f310fb8cf39e58051dd4c7b530))
+
+## [4.13.3](https://github.com/andymai/brepkit/compare/v4.13.2...v4.13.3) (2027-01-01)
+
+
+### Bug Fixes
+
+* **algo:** keep every short stretch of a section, ended on its corners ([#3172](https://github.com/andymai/brepkit/issues/3172)) ([a7d6860](https://github.com/andymai/brepkit/commit/a7d68601b3e703b75473839c4cb25def23470d72))
+* **blend:** round two edges meeting at a leaning wall ([#3179](https://github.com/andymai/brepkit/issues/3179)) ([edc2c4f](https://github.com/andymai/brepkit/commit/edc2c4f946cb01aaf21f18a75c08aff2fef19c63))
+
+## [4.13.2](https://github.com/andymai/brepkit/compare/v4.13.1...v4.13.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **algo:** keep a cut along the diameter of a two-arc rim ([#3177](https://github.com/andymai/brepkit/issues/3177)) ([fe62b5c](https://github.com/andymai/brepkit/commit/fe62b5c449e56a09b7c0b5dce56f41c877a9ab01))
+* **blend:** keep the round of a narrow ledge a cylinder ([#3175](https://github.com/andymai/brepkit/issues/3175)) ([fe3ae6a](https://github.com/andymai/brepkit/commit/fe3ae6a7a2be1fcbc0b4c04dd0ebc68bf2479f4b))
+* **blend:** let rounds meet on a seam another round ends at ([#3174](https://github.com/andymai/brepkit/issues/3174)) ([cb6a70c](https://github.com/andymai/brepkit/commit/cb6a70c07f6c868bf6e24af567534fda8888184c))
+
+## [4.13.1](https://github.com/andymai/brepkit/compare/v4.13.0...v4.13.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **check:** read points beside a rim against its real edges ([#3168](https://github.com/andymai/brepkit/issues/3168)) ([a1d039c](https://github.com/andymai/brepkit/commit/a1d039c60e3aeee87e4852c40b33e8a89d9ac1b5))
+
+## [4.13.0](https://github.com/andymai/brepkit/compare/v4.12.27...v4.13.0) (2026-12-31)
+
+
+### Features
+
+* **operations:** round an edge a recess's or hole's mouth reaches under ([#3136](https://github.com/andymai/brepkit/issues/3136)) ([b17224c](https://github.com/andymai/brepkit/commit/b17224c220ec83e64dbc1f64be8bd1279f4519e0))
+
+
+### Bug Fixes
+
+* **blend:** run a leg on to the round under its foot ([#3151](https://github.com/andymai/brepkit/issues/3151)) ([831c0fd](https://github.com/andymai/brepkit/commit/831c0fd6ed52f2928a30d19df3d7556aedd6f3be))
+
 ## [4.12.27](https://github.com/andymai/brepkit/compare/v4.12.26...v4.12.27) (2026-12-31)
 
 
