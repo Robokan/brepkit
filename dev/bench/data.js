@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798865486540,
+  "lastUpdate": 1798868498137,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -17981,6 +17981,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 23390124,
             "range": "± 72597",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "35b6710ae61de269975fe78602d356dab509f102",
+          "message": "fix(algo): link a section that starts inside a split rim\n\nA B-spline section along a boundary edge the pave filler split where the\nsection is not is walked against the edge's pieces from its start vertex.\nWhere the edge runs off from that vertex both ways, only the first piece\nfound was followed, and the walk ended at the edge's far end: the section\nstayed one edge beside the rim's pieces, and the two bounded a sliver of no\narea that stopped the boolean. Each way is now walked.\n\nThe proof that two pieces are one curve cuts each curve at its paves, and\nrefused a pave that rounds past the curve's domain by a unit in the last\nplace. Such a cut now ends on the curve's own end.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T21:37:04-08:00",
+          "tree_id": "8cf09ae70edc299c56eec91e98a3f2296e2a3c74",
+          "url": "https://github.com/Robokan/brepkit/commit/35b6710ae61de269975fe78602d356dab509f102"
+        },
+        "date": 1798868496906,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 934622,
+            "range": "± 23026",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1030030,
+            "range": "± 16094",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 14557,
+            "range": "± 20",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 600575,
+            "range": "± 11710",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 21592256,
+            "range": "± 39185",
             "unit": "ns/iter"
           }
         ]
