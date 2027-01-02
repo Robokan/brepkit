@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798878905390,
+  "lastUpdate": 1798883047439,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -18197,6 +18197,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 24047209,
             "range": "± 87380",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "d98d69db31f5d1ab1d2fe4d995fb11e0e112f68c",
+          "message": "fix(algo): leave a section whole where a round's edge only touches it\n\nA round's edge on a plane face lies in that plane, and a file's fitted edge\nwavers through it by a fraction of a micrometre. The section of the round\nwith another face in the same plane was cut at each such crossing, its\npieces ending off their own curve, and a cut by a rod standing over a\nrounded rim fell back to a mesh. An edge that runs within 1e-3 rad of a\nsection touches it, on a plane face as between two curved ones.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-02T01:39:17-08:00",
+          "tree_id": "94df424fc279dd327cb3dcd553930861682d1359",
+          "url": "https://github.com/Robokan/brepkit/commit/d98d69db31f5d1ab1d2fe4d995fb11e0e112f68c"
+        },
+        "date": 1798883046227,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 960428,
+            "range": "± 16670",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1035288,
+            "range": "± 19136",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 14697,
+            "range": "± 35",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 604702,
+            "range": "± 12096",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 21701193,
+            "range": "± 93570",
             "unit": "ns/iter"
           }
         ]
