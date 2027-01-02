@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798888265061,
+  "lastUpdate": 1798892598977,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -18359,6 +18359,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 28803558,
             "range": "± 112172",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "a1d522b4f9d22948952d6b3adde705a20fa3f283",
+          "message": "fix(algo): keep a ball face's seam to each of its poles\n\nA sphere face opened by a seam to both poles lost the second one to the\ncleanup of edges run out and back, and the face then meshed as the small\ncap its rim cuts off.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-02T04:18:25-08:00",
+          "tree_id": "9c5ef1c9d76f7d6319a6f710f680bc2f61f54265",
+          "url": "https://github.com/Robokan/brepkit/commit/a1d522b4f9d22948952d6b3adde705a20fa3f283"
+        },
+        "date": 1798892597924,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1299981,
+            "range": "± 3049",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1379629,
+            "range": "± 15507",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19527,
+            "range": "± 27",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 801815,
+            "range": "± 4206",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 29618885,
+            "range": "± 555313",
             "unit": "ns/iter"
           }
         ]
