@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798871909659,
+  "lastUpdate": 1798874973381,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -18089,6 +18089,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 24251600,
             "range": "± 550241",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "e87052b7c640df0cf888543b9eb253621b891d52",
+          "message": "fix(math): keep the nearest-point search off a loop's far side\n\nSpanIndex::closest_point ran Gauss-Newton once in each knot span, from the\nspan's middle. On a wall that leaves a line and comes back to it within one\nspan, the middle is the farthest point from that line, where the distance\nstands still, and the search stopped there. The face's corner at that line\nwas then read on the wall's far side, its outline ran across the face, and a\npocket floor's section on it was dropped as off the face. A span whose point\nstands off the one asked for is now searched again from its sub-patches,\nnearest box first, and a step that ends farther away is halved.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T23:24:34-08:00",
+          "tree_id": "74c5c40c665298d2902aa33de4ad298363bd125d",
+          "url": "https://github.com/Robokan/brepkit/commit/e87052b7c640df0cf888543b9eb253621b891d52"
+        },
+        "date": 1798874971991,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1311477,
+            "range": "± 2616",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1381827,
+            "range": "± 20097",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 20144,
+            "range": "± 100",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 809508,
+            "range": "± 2656",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 29988582,
+            "range": "± 47977",
             "unit": "ns/iter"
           }
         ]
