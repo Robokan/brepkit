@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798853122644,
+  "lastUpdate": 1798855629854,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -17765,6 +17765,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 28248312,
             "range": "± 213546",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "c794e38cfd0337f758eb13b23f9d8ced3b60859a",
+          "message": "fix(math): end a section's branches where they cross on a side\n\nA B-spline patch with a side lying in the plane has that side as one branch\nof its section, and another can turn off it. The tracer found the point\nwhere they part and then refined it as any other crossing, where the\ndistance's gradient is rounding alone: the point landed millimetres along\nthe side, and the curve fitted through it bowed off both branches by 0.03.\nThe point is now kept as found, and is looked for within the same distance\nof the plane as the grid's nodes are read.\n\nTwo fuses lost since 30 December are exact again.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T18:02:14-08:00",
+          "tree_id": "547ab9b6350f30bdc514263ef7e13b71581b0646",
+          "url": "https://github.com/Robokan/brepkit/commit/c794e38cfd0337f758eb13b23f9d8ced3b60859a"
+        },
+        "date": 1798855628988,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1293152,
+            "range": "± 17850",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1364633,
+            "range": "± 3880",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 19667,
+            "range": "± 70",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 804057,
+            "range": "± 4260",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 29595354,
+            "range": "± 86650",
             "unit": "ns/iter"
           }
         ]
