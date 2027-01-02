@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798892598977,
+  "lastUpdate": 1798898354731,
   "repoUrl": "https://github.com/Robokan/brepkit",
   "entries": {
     "Boolean perf": [
@@ -18413,6 +18413,60 @@ window.BENCHMARK_DATA = {
             "name": "boolean/perforated_cut_36",
             "value": 29618885,
             "range": "± 555313",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "committer": {
+            "email": "eric.d.vaughan@gmail.com",
+            "name": "Eric Vaughan",
+            "username": "Robokan"
+          },
+          "distinct": true,
+          "id": "1bdefe183bff17398386305dccc172d2dfd3c3bc",
+          "message": "fix(io): read a ball whose rim is in pieces or whose two rims lean\n\nA ball cut by its neighbours has one face whose rim can be in several arcs,\nwith the seam run out and back from any of them, and a ball cut on two sides\ncan have rims on planes that lean toward each other. Both read as the small\ncap past the rim. The rim is now gathered from its pieces, every out-and-back\nrun is left out, and two leaning rims read as the cap one bounds with the\nother as a hole.\n\nA ball less two caps off a common axis has no chart its outlines stay clear\nof, so the boolean found no point on it; one is taken from a spread of points\nover the ball.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-02T05:54:53-08:00",
+          "tree_id": "b2e8e10a97692d6c1dac61df2abcdabcb4ecebfb",
+          "url": "https://github.com/Robokan/brepkit/commit/1bdefe183bff17398386305dccc172d2dfd3c3bc"
+        },
+        "date": 1798898353040,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "boolean/cut_box_box",
+            "value": 1036302,
+            "range": "± 2413",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/fuse_box_box",
+            "value": 1098363,
+            "range": "± 7003",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/intersect_box_box",
+            "value": 16150,
+            "range": "± 37",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/cut_cylinder_through_box",
+            "value": 644390,
+            "range": "± 2228",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "boolean/perforated_cut_36",
+            "value": 23626680,
+            "range": "± 245285",
             "unit": "ns/iter"
           }
         ]
